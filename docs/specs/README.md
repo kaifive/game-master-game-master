@@ -38,3 +38,4 @@ Statuses are explained in `../conventions/docs.md`.
 | 31 | [Team selfies dressed up with stickers](31-team-selfies.md) | M4 | Done |
 | 32 | [Check-in and raffle](32-checkin-and-raffle.md) | M4 | Done |
 | 33 | [Controls in sections, with a dashboard](33-admin-sections.md) | M4 | Ready |
+| 34 | [Raffle entries from games, and no more giving points](34-raffle-entries-from-games.md) | M4 | Ready |

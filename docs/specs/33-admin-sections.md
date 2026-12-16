@@ -103,6 +103,12 @@ search matched; the admin Guests section can add guests too.
     5 s while open (as now).
 15. The admin Check-in section has **Add someone** (name, optional family), as
     the check-in page does.
+16. **Allergies (Khai, 2026-12-16).** The RSVP file can have a third column,
+    `Allergies`. A header row names the columns (`Family,Name,Allergies`, in any
+    order); without one, the columns are family, name, allergies. "n/a", "none"
+    and "no" count as nothing.
+    - **Where it shows:** a guest with allergies shows a ⚠ badge with the text, on the check-in page and in the admin Check-in section. When every member of a family has the same allergies, the badge sits on the family's row instead.
+    - **Re-uploading:** the latest file's allergies replace the old ones, as with the other merge rules (S32-AC2).
 
 ## Data
 
@@ -145,6 +151,7 @@ sidebar is dark slate on desktop, like the admin theme's chrome.
 - [ ] AC-10: Searching highlights the matched part of names and families, ignoring case.
 - [ ] AC-11: After any check-in action, the page shows the server's whole list, including other helpers' changes.
 - [ ] AC-12: The admin Check-in section can add a guest (name, optional family).
+- [ ] AC-14: An Allergies column in the RSVP file shows as a ⚠ badge on the guest, or on the family when they all share it, on the check-in page and in the admin Check-in section; "n/a", "none" and "no" show nothing; re-uploading updates them.
 - [ ] AC-13: Every admin section, the dashboard and the drawer pass the layout sweep at 375 px and 1024 px with no page-level sideways scroll.
 
 ## Tests

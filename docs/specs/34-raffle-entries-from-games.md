@@ -1,6 +1,6 @@
 # 34: Raffle entries from games, and no more giving points
 
-**Status:** Draft
+**Status:** Ready
 **Backlog:** M4
 **Depends on:** 04 (points ledger), 08 (game framework), 32 (check-in and raffle)
 
@@ -9,9 +9,8 @@
 Playing solo games earns extra raffle entries, automatically (Khai,
 2026-12-16): every 300 points is one more entry, up to 4. Nobody buys
 anything. Earned entries go into the raffle under the player's nickname,
-beside the one ticket every guest gets for checking in. Phones say "Play games
-to win extra raffle entries · 300 points = 1 entry" and show how many entries
-the player has earned and how far they are from the next.
+beside the one ticket every guest gets for checking in. Phones keep it super
+simple (Khai): "300 pts = 1 raffle entry" and "Raffle entries: 3".
 
 Giving points to a team goes away for good (Khai: "no more concept of donating
 points"). It was already switched off for the party.
@@ -46,12 +45,9 @@ points"). It was already switched off for the party.
 
 ### On the phone
 
-8. The games list (hub) shows a line under the banner: **"Play games to win extra raffle entries · 300 points = 1 entry."**
-9. It also shows **Your raffle entries**:
-   - "1 for checking in + 2 earned".
-   - "120 more points for the next one", or "All 4 earned!" at the cap.
-   - It updates when the points do (S08-AC15).
-10. The phone can't tell whether its player is checked in (guests and players aren't linked), so "1 for checking in" is stated, not checked.
+8. Super simple (Khai, 2026-12-16). The games list (hub) shows one short line under the banner: **"300 pts = 1 raffle entry"**.
+9. Beside it, **"Raffle entries: N"**, where N is 1 (for checking in) plus those earned. Under it, in small text, "120 pts to the next", or nothing once all 4 are earned. It updates when the points do (S08-AC15).
+10. The phone can't tell whether its player is checked in (guests and players aren't linked), so the 1 is assumed.
 
 ### No more giving points
 
@@ -93,7 +89,7 @@ points"). It was already switched off for the party.
 - [ ] AC-2: The raffle draws over guests' tickets and players' earned entries, each equally likely; over many seeded draws a player with 2 entries wins about twice as often as a guest with 1 ticket.
 - [ ] AC-3: Claimed on an earned entry uses up one of that player's entries; Not here skips the player for this prize only; a new raffle skips no one.
 - [ ] AC-4: The TV's flip names and counts include players with entries left, and say "entries".
-- [ ] AC-5: The phone's games list says "Play games to win extra raffle entries · 300 points = 1 entry", and shows the player's entries ("1 for checking in + N earned") with the points to the next one, or "All 4 earned!".
+- [ ] AC-5: The phone's games list says "300 pts = 1 raffle entry" and "Raffle entries: N" (1 plus earned), with "X pts to the next" until all 4 are earned.
 - [ ] AC-6: Controls' Raffle section lists players with entries left, with their points and entries.
 - [ ] AC-7: Giving points is gone: there's no give-points panel, no Donations card, no donation toast; a `donate` request is refused; past donation entries still count when points are rebuilt.
 
@@ -119,4 +115,4 @@ points"). It was already switched off for the party.
 
 ## Open questions
 
-Answered: A85 to A88 in `OPEN_QUESTIONS.md` (Q47 closed).
+Answered: A85 to A87 in `OPEN_QUESTIONS.md` (Q47 closed).
