@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AdminRoot } from "@/components/theme";
 import { Controls } from "./controls";
+import type { SectionId } from "@/lib/admin";
 import { EventLibrary } from "./library";
 import { AdminSignIn, SignOutButton } from "./sign-in";
 
@@ -36,12 +37,13 @@ function server(reply: (body: Body) => { status: number; json: unknown }) {
   );
 }
 
-const controls = (status: "upcoming" | "live" | "ended" = "upcoming") =>
+const controls = (status: "live" | "ended" = "live", section: SectionId = "dashboard") =>
   render(
     <AdminRoot>
       <Controls
         slug="holiday-2026"
         name="Nova Wushu Holiday Party"
+        section={section}
         games={[{ id: "trivia", title: "Holiday Trivia" }]}
         initial={{ status, players, teams: null }}
       />
@@ -57,22 +59,22 @@ afterEach(() => {
 });
 
 describe("Controls", () => {
-  test("S07-AC2: Start sends the action and shows the new status", async () => {
+  test("S33-AC7: the dashboard has no Start and no Upcoming; the night shows as live", () => {
     server(() => ({ status: 200, json: { status: "live", players } }));
     controls();
-    await userEvent.setup().click(screen.getByRole("button", { name: "Start the event" }));
-    expect(sent).toEqual([{ action: "start" }]);
-    expect(await screen.findByText("live")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Start the event/ })).toBeNull();
+    expect(screen.queryByText(/upcoming/i)).toBeNull();
+    expect(screen.getByText("live")).toBeInTheDocument();
   });
 
-  test("S07-AC2: End and Reopen ask first", async () => {
+  test("S07-AC2: End the night and Reopen ask first", async () => {
     server(() => ({ status: 200, json: { status: "ended", players } }));
     controls("live");
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "End the event" }));
+    await user.click(screen.getByRole("button", { name: "End the night" }));
     expect(sent).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    await user.click(screen.getByRole("button", { name: "End the event" }));
+    await user.click(screen.getByRole("button", { name: "End the night" }));
     await user.click(screen.getByRole("button", { name: "Yes, end it" }));
     expect(sent).toEqual([{ action: "end" }]);
     await user.click(await screen.findByRole("button", { name: "Reopen" }));
@@ -81,8 +83,8 @@ describe("Controls", () => {
   });
 
   test("S07-AC3: lists players with points and restarts, and finds them by name", async () => {
-    server(() => ({ status: 200, json: { status: "upcoming", players } }));
-    controls();
+    server(() => ({ status: 200, json: { status: "live", players } }));
+    controls("live", "players");
     const list = screen.getByRole("list", { name: "Players" });
     expect(within(list).getByText("Mai")).toBeInTheDocument();
     expect(list).toHaveTextContent("started over 1×");
@@ -93,8 +95,8 @@ describe("Controls", () => {
   });
 
   test("S07-AC4 S07-AC5 S07-AC6 S07-AC7: each fix-up sends its action", async () => {
-    server(() => ({ status: 200, json: { status: "upcoming", players } }));
-    controls();
+    server(() => ({ status: 200, json: { status: "live", players } }));
+    controls("live", "players");
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /Mai/ }));
     await user.type(screen.getByPlaceholderText("+50 or -20"), "-20");
@@ -119,10 +121,10 @@ describe("Controls", () => {
   test("S07-AC8 S07-AC9: rebuild, and clear only after typing CLEAR; errors show", async () => {
     server((body) =>
       body.action === "clear"
-        ? { status: 409, json: { error: "Test data can only be cleared before the event starts." } }
-        : { status: 200, json: { status: "upcoming", players } },
+        ? { status: 409, json: { error: "Test data can't be cleared once the night has ended." } }
+        : { status: 200, json: { status: "live", players } },
     );
-    controls();
+    controls("live", "end");
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Rebuild points" }));
     const clear = screen.getByRole("button", { name: "Clear test data" });
@@ -130,12 +132,12 @@ describe("Controls", () => {
     await user.type(screen.getByLabelText("Type CLEAR"), "CLEAR");
     await user.click(clear);
     expect(sent).toEqual([{ action: "rebuild" }, { action: "clear", confirm: "CLEAR" }]);
-    expect(await screen.findByRole("alert")).toHaveTextContent("only be cleared before");
+    expect(await screen.findByRole("alert")).toHaveTextContent("once the night has ended");
   });
 
-  test("S07-AC9: clear test data isn't offered once the event is live", () => {
+  test("S07-AC9 S33-AC8: clear test data isn't offered once the night has ended", () => {
     server(() => ({ status: 200, json: {} }));
-    controls("live");
+    controls("ended", "end");
     expect(screen.queryByRole("button", { name: "Clear test data" })).toBeNull();
   });
 });
@@ -214,31 +216,34 @@ describe("Controls teams", () => {
       ...players,
       { id: "p3", nickname: "Lan", points: 0, restarts: 0, joinedAt: Date.now(), teamId: null },
     ].map((p) => ({ ...p, teamId: p.id === "p3" ? null : "t1" }));
-    server(() => ({ status: 200, json: { status: "upcoming", players: all, teams } }));
-    render(
-      <AdminRoot>
-        <Controls
-          slug="holiday-2026"
-          name="Party"
-          games={[{ id: "trivia", title: "Holiday Trivia" }]}
-          initial={{
-            status: "upcoming",
-            players: [
-              ...players,
-              {
-                id: "p3",
-                nickname: "Lan",
-                points: 0,
-                restarts: 0,
-                joinedAt: Date.now(),
-                teamId: null,
-              },
-            ].map((p) => ({ ...p, teamId: p.id === "p3" ? null : "t1" })),
-            teams,
-          }}
-        />
-      </AdminRoot>,
-    );
+    server(() => ({ status: 200, json: { status: "live", players: all, teams } }));
+    const show = (section: SectionId) =>
+      render(
+        <AdminRoot>
+          <Controls
+            slug="holiday-2026"
+            name="Party"
+            section={section}
+            games={[{ id: "trivia", title: "Holiday Trivia" }]}
+            initial={{
+              status: "live",
+              players: [
+                ...players,
+                {
+                  id: "p3",
+                  nickname: "Lan",
+                  points: 0,
+                  restarts: 0,
+                  joinedAt: Date.now(),
+                  teamId: null,
+                },
+              ].map((p) => ({ ...p, teamId: p.id === "p3" ? null : "t1" })),
+              teams,
+            }}
+          />
+        </AdminRoot>,
+      );
+    const teamsPage = show("teams");
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Start the team phase" }));
     await user.click(screen.getByRole("button", { name: "Yes, start teams" }));
@@ -247,6 +252,9 @@ describe("Controls teams", () => {
     await user.type(size, "5");
     await user.click(screen.getByRole("button", { name: "Save size" }));
     await user.selectOptions(screen.getByRole("combobox", { name: "Captain" }), "p2");
+    // Making captains and moving players is in Players (spec 33).
+    teamsPage.unmount();
+    show("players");
     await user.click(screen.getByRole("button", { name: /Lan/ }));
     await user.click(screen.getByRole("button", { name: "Make captain" }));
     await user.click(screen.getByRole("button", { name: "Move to team" }));
@@ -276,6 +284,7 @@ describe("Controls teams", () => {
     render(
       <AdminRoot>
         <Controls
+          section="teams"
           slug="holiday-2026"
           name="Party"
           games={[]}
@@ -306,6 +315,7 @@ describe("Controls teams", () => {
     render(
       <AdminRoot>
         <Controls
+          section="teams"
           slug="holiday-2026"
           name="Party"
           games={[]}
@@ -353,6 +363,7 @@ describe("Controls teams", () => {
     render(
       <AdminRoot>
         <Controls
+          section="games"
           slug="holiday-2026"
           name="Party"
           games={[{ id: "guessing-jar", title: "Guessing Jar", type: "jar" }]}
@@ -402,6 +413,7 @@ describe("Controls teams", () => {
     render(
       <AdminRoot>
         <Controls
+          section="games"
           slug="holiday-2026"
           name="Party"
           games={[{ id: "quick-draw", title: "Quick Draw", type: "draw", keepDrawings: true }]}
@@ -424,6 +436,7 @@ describe("Controls teams", () => {
     render(
       <AdminRoot>
         <Controls
+          section="games"
           slug="holiday-2026"
           name="Party"
           games={[{ id: "quick-draw", title: "Quick Draw", type: "draw" }]}
@@ -465,6 +478,7 @@ describe("Controls teams", () => {
     render(
       <AdminRoot>
         <Controls
+          section="games"
           slug="holiday-2026"
           name="Party"
           games={[{ id: "spot-and-snipe", title: "Spot and Snipe", type: "photo-challenge" }]}

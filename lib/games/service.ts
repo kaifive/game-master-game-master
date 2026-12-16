@@ -71,7 +71,6 @@ export const MoveBody = z.object({
 });
 
 export const GAME_CLOSED: Record<Exclude<EventStatus, "live">, string> = {
-  upcoming: "This game opens when the host starts the party.",
   ended: "This game has closed.",
 };
 
@@ -223,8 +222,7 @@ async function guard(
     ownsPlayer(deps, event, uid, playerId),
     team ? deps.seat(event.slug, playerId) : Promise.resolve(null),
   ]);
-  if (!gameOpen(status, ready.game))
-    throw new AppError("FORBIDDEN", GAME_CLOSED[status === "ended" ? "ended" : "upcoming"]);
+  if (!gameOpen(status)) throw new AppError("FORBIDDEN", GAME_CLOSED.ended);
   const to = seat ? teamSeat(seat) : player;
   return { ...ready, key: to.id, to, points: pointsFor(event, ready.game) };
 }

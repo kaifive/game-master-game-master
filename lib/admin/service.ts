@@ -98,11 +98,11 @@ export type ControlsJar = {
   closest: { nickname: string; guess: number; points: number | null }[];
 };
 
-export const ACTIONS = ["start", "end", "reopen"] as const;
+/** End the night and Reopen: there's no Start, a party is live from the outset (ADR-049). */
+export const ACTIONS = ["end", "reopen"] as const;
 export type StatusAction = (typeof ACTIONS)[number];
 
 const NEXT: Record<StatusAction, { from: EventStatus; to: EventStatus }> = {
-  start: { from: "upcoming", to: "live" },
   end: { from: "live", to: "ended" },
   reopen: { from: "ended", to: "live" },
 };
@@ -290,10 +290,10 @@ export async function rebuildPoints(deps: AdminDeps, event: EventConfig) {
 
 export const CLEAR_CONFIRM = "CLEAR";
 
-/** Deletes everything players made, only before the start and after typing CLEAR (S07-AC9). */
+/** Deletes everything players made, while live and after typing CLEAR (S07-AC9, ADR-049). */
 export async function clearTestData(deps: AdminDeps, event: EventConfig, confirm: string) {
-  if ((await deps.events.status(event.slug)) !== "upcoming")
-    throw new AppError("CONFLICT", "Test data can only be cleared before the event starts.");
+  if ((await deps.events.status(event.slug)) === "ended")
+    throw new AppError("CONFLICT", "Test data can't be cleared once the night has ended.");
   if (confirm.trim() !== CLEAR_CONFIRM)
     throw new AppError("BAD_REQUEST", `Type ${CLEAR_CONFIRM} to confirm.`);
   // Photo files first: their URLs live in the plays (S20-AC5).

@@ -17,7 +17,6 @@ import {
   hubRows,
   teamGameBlock,
   TeamView,
-  UpcomingView,
 } from "./views";
 import { showdownTypes } from "@/lib/live";
 
@@ -53,7 +52,7 @@ const inPack = (node: ReactNode) =>
 
 describe("S01-AC4: event pages show the event's banner in its own style", () => {
   test("the banner names the event, with no date (ADR-026)", () => {
-    const { container } = inPack(<UpcomingView event={event} />);
+    const { container } = inPack(<LiveView event={event} />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Nova Wushu Holiday Party" }),
     ).toBeInTheDocument();
@@ -64,36 +63,17 @@ describe("S01-AC4: event pages show the event's banner in its own style", () => 
   });
 });
 
-describe("S01-AC5: an upcoming event waits for the host and lists its games, locked", () => {
-  test("lists every listed game as locked, with no links", () => {
+describe("S01-AC5 S33-AC7: an event is live from the start: its games are open, hidden ones stay hidden", () => {
+  test("lists every listed game, open to play, with no Waiting for the host", () => {
     const closed = { ...event, games: event.games.map((g) => ({ ...g, alwaysOpen: false })) };
-    inPack(<UpcomingView event={closed} />);
-    expect(screen.getByText("Waiting for the host to start the games.")).toBeInTheDocument();
+    inPack(<LiveView event={closed} />);
+    expect(screen.queryByText("Waiting for the host to start the games.")).toBeNull();
     const list = screen.getByRole("region", { name: "Tonight's games" });
-    for (const g of event.games.filter((x) => x.id !== "ornament-hunt"))
-      expect(within(list).getByText(g.title)).toBeInTheDocument();
-    // A game with no phone screen yet isn't listed: no "Coming soon".
-    expect(within(list).queryByText("Ornament Hunt")).toBeNull();
-    expect(within(list).queryAllByRole("link")).toHaveLength(0);
-    // Games a phone can play are locked; the rest say why they aren't up for grabs.
-    expect(within(list).getAllByText("Locked").length).toBe(
-      closed.games.filter((g) => g.mode === "solo" && g.id !== "ornament-hunt").length,
-    );
-    expect(within(list).queryByText("Coming soon")).toBeNull();
-    expect(within(list).getByText("On the TV when the host starts it")).toBeInTheDocument();
-    // One list of every game, with no sections.
-    expect(within(list).getByRole("list", { name: "Games" })).toBeInTheDocument();
-    expect(within(list).queryByRole("heading")).toBeNull();
-  });
-
-  test("S08-AC13: an alwaysOpen game can be played before the start", () => {
-    inPack(<UpcomingView event={event} />);
-    // No "some games are open" line: the list shows which are (Khai, 2026-11-14).
-    expect(screen.queryByText(/Some games are open/)).toBeNull();
-    expect(screen.getByRole("link", { name: /Holiday Trivia/ })).toHaveAttribute(
+    expect(within(list).getByRole("link", { name: /Holiday Trivia/ })).toHaveAttribute(
       "href",
       "/holiday-2026/play/trivia",
     );
+    expect(within(list).queryByText("Locked")).toBeNull();
   });
 
   test("hidden games stay hidden", () => {
@@ -104,7 +84,7 @@ describe("S01-AC5: an upcoming event waits for the host and lists its games, loc
         { ...event.games[0]!, id: "secret", title: "Secret Game", visibility: "hidden" as const },
       ],
     };
-    inPack(<UpcomingView event={withHidden} />);
+    inPack(<LiveView event={withHidden} />);
     expect(screen.queryByText("Secret Game")).toBeNull();
   });
 });
@@ -260,7 +240,7 @@ describe("S08-AC19: loading shows placeholders, never 0", () => {
 
 describe("S08-AC16: a game page names the game in the banner", () => {
   test("the banner shows the game's title, not the event's name", () => {
-    inPack(<GameView event={event} game={event.games[0]!} status="upcoming" />);
+    inPack(<GameView event={event} game={event.games[0]!} status="live" />);
     expect(screen.getByRole("heading", { level: 1, name: "Holiday Trivia" })).toBeInTheDocument();
     expect(screen.queryByText("Nova Wushu Holiday Party")).toBeNull();
   });

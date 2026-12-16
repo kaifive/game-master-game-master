@@ -7,6 +7,7 @@ import { useSlots } from "@/components/slots/registry";
 import { Skeleton } from "@/components/ui/skeleton";
 import { guestsApi, type CheckinAct, type GuestRow, type GuestsView } from "@/lib/guests";
 import { cx } from "@/lib/ui";
+import { Highlight, stillToCome } from "./highlight";
 
 /**
  * The door's check-in page (spec 32): opened with the event's join code (Khai,
@@ -15,6 +16,15 @@ import { cx } from "@/lib/ui";
  */
 
 const CODE_KEY = "gm-checkin-code";
+const HIDE_KEY = "gm-checkin-hide";
+
+function storedHide(): boolean {
+  try {
+    return typeof window !== "undefined" && localStorage.getItem(HIDE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 const POLL_MS = 5000;
 const field =
   "min-h-11 w-full min-w-0 rounded-gm border-2 border-gm-border bg-gm-surface px-3 text-lg text-gm-text";
@@ -107,10 +117,12 @@ function CodeForm({ onCode, error }: { onCode: (code: string) => void; error: st
 function Person({
   guest,
   busy,
+  query,
   onToggle,
 }: {
   guest: GuestRow;
   busy: boolean;
+  query: string;
   onToggle: () => void;
 }) {
   return (
@@ -134,7 +146,9 @@ function Person({
         >
           {guest.checkedIn && <CheckIcon />}
         </span>
-        <span className="min-w-0 flex-1 truncate">{guest.name}</span>
+        <span className="min-w-0 flex-1 truncate">
+          <Highlight text={guest.name} query={query} />
+        </span>
         {guest.source === "door" && (
           <span className="shrink-0 text-xs text-gm-text-muted">Added at the door</span>
         )}
@@ -217,6 +231,16 @@ export function CheckinPage({ slug }: { slug: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
+  // Remembered on this phone (S33-AC9).
+  const [hide, setHideNow] = useState(() => storedHide());
+  const setHide = (on: boolean) => {
+    setHideNow(on);
+    try {
+      localStorage.setItem(HIDE_KEY, on ? "1" : "0");
+    } catch {
+      // Private mode: it just isn't remembered.
+    }
+  };
 
   const load = useCallback(
     async (c: string | null) => {
@@ -261,9 +285,10 @@ export function CheckinPage({ slug }: { slug: string }) {
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const all = groupsOf(view?.guests ?? []);
+    // Hide checked in leaves only who's still to come, and drops families all here (S33-AC9).
+    const all = groupsOf((view?.guests ?? []).filter((g) => stillToCome(g, hide)));
     return q ? all.filter((g) => g.guests.some((x) => matches(x, q))) : all;
-  }, [view, query]);
+  }, [view, query, hide]);
 
   if (code === undefined || (!view && !locked))
     return <Skeleton label="Loading the guest list" className="h-40 w-full" />;
@@ -307,6 +332,17 @@ export function CheckinPage({ slug }: { slug: string }) {
           className={field}
         />
       </label>
+      <label className="flex min-h-11 items-center gap-3 text-lg">
+        <input
+          type="checkbox"
+          checked={hide}
+          onChange={(e) => {
+            setHide(e.target.checked);
+          }}
+          className="size-6"
+        />
+        Hide checked in
+      </label>
       {notice && (
         <p role="status" className="m-0 font-bold text-gm-success">
           {notice}
@@ -317,7 +353,9 @@ export function CheckinPage({ slug }: { slug: string }) {
           No guests yet. The host uploads the RSVP list in Controls, or add people below.
         </p>
       ) : groups.length === 0 ? (
-        <p className="m-0 text-lg text-gm-text-muted">Nobody by that name. Add them below.</p>
+        <p className="m-0 text-lg text-gm-text-muted">
+          {hide && !query.trim() ? "Everyone's here!" : "Nobody by that name. Add them below."}
+        </p>
       ) : (
         <ul aria-label="Guests" className="m-0 grid list-none gap-2 p-0">
           {groups.map((g) => {
@@ -330,7 +368,7 @@ export function CheckinPage({ slug }: { slug: string }) {
                 {g.family && (
                   <div className="flex items-center justify-between gap-2 px-2">
                     <h2 className="m-0 min-w-0 truncate font-gm-display text-xl font-bold">
-                      {g.family}
+                      <Highlight text={g.family} query={query} />
                     </h2>
                     <Button
                       tone="secondary"
@@ -353,6 +391,7 @@ export function CheckinPage({ slug }: { slug: string }) {
                       key={x.id}
                       guest={x}
                       busy={busy}
+                      query={query}
                       onToggle={() => {
                         void act({ action: "checkIn", ids: [x.id], checkedIn: !x.checkedIn });
                       }}

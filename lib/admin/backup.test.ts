@@ -124,8 +124,8 @@ describe("backing up and clearing files after an event (ADR-012)", () => {
       at: 9000,
       backup: BACKUP,
     });
-    // Clearing test data before a party deletes a selfie's file too.
-    await deps.events.setStatus(SLUG, "upcoming");
+    // Clearing test data while live deletes a selfie's file too.
+    await deps.events.setStatus(SLUG, "live");
     await deps.teams.setSelfie(SLUG, team.id, {
       url: "https://blob.test/again.jpg",
       width: 1,

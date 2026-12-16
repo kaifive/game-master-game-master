@@ -142,11 +142,6 @@ describe("game service", () => {
   });
 
   it("S08-AC6: only while live, only for a game that exists, only for this phone's player", async () => {
-    status = "upcoming";
-    expect(await failure(start())).toEqual({
-      status: 403,
-      message: "This game opens when the host starts the party.",
-    });
     status = "ended";
     expect(await failure(start())).toEqual({ status: 403, message: "This game has closed." });
     status = "live";
@@ -345,14 +340,13 @@ describe("game service", () => {
     expect((await deps.plays.get(event.slug, "trivia", playerId))?.status).toBe("finished");
   });
 
-  it("S08-AC13: an alwaysOpen game can be played before the start; every game closes at the end", async () => {
+  it("S08-AC13 S33-AC7: every game is open while live, and closes at the end", async () => {
     const open: EventConfig = {
       ...event,
       games: event.games.map((g) => (g.id === "trivia" ? { ...g, alwaysOpen: true } : g)),
     };
-    status = "upcoming";
-    expect((await startPlay(deps, open, UID, "trivia", { playerId })).status).toBe("playing");
-    expect((await failure(startPlay(deps, event, UID, "trivia", { playerId }))).status).toBe(403);
+    status = "live";
+    expect((await startPlay(deps, event, UID, "trivia", { playerId })).status).toBe("playing");
     status = "ended";
     expect(await failure(startPlay(deps, open, UID, "trivia", { playerId }))).toEqual({
       status: 403,

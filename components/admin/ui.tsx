@@ -28,7 +28,6 @@ export const Card = ({
 );
 
 const STATUS_STYLE: Record<EventStatus, string> = {
-  upcoming: "bg-gm-bg text-gm-text-muted ring-gm-border",
   live: "bg-gm-success text-white ring-gm-success",
   ended: "bg-gm-text text-gm-surface ring-gm-text",
 };

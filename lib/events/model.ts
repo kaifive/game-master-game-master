@@ -42,7 +42,8 @@ export const GAME_TYPES = [
 /** Game types that make a drawing, so they may keep it (ADR-032). */
 export const DRAWING_TYPES: readonly (typeof GAME_TYPES)[number][] = ["draw"];
 
-export const EVENT_STATUSES = ["upcoming", "live", "ended"] as const;
+/** Live until the host ends it: there is no "upcoming" (ADR-049). */
+export const EVENT_STATUSES = ["live", "ended"] as const;
 
 /** Which competition is on (ADR-030). Only `both` events switch. */
 export const PHASES = ["individual", "team"] as const;

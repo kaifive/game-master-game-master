@@ -120,7 +120,7 @@ const deps = (): AdminDeps => ({
 type Slug = string | string[] | undefined;
 
 export const ControlsAction = z.discriminatedUnion("action", [
-  z.object({ action: z.enum(["start", "end", "reopen"]) }),
+  z.object({ action: z.enum(["end", "reopen"]) }),
   z.object({
     action: z.literal("adjust"),
     playerId: z.string().min(1).max(64),
@@ -181,7 +181,6 @@ export async function runAction(slug: Slug, body: ControlsAction) {
   const event = requireEvent(slug);
   const d = deps();
   switch (body.action) {
-    case "start":
     case "end":
     case "reopen":
       await changeStatus(d, event, body.action);

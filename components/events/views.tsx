@@ -122,7 +122,7 @@ export function hubRows(
       game.phase === "team" && game.mode === "solo" ? teamGameBlock(seat, play) : null;
     // A live game runs from the host and the TV, not from here.
     const wait = game.mode !== "solo" ? "On the TV when the host starts it" : null;
-    const open = gameOpen(status, game) && !blocked && !wait;
+    const open = gameOpen(status) && !blocked && !wait;
     const href = open ? `/${event.slug}/play/${game.id}` : null;
     // Played, but the host scores it later (a jar, a photo): "???" until then.
     if (play?.waiting)
@@ -159,7 +159,7 @@ export function hubRows(
       game,
       group: "later",
       href: null,
-      note: wait ?? (gameOpen(status, game) ? (blocked ?? "Locked") : "Locked"),
+      note: wait ?? (gameOpen(status) ? (blocked ?? "Locked") : "Locked"),
       best: null,
     };
   });
@@ -246,26 +246,6 @@ function JoinGate({ children }: { children: React.ReactNode }) {
   const device = useOptionalDevice();
   if (device && !device.active) return <PlayerHub />;
   return <>{children}</>;
-}
-
-/** Before the host starts the party (S01-AC5): the games, once joined (spec 02). */
-export function UpcomingView({ event }: { event: PublicEvent }) {
-  return (
-    <>
-      <EventBanner event={event} total={false} />
-      <Body>
-        <JoinGate>
-          <PlayerStrip />
-          {event.scoring !== "individual" && <TeamNudge slug={event.slug} />}
-          {/* The list says which games are open; only say more when none are (Khai, 2026-11-14). */}
-          {!listed(event).some((g) => g.alwaysOpen) && (
-            <p className="m-0 text-lg">Waiting for the host to start the games.</p>
-          )}
-          <GameList event={event} status="upcoming" />
-        </JoinGate>
-      </Body>
-    </>
-  );
 }
 
 /** While the party is on: the games (specs 02, 03 and 08). */
@@ -386,7 +366,6 @@ export function EndedView({
 }
 
 const GAME_STATE: Record<EventStatus, string> = {
-  upcoming: "This game opens when the host starts the party.",
   live: "Get ready to play.",
   ended: "This game has closed.",
 };
@@ -406,7 +385,7 @@ export function GameView({
 }) {
   // Each tap of the ⓘ asks the game to show its instructions again (Khai, 2026-11-14).
   const [howTo, setHowTo] = useState(0);
-  const playable = gameOpen(status, game) && play;
+  const playable = gameOpen(status) && play;
   return (
     <>
       <EventBanner
