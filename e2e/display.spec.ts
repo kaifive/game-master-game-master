@@ -59,6 +59,7 @@ test("S05-AC2 S05-AC4: a player's points show on their phone and on the display"
   await host.getByLabel("Passphrase").fill("e2e-host-pass");
   await host.getByRole("button", { name: "Sign in" }).click();
   await host.getByRole("link", { name: /Nova Wushu Holiday Party/ }).click();
+  await host.goto("/admin/holiday-2026/players");
   await host.getByPlaceholder("Find a player").fill(name);
   const row = host
     .getByRole("list", { name: "Players" })

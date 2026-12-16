@@ -8,18 +8,18 @@ type Seed = (data: {
 
 /** The same behavior from every EventRuntimeRepo (ADR-016). */
 export function eventRuntimeContract(seed: Seed) {
-  test("an event with nothing stored is upcoming", async () => {
+  test("S33-AC7: an event with nothing stored is live", async () => {
     const repo = await seed({});
-    expect(await repo.status("holiday-2026")).toBe("upcoming");
+    expect(await repo.status("holiday-2026")).toBe("live");
   });
 
-  test("S07-AC2: the admin's Start, End and Reopen are stored", async () => {
+  test("S07-AC2: the admin's End and Reopen are stored", async () => {
     const repo = await seed({});
     await repo.setStatus("holiday-2026", "live");
     expect(await repo.status("holiday-2026")).toBe("live");
     await repo.setStatus("holiday-2026", "ended");
     expect(await repo.status("holiday-2026")).toBe("ended");
-    expect(await repo.status("other-party")).toBe("upcoming");
+    expect(await repo.status("other-party")).toBe("live");
   });
 
   test("S03-AC1 S03-AC4: the phase and maximum team size the host set are stored", async () => {

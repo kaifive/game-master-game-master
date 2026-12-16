@@ -16,7 +16,6 @@ import {
   type SelfieUpload,
 } from "./selfies";
 import {
-  donateToTeam,
   dropFromTeam,
   isCaptain,
   joinTeam,
@@ -53,29 +52,17 @@ export const TeamAction = z.discriminatedUnion("action", [
     name: z.string().max(64),
     color: z.number().int().min(1).max(8).optional(),
   }),
-  z.object({
-    action: z.literal("donate"),
-    playerId: Id,
-    teamId: Id,
-    points: z.number().int().min(1).max(1_000_000),
-  }),
 ]);
 
-/** POST /teams from a phone: join a team, name yours as captain, or donate (S03-AC2, AC3, AC6). */
+/**
+ * POST /teams from a phone: join a team, or name yours as captain (S03-AC2,
+ * AC3). Giving points to a team is gone (spec 34): a donate is a bad request.
+ */
 export async function teamAction(slug: Slug, uid: string, body: z.infer<typeof TeamAction>) {
   const event = requireEvent(slug);
   const deps = teamDeps();
   if (body.action === "join") await joinTeam(deps, event, uid, body.playerId, body.teamId);
-  else if (body.action === "name")
-    await nameTeam(deps, event, uid, body.playerId, body.name, body.color);
-  else {
-    // The new totals ride along, so the phone can hold up the team's card at once.
-    const donated = await donateToTeam(deps, event, uid, body.playerId, body.teamId, body.points);
-    return {
-      ...(await teamsView(deps, event, body.playerId)),
-      donated: { teamId: body.teamId, ...donated },
-    };
-  }
+  else await nameTeam(deps, event, uid, body.playerId, body.name, body.color);
   return teamsView(deps, event, body.playerId);
 }
 

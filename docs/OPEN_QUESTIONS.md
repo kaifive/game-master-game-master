@@ -19,7 +19,6 @@ Move answered ones to the bottom with the answer.
 | Q34 | Team selfies: who puts the stickers on, the host in Controls or the captain on their phone? | Spec 31 | The host, in Controls, so the finale is a surprise (Khai first said "from the admin side") |
 | Q35 | Buzzer round: what questions, how many, and how many points each? | Spec 12 | Build with a short sample set marked hidden; Khai writes the real ones in the event file (10 to 15 questions, 100 points each) |
 | Q36 | Turn showdowns now play at least three rounds in whole laps (two teams play 4). Is 150 split over those rounds right? | ADR-045 | Yes: 150 over the rounds, so the game is worth the same however many teams; Memory Path's 50/40/25 becomes the same shares of each round |
-| Q47 | Raffle tickets for game points, or paid in the app? | Spec 32 (later spec) | Not for the holiday party: Khai adds extra tickets by hand |
 
 ## Answered
 
@@ -105,3 +104,11 @@ Move answered ones to the bottom with the answer.
 | A78 | Uploading the CSV again? (spec 32) | Khai (2026-11-25): merge, keeping check-ins; names gone from the file are listed to remove. |
 | A79 | How the raffle stops, and a wheel? (spec 32) | Khai (2026-11-25): it slows down over 3 to 4 s onto a winner drawn the moment Stop is pressed; flip mode only, no wheel; as fair as possible. Claimed uses up just that one ticket. |
 | A80 | The check-in code? (was A76, spec 32) | Khai (2026-11-25): no separate passphrase; just the game's party code, checked on the server but not secret (ADR-048). |
+| A81 | Controls sections? (spec 33) | Khai (2026-12-16): by the night: Dashboard, Check-in, Players, Solo games, Teams, Showdowns, Raffle, End of night. |
+| A82 | Without Upcoming, how does the night end? (spec 33) | Khai (2026-12-16): live from the start; keep End the night (asks first) and Reopen. |
+| A83 | Controls on a phone? (spec 33) | Khai (2026-12-16): a top bar with a menu button that opens the sections as a drawer. |
+| A84 | One page or a page per section? (spec 33) | Khai (2026-12-16): a page per section, so Back works and sections can be bookmarked. |
+| A85 | Raffle entries from games? (was Q47, spec 34) | Khai (2026-12-16): automatic, 300 points = 1 extra entry, up to 4; no buying. |
+| A86 | How do earned entries get into the draw? (spec 34) | Khai (2026-12-16): under the player's nickname, beside the guest's check-in ticket; guests and players stay unlinked. |
+| A87 | Which points count, and giving points? (spec 34) | Khai (2026-12-16): game points; giving points to teams is removed. Phone text kept super simple. |
+| A88 | Allergies at check-in? (spec 33) | Khai (2026-12-16): show an indicator; the RSVP file can carry an Allergies column. |

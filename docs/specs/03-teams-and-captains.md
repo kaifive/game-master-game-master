@@ -67,7 +67,7 @@ Two competitions in one event (ADR-030): **individual** (solo games on your own 
 - [x] AC-3: In the team phase, a player without a team sees every team and joins one in a tap with a confirm; full teams can't be joined, and players can't switch.
 - [x] AC-4: The host sets the maximum team size, moves players between teams, and changes a team's captain.
 - [x] AC-5: Only a captain can play a team game, for their team, and its points go to the team, never to a player.
-- [x] AC-6: A donation moves whole points from a player to a team in one transaction, up to the player's points; the host can void it.
+- ~~AC-6~~: Removed by spec 34 (ADR-050): players no longer give points to teams. Past donation entries still count in the ledger.
 - [x] AC-7: Starting over voids the player's donations from teams.
 - [x] AC-8: Team score is team awards plus donations, and the phone and TV show team standings in the team phase.
 - [x] AC-9: The memory and Firebase team repos pass the same contract, including two players racing for a team's last spot.

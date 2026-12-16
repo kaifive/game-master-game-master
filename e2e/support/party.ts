@@ -5,6 +5,23 @@ export const PASS = "e2e-host-pass";
 
 export const unique = (base: string) => `${base}${String(Math.floor(Math.random() * 1e6))}`;
 
+/** Controls' sections (spec 33): each is its own page. */
+const SECTION_PATH = {
+  dashboard: "",
+  checkin: "/checkin",
+  players: "/players",
+  games: "/games",
+  teams: "/teams",
+  showdowns: "/showdowns",
+  raffle: "/raffle",
+  end: "/end",
+} as const;
+
+/** Opens one section of the party's Controls (already signed in). */
+export async function section(page: Page, id: keyof typeof SECTION_PATH) {
+  await page.goto(`/admin/holiday-2026${SECTION_PATH[id]}`);
+}
+
 /** A phone that has joined the holiday party under `name`, optionally on a slow network. */
 export async function joinOnPhone(
   browser: Browser,
@@ -40,14 +57,18 @@ export async function teamPhaseWithCaptains(page: Page, names: readonly string[]
   await page.getByLabel("Passphrase").fill(PASS);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("link", { name: /Nova Wushu Holiday Party/ }).click();
+  await section(page, "showdowns");
+  await expect(page.getByRole("region", { name: /^Showdown/ }).first()).toBeVisible();
   if (await page.getByRole("button", { name: "End early" }).isVisible()) {
     await page.getByRole("button", { name: "End early" }).click();
     await page.getByRole("button", { name: "Yes, end it" }).click();
   }
+  await section(page, "teams");
   if (await page.getByRole("button", { name: "Back to individual" }).isVisible()) {
     await page.getByRole("button", { name: "Back to individual" }).click();
     await page.getByRole("button", { name: "Yes, go back" }).click();
   }
+  await section(page, "players");
   for (const name of names) {
     await page.getByPlaceholder("Find a player").fill(name);
     await page
@@ -57,13 +78,18 @@ export async function teamPhaseWithCaptains(page: Page, names: readonly string[]
     // A retry finds them made captain already.
     const make = page.getByRole("button", { name: "Make captain" });
     if (await make.isVisible().catch(() => false)) await make.click();
+    await expect(page.getByText(new RegExp(`Captain of .*${name}`))).toBeVisible();
+  }
+  await section(page, "teams");
+  for (const name of names)
     await expect(page.getByRole("list", { name: "Teams", exact: true })).toContainText(
       `Team ${name}`,
     );
-  }
   if (await page.getByRole("button", { name: "Start the team phase" }).isVisible()) {
     await page.getByRole("button", { name: "Start the team phase" }).click();
     await page.getByRole("button", { name: "Yes, start teams" }).click();
   }
   await expect(page.getByText("Phase: Team")).toBeVisible();
+  // Showdowns are run from their own section (spec 33).
+  await section(page, "showdowns");
 }

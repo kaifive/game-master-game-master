@@ -159,10 +159,11 @@ describe("S01-AC1: event files are validated", () => {
   });
 });
 
-describe("S01-AC2: events start and end by hand", () => {
-  test("with nothing stored, an event is upcoming", () => {
-    expect(eventStatus(undefined)).toBe("upcoming");
-    expect(eventStatus(null)).toBe("upcoming");
+describe("S01-AC2 S33-AC7: an event is live until the host ends it", () => {
+  test("S33-AC7: with nothing stored, or an old upcoming, an event is live", () => {
+    expect(eventStatus(undefined)).toBe("live");
+    expect(eventStatus(null)).toBe("live");
+    expect(eventStatus("upcoming")).toBe("live");
   });
 
   test("the stored status is the status", () => {
@@ -170,8 +171,8 @@ describe("S01-AC2: events start and end by hand", () => {
     expect(eventStatus("ended")).toBe("ended");
   });
 
-  test("anything else stored is treated as upcoming", () => {
-    expect(eventStatus("paused")).toBe("upcoming");
+  test("anything else stored is treated as live", () => {
+    expect(eventStatus("paused")).toBe("live");
   });
 
   test("ADR-026: event files have no dates; a stray schedule is rejected", () => {

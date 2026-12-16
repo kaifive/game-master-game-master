@@ -16,6 +16,8 @@ export type Guest = {
   extra: number;
   /** Tickets used up by Claimed. */
   won: number;
+  /** From the RSVP file, shown as a ⚠ at check-in (S33-AC14); null for none. */
+  allergies?: string | null;
 };
 
 export type GuestList = { guests: Guest[]; updatedAt: number };
@@ -25,6 +27,15 @@ export const EMPTY_GUESTS: GuestList = { guests: [], updatedAt: 0 };
 export const MAX_GUESTS = 1000;
 export const GUEST_NAME_MAX = 60;
 export const MAX_EXTRA = 99;
+
+/** Points for each raffle entry earned from games, and the most a player can earn (spec 34). */
+export const ENTRY_POINTS = 300;
+export const MAX_EARNED = 4;
+
+/** A player's earned raffle entries: one per 300 points, up to 4 (S34-AC1). */
+export const earnedEntries = (points: number) =>
+  Math.min(MAX_EARNED, Math.max(0, Math.floor(points / ENTRY_POINTS)));
+export const ALLERGIES_MAX = 120;
 
 /** A checked-in guest holds 1 + extra − won tickets, never below 0; anyone else none (S32-AC7). */
 export const ticketsOf = (g: Guest) => (g.checkedIn ? Math.max(0, 1 + g.extra - g.won) : 0);
@@ -66,6 +77,7 @@ export function normalizeGuests(raw: unknown): GuestList {
       source: g.source === "door" ? "door" : "list",
       extra: Number.isInteger(g.extra) ? g.extra : 0,
       won: Number.isInteger(g.won) ? g.won : 0,
+      allergies: typeof g.allergies === "string" && g.allergies ? g.allergies : null,
     })),
     updatedAt: typeof v.updatedAt === "number" ? v.updatedAt : 0,
   };

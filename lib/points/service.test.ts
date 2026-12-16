@@ -152,6 +152,19 @@ describe("team points", () => {
     });
   });
 
+  it("S34-AC7: past donation entries still count when points are rebuilt", async () => {
+    await awardGame(deps, SLUG, mai, trivia(1, 80, false));
+    await donate(deps, SLUG, mai, dragons, 50, "d1");
+    await rebuild(
+      deps,
+      SLUG,
+      [mai],
+      [{ gameId: "trivia", playerId: "p1", best: 80, title: "Holiday Trivia" }],
+    );
+    expect(await pointsOf(deps, SLUG, "p1")).toBe(30);
+    expect(await deps.points.teamTotal(SLUG, "t1")).toBe(50);
+  });
+
   it("S03-AC6: the host voids a donation: both entries, once", async () => {
     await awardGame(deps, SLUG, mai, trivia(1, 80, false));
     await donate(deps, SLUG, mai, dragons, 50, "d1");

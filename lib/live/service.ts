@@ -2,9 +2,14 @@ import { z } from "zod";
 import { AppError } from "@/lib/errors";
 import type { EventConfig, GameConfig } from "@/lib/events";
 import {
-  pool,
+  earnedEntries,
+  entrantPool,
+  guestEntrants,
+  playerEntrants,
   raffleStep,
   raffleView,
+  type Entrant,
+  type RaffleState,
   spendTicket,
   type GuestRepo,
   type RaffleOutcome,
@@ -216,10 +221,40 @@ function teamsProblem(
   return null;
 }
 
+/**
+ * Who's in the raffle (specs 32, 34): guests' tickets and players' earned
+ * entries, from the guest list and the leaderboard summary (two RTDB reads).
+ */
+async function entrantsFor(deps: LiveDeps, slug: string) {
+  const [list, board] = await Promise.all([deps.guests.read(slug), deps.points.board.read(slug)]);
+  const guests = guestEntrants(list.guests);
+  return {
+    board,
+    with: (r: RaffleState | null): Entrant[] => [
+      ...guests,
+      ...playerEntrants(board.players, r?.playerWins),
+    ],
+  };
+}
+
 /** The raffle as the TV and Controls see it (spec 32). */
 async function raffleFor(deps: LiveDeps, slug: string, state: LiveState): Promise<RaffleView> {
-  const list = await deps.guests.read(slug);
-  return raffleView(state.raffle, pool(list.guests, state.raffle?.skipped ?? []), deps.now());
+  const all = (await entrantsFor(deps, slug)).with(state.raffle);
+  return raffleView(state.raffle, entrantPool(all, state.raffle?.skipped ?? []), deps.now());
+}
+
+/** Players with earned entries left, for Controls' Raffle section (S34-AC6). */
+async function earnedFor(deps: LiveDeps, slug: string, state: LiveState) {
+  const { board } = await entrantsFor(deps, slug);
+  const wins = state.raffle?.playerWins ?? {};
+  return board.players
+    .map((p) => ({
+      name: p.nickname,
+      points: p.points,
+      entries: Math.max(0, earnedEntries(p.points) - (wins[p.id] ?? 0)),
+    }))
+    .filter((p) => p.entries > 0)
+    .sort((a, b) => b.points - a.points);
 }
 
 /** Controls' view: the session, the TV screen, the games to start, Who's played, and the raffle. */
@@ -245,6 +280,7 @@ export async function adminLiveView(deps: LiveDeps, event: EventConfig, notice?:
       roster({ id: t.id, name: t.name, color: t.color, members: membersOf(t) }, state.played),
     ),
     raffle: await raffleFor(deps, event.slug, state),
+    earned: await earnedFor(deps, event.slug, state),
     ...(notice ? { notice } : {}),
   };
 }
@@ -256,7 +292,7 @@ async function runRaffle(
   step: "start" | "stop" | "claim" | "notHere",
   drawId: string | undefined,
 ): Promise<string | undefined> {
-  const list = await deps.guests.read(event.slug);
+  const entrants = await entrantsFor(deps, event.slug);
   const now = deps.now();
   const box: { out: RaffleOutcome | null; showdown: boolean } = { out: null, showdown: false };
   await deps.live.update(event.slug, (cur) => {
@@ -264,7 +300,7 @@ async function runRaffle(
       box.showdown = true;
       return null;
     }
-    const out = raffleStep(cur.raffle, list.guests, step, drawId, {
+    const out = raffleStep(cur.raffle, entrants.with(cur.raffle), step, drawId, {
       now,
       id: deps.id,
       randomInt: deps.randomInt,

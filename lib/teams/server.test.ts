@@ -34,3 +34,15 @@ describe("standings routes", () => {
     expect(await (await display(get("/display"), ctx)).json()).toMatchObject({ hidden: false });
   });
 });
+
+describe("no more giving points (spec 34)", () => {
+  it("S34-AC7: a phone's donate request is refused as a bad request", async () => {
+    const { TeamAction } = await import("./server");
+    expect(
+      TeamAction.safeParse({ action: "donate", playerId: "p1", teamId: "t1", points: 5 }).success,
+    ).toBe(false);
+    expect(TeamAction.safeParse({ action: "join", playerId: "p1", teamId: "t1" }).success).toBe(
+      true,
+    );
+  });
+});

@@ -934,3 +934,37 @@ changed in transactions, with no Firestore document.
 **Consequences:** nothing extra to set before the party. Anyone who reads the
 TV could tick guests in or add names; the host can fix that in Controls. One
 poll is one RTDB read; the list is capped at 1000 guests.
+
+## ADR-049: No "upcoming": a party is live until the host ends it
+
+**Status:** accepted (Khai, 2026-12-16). Supersedes ADR-024's default status
+and spec 07's Start.
+
+Khai: "a game is live when the link is shared with people, so there shouldn't
+be a separate control for that." Start was a step to forget, and every phone
+that joined early saw closed games.
+
+**Decision:** an event is `live` unless the host has ended it. Nothing stored,
+or a stored `upcoming`, reads as live. Controls loses Start and the Upcoming
+badge; End the night and Reopen stay. Clear test data, which was allowed only
+while upcoming, is allowed while live behind typing CLEAR, and refused once
+ended.
+
+**Consequences:** games open the moment the link is out, so test plays before
+the party must be cleared with Clear test data. `alwaysOpen` no longer changes
+anything while live.
+
+## ADR-050: Players no longer give points to teams
+
+**Status:** accepted (Khai, 2026-12-16). Supersedes spec 03's donations (S03-AC6).
+
+Game points now earn raffle entries (spec 34), so moving them to a team would
+cost a player entries, and Khai had already switched giving off for the party.
+
+**Decision:** giving is removed: the phone's give-points panel, the donate
+action (now a bad request), Controls' Donations card and the event file's
+`donations` flag. The ledger keeps past donation entries and rebuild still
+counts them; the TV's donation toast stays only for those old entries.
+
+**Consequences:** a player's points are their game points plus any host bonus,
+which is what raffle entries are worked out from.

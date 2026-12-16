@@ -81,7 +81,6 @@ describe("codeMatches", () => {
 
 describe("canJoin", () => {
   it("S02-AC10: open while upcoming or live, closed once ended", () => {
-    expect(canJoin("upcoming")).toBe(true);
     expect(canJoin("live")).toBe(true);
     expect(canJoin("ended")).toBe(false);
   });

@@ -332,9 +332,26 @@ export function RaffleCard({ view, act, busy }: { view: AdminLiveView; act: Act;
           </p>
         )}
         <p className="m-0 text-sm">
-          {r.tickets} {r.tickets === 1 ? "ticket" : "tickets"}, {r.people}{" "}
+          {r.tickets} {r.tickets === 1 ? "entry" : "entries"}, {r.people}{" "}
           {r.people === 1 ? "person" : "people"} in the draw
         </p>
+        {view.earned.length > 0 && (
+          <details>
+            <summary className="min-h-11 cursor-pointer text-sm font-bold">
+              Earned from games ({view.earned.length})
+            </summary>
+            <ul aria-label="Earned from games" className="m-0 grid list-none gap-1 p-0 text-sm">
+              {view.earned.map((p) => (
+                <li key={p.name} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate">{p.name}</span>
+                  <span className="shrink-0 text-gm-text-muted tabular-nums">
+                    {p.points} pts · {p.entries} {p.entries === 1 ? "entry" : "entries"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {status === "landed" && r.winner && (
           <p className="m-0 text-2xl font-bold" role="status">
             {r.winner}
@@ -404,7 +421,35 @@ export function RaffleCard({ view, act, busy }: { view: AdminLiveView; act: Act;
   );
 }
 
-export function LiveControls({ slug }: { slug: string }) {
+/** What the TV shows now, in a line, for the dashboard (spec 33). */
+export function TvNow({ view }: { view: AdminLiveView }) {
+  const r = view.raffle;
+  const what =
+    view.screen === "raffle"
+      ? `Raffle: ${r.status === "idle" ? "ready" : r.status === "flipping" ? "names flipping" : r.winner ? `winner ${r.winner}` : "drawing"}`
+      : view.screen === "showdown"
+        ? view.active
+          ? `Showdown: ${view.session.title}, ${view.session.step === "play" ? `round ${String(view.session.round)} of ${String(view.session.rounds)}` : view.session.step}`
+          : "Showdowns menu"
+        : "Leaderboard";
+  return (
+    <p className="m-0 text-base" role="status">
+      <span className="font-bold">On the TV:</span> {what}
+    </p>
+  );
+}
+
+/**
+ * The live cards for one Controls section (spec 33): the showdown and Who's
+ * played, the raffle, or just what the TV shows now.
+ */
+export function LiveControls({
+  slug,
+  show: part = "all",
+}: {
+  slug: string;
+  show?: "all" | "showdowns" | "raffle" | "tv";
+}) {
   const load = useCallback(() => adminLiveApi.view(slug), [slug]);
   const { view, error, show } = useLive<AdminLiveView>(load);
   const [busy, setBusy] = useState(false);
@@ -426,9 +471,10 @@ export function LiveControls({ slug }: { slug: string }) {
           {refused ?? error}
         </p>
       )}
-      <LiveCard view={view} act={act} busy={busy} />
-      <RaffleCard view={view} act={act} busy={busy} />
-      <WhosPlayed view={view} act={act} busy={busy} />
+      {part === "tv" && <TvNow view={view} />}
+      {(part === "all" || part === "showdowns") && <LiveCard view={view} act={act} busy={busy} />}
+      {(part === "all" || part === "raffle") && <RaffleCard view={view} act={act} busy={busy} />}
+      {(part === "all" || part === "showdowns") && <WhosPlayed view={view} act={act} busy={busy} />}
     </>
   );
 }

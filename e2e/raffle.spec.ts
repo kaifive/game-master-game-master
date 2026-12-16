@@ -37,8 +37,9 @@ test("S32-AC1 S32-AC2 S32-AC3 S32-AC4 S32-AC9 S32-AC10 S32-AC12 S32-AC14: upload
   };
   const family = unique("Fam");
 
-  // Controls: upload the list (S32-AC1, AC2).
+  // Controls: upload the list (S32-AC1, AC2), in the Check-in section (spec 33).
   await signIn(page);
+  await page.goto("/admin/holiday-2026/checkin");
   const csv = `Family,Name\n${family},Ana\n${family},Ben\n${family},Cam\n`;
   await page.getByLabel(/Upload the RSVP list/).setInputFiles({
     name: "rsvp.csv",
@@ -87,10 +88,10 @@ test("S32-AC1 S32-AC2 S32-AC3 S32-AC4 S32-AC9 S32-AC10 S32-AC12 S32-AC14: upload
   const ticketsBefore = Number(
     (
       (await tv
-        .getByText(/ tickets?$/)
+        .getByText(/ (entries|entry)$/)
         .first()
         .textContent()) ?? ""
-    ).match(/(\d+) ticket/)?.[1],
+    ).match(/(\d+) entr/)?.[1],
   );
   await tv.keyboard.press("Space");
   await expect(bar.getByRole("button", { name: "Stop" })).toBeVisible();
@@ -105,7 +106,9 @@ test("S32-AC1 S32-AC2 S32-AC3 S32-AC4 S32-AC9 S32-AC10 S32-AC12 S32-AC14: upload
   await bar.getByRole("button", { name: "Claimed" }).click();
   await expect(tv.getByText("Get ready…")).toBeVisible();
   // One ticket used up.
-  await expect(tv.getByText(new RegExp(`· ${String(ticketsBefore - 1)} tickets?$`))).toBeVisible();
+  await expect(
+    tv.getByText(new RegExp(`· ${String(ticketsBefore - 1)} (entries|entry)$`)),
+  ).toBeVisible();
 
   // The raffle screen on a smaller TV too (S32-AC14).
   const small = await tvSignedIn(browser, 1280, 720);

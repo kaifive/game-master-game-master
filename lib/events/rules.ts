@@ -65,9 +65,9 @@ export function validateEvent(
   return errors;
 }
 
-/** Status is whatever the admin last set; nothing stored means upcoming (ADR-024). */
+/** Live unless the host ended it: nothing stored, or an old "upcoming", is live (ADR-049). */
 export function eventStatus(stored: unknown): EventStatus {
-  return stored === "live" || stored === "ended" ? stored : "upcoming";
+  return stored === "ended" ? "ended" : "live";
 }
 
 export function findByJoinCode(
@@ -91,7 +91,6 @@ export function toPublicEvent(e: EventConfig): PublicEvent {
     scoring: e.scoring,
     restartsPerDevice: e.restartsPerDevice,
     soloGamePoints: e.soloGamePoints,
-    donations: e.donations !== false,
     games: e.games.map((g) => ({
       id: g.id,
       type: g.type,
@@ -164,9 +163,8 @@ export const pointsFor = (
   g: Pick<GameConfig, "mode" | "scoring">,
 ): number => (g.mode === "solo" ? e.soloGamePoints : (g.scoring.points ?? 0));
 
-/** Whether a game can be played now: while live, or before the start if alwaysOpen (S08-AC13). */
-export const gameOpen = (status: EventStatus, g: Pick<GameConfig, "alwaysOpen">): boolean =>
-  status === "live" || (status === "upcoming" && g.alwaysOpen === true);
+/** Whether a game can be played now: whenever the event is live (S08-AC13, ADR-049). */
+export const gameOpen = (status: EventStatus): boolean => status === "live";
 
 /** The phase now: what the host set, or where the event starts (S03-AC1). */
 export function phaseOf(scoring: EventConfig["scoring"], stored: Phase | undefined): Phase {

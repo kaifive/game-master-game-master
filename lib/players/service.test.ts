@@ -11,7 +11,7 @@ const CODE = event.joinCode;
 
 const forfeited: string[] = [];
 
-function setup(status: EventStatus = "upcoming", banned: string[] = [], captains: string[] = []) {
+function setup(status: EventStatus = "live", banned: string[] = [], captains: string[] = []) {
   forfeited.length = 0;
   const players = new MemoryPlayerRepo({
     banned: banned.map((uid) => ({ slug: event.slug, uid })),

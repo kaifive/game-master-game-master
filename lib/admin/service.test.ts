@@ -5,7 +5,7 @@ import { MemoryEventRuntimeRepo } from "@/lib/events";
 import { keepDrawing, MemoryDrawingFiles, MemoryDrawingRepo } from "@/lib/drawings";
 import { MemoryPlayRepo, type PlayRecord } from "@/lib/games";
 import { MemoryPlayerRepo } from "@/lib/players";
-import { awardGame, donate, MemoryBoardRepo, MemoryPointsRepo } from "@/lib/points";
+import { awardGame, MemoryBoardRepo, MemoryPointsRepo } from "@/lib/points";
 import { MemoryTeamRepo, MemoryTeamSummaryRepo, makeCaptain } from "@/lib/teams";
 import {
   adjustPoints,
@@ -19,7 +19,6 @@ import {
   removePlayer,
   resetGame,
   scoreJar,
-  voidPlayerDonation,
   type AdminDeps,
 } from "./service";
 
@@ -79,17 +78,16 @@ describe("controls", () => {
       replay: false,
     });
     const view = await controlsView(deps, event);
-    expect(view.status).toBe("upcoming");
+    expect(view.status).toBe("live");
     expect(view.players.map((p) => [p.nickname, p.points, p.restarts])).toEqual([
       ["Bao", 0, 0],
       ["Mai", 60, 0],
     ]);
   });
 
-  it("S07-AC2: Start, End and Reopen move the status, and only from the right one", async () => {
-    await changeStatus(deps, event, "start");
+  it("S07-AC2 S33-AC7: live from the outset; End and Reopen move the status, and only from the right one", async () => {
     expect(await deps.events.status(SLUG)).toBe("live");
-    expect((await failure(changeStatus(deps, event, "start"))).status).toBe(409);
+    expect((await failure(changeStatus(deps, event, "reopen"))).status).toBe(409);
     await changeStatus(deps, event, "end");
     expect(await deps.events.status(SLUG)).toBe("ended");
     await changeStatus(deps, event, "reopen");
@@ -177,30 +175,6 @@ describe("controls", () => {
     expect((await deps.teams.list(SLUG))[0]?.memberIds).toEqual([]);
   });
 
-  it("S03-AC6: Controls lists donations on request, and the host voids one", async () => {
-    await makeCaptain(deps, event, mai.id);
-    const team = (await controlsView(deps, event)).teams?.teams[0];
-    await adjustPoints(deps, event, bao.id, 40, "Bonus");
-    await donate(
-      deps.points,
-      SLUG,
-      bao,
-      { id: team?.id ?? "", name: "Team Mai", color: 1 },
-      30,
-      "d1",
-    );
-    expect((await controlsView(deps, event)).donations).toBeUndefined();
-    expect((await controlsView(deps, event, { donations: true })).donations).toEqual([
-      { id: "d1", from: "Bao", team: "Team Mai", points: 30, voided: false },
-    ]);
-    await voidPlayerDonation(deps, event, "d1");
-    expect((await controlsView(deps, event, { donations: true })).donations?.[0]?.voided).toBe(
-      true,
-    );
-    expect(await total(bao.id)).toBe(40);
-    expect((await failure(voidPlayerDonation(deps, event, "nope"))).status).toBe(404);
-  });
-
   it("S03-AC5: rebuild restores team plays to the team", async () => {
     await makeCaptain(deps, event, mai.id);
     const teamId = (await controlsView(deps, event)).teams?.teams[0]?.id ?? "";
@@ -248,7 +222,7 @@ describe("controls", () => {
     expect((await failure(scoreJar(deps, event, "guessing-jar", -1))).status).toBe(400);
   });
 
-  it("S07-AC9: clear test data deletes everything, only while upcoming and after typing CLEAR", async () => {
+  it("S07-AC9 S33-AC8: clear test data deletes everything while live after typing CLEAR, and is refused once ended", async () => {
     await deps.plays.update(SLUG, "trivia", mai.id, () => play(mai.id, 70));
     await adjustPoints(deps, event, mai.id, 50, "x");
     expect((await failure(clearTestData(deps, event, "clear it"))).status).toBe(400);
@@ -257,10 +231,10 @@ describe("controls", () => {
     expect(await deps.plays.all(SLUG)).toEqual([]);
     expect(await deps.points.points.entries(SLUG)).toEqual([]);
     expect(await deps.points.board.read(SLUG)).toEqual({ players: [], teams: [], recent: [] });
-    await changeStatus(deps, event, "start");
+    await changeStatus(deps, event, "end");
     expect(await failure(clearTestData(deps, event, "CLEAR"))).toEqual({
       status: 409,
-      message: "Test data can only be cleared before the event starts.",
+      message: "Test data can't be cleared once the night has ended.",
     });
   });
 });

@@ -55,6 +55,10 @@ const show = () =>
   );
 
 async function openWithCode() {
+  return openWithCodeTotal("0 of 4 here");
+}
+
+async function openWithCodeTotal(total: string) {
   const user = userEvent.setup();
   show();
   await user.type(await screen.findByLabelText(/Check-in code/), "nope");
@@ -63,7 +67,7 @@ async function openWithCode() {
   await user.clear(screen.getByLabelText(/Check-in code/));
   await user.type(screen.getByLabelText(/Check-in code/), holiday2026.joinCode.toLowerCase());
   await user.click(screen.getByRole("button", { name: "Open check-in" }));
-  await screen.findByText("0 of 4 here");
+  await screen.findByText(total);
   return user;
 }
 
@@ -104,5 +108,54 @@ describe("the check-in page (spec 32)", () => {
     await waitFor(() => {
       expect(screen.getByText("2 of 5 here")).toBeInTheDocument();
     });
+  });
+});
+
+describe("check-in improvements (spec 33)", () => {
+  test("S33-AC9: Hide checked in leaves only who's still to come, drops families all here, and is remembered", async () => {
+    const user = await openWithCode();
+    const nguyen = screen.getByRole("list", { name: "Nguyen" }).parentElement as HTMLElement;
+    await user.click(within(nguyen).getByRole("button", { name: "Check in all" }));
+    await screen.findByText("2 of 4 here");
+    await user.click(screen.getByRole("checkbox", { name: "Hide checked in" }));
+    expect(screen.queryByRole("list", { name: "Nguyen" })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: /Bao/ })).toBeInTheDocument();
+    expect(localStorage.getItem("gm-checkin-hide")).toBe("1");
+  });
+
+  test("S33-AC10: search highlights the part of names and families that matched, ignoring case", async () => {
+    const user = await openWithCode();
+    await user.type(screen.getByRole("searchbox"), "GUY");
+    const marks = screen.getAllByText("guy", { selector: "mark" });
+    expect(marks.length).toBeGreaterThan(0);
+  });
+
+  test("S33-AC11: after a tap the page shows the server's whole list, other helpers' changes too", async () => {
+    const user = await openWithCode();
+    // Another helper checks Bao in on their phone.
+    const bao = (await deps.guests.read(holiday2026.slug)).guests.find((g) => g.name === "Bao");
+    await checkinAction(deps, holiday2026, {
+      action: "checkIn",
+      ids: [bao?.id ?? ""],
+      checkedIn: true,
+    });
+    await user.click(screen.getByRole("checkbox", { name: /Khai/ }));
+    await screen.findByText("2 of 4 here");
+    expect(screen.getByRole("checkbox", { name: /Bao/ })).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("allergies at check-in (spec 33)", () => {
+  test("S33-AC14: a shared allergy shows once on the family; one person's shows on their row", async () => {
+    await adminGuestAction(deps, holiday2026, {
+      action: "upload",
+      csv: "Family,Name,Allergies\nHoa,Nam,Walnuts\nHoa,Ryan,Walnuts\nTran,Bao,\nTran,Chloe,Tree nuts",
+    });
+    await openWithCodeTotal("0 of 7 here");
+    const hoa = screen.getByRole("list", { name: "Hoa" }).parentElement as HTMLElement;
+    expect(within(hoa).getAllByText("Walnuts")).toHaveLength(1);
+    expect(
+      within(screen.getByRole("list", { name: "Tran" })).getByText("Tree nuts"),
+    ).toBeInTheDocument();
   });
 });

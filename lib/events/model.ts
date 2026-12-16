@@ -42,7 +42,8 @@ export const GAME_TYPES = [
 /** Game types that make a drawing, so they may keep it (ADR-032). */
 export const DRAWING_TYPES: readonly (typeof GAME_TYPES)[number][] = ["draw"];
 
-export const EVENT_STATUSES = ["upcoming", "live", "ended"] as const;
+/** Live until the host ends it: there is no "upcoming" (ADR-049). */
+export const EVENT_STATUSES = ["live", "ended"] as const;
 
 /** Which competition is on (ADR-030). Only `both` events switch. */
 export const PHASES = ["individual", "team"] as const;
@@ -113,8 +114,6 @@ export const EventConfig = z
     replayable: z.boolean().optional(),
     /** What every solo game is worth; a game scores its share of it (S08-AC10). */
     soloGamePoints: z.number().int().min(0).max(10_000),
-    /** Whether players can give their points to a team (S03-AC6); on unless set false. */
-    donations: z.boolean().optional(),
     /** Extra words the name filter blocks for this event (spec 02). */
     blockedNames: z.array(z.string().min(1)).optional(),
     games: z.array(GameConfig),
@@ -125,9 +124,8 @@ export type EventConfig = z.infer<typeof EventConfig>;
 /** What a page may show about an event: everything except codes. */
 export type PublicEvent = Omit<
   EventConfig,
-  "joinCode" | "games" | "blockedNames" | "replayable" | "donations"
+  "joinCode" | "games" | "blockedNames" | "replayable"
 > & {
   replayable: boolean;
-  donations: boolean;
   games: Omit<GameConfig, "codes" | "content" | "instructions">[];
 };

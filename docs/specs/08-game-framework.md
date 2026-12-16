@@ -77,7 +77,7 @@ Player phone, in the event's pack: game header (title, "Playing as"), the instru
 - [x] AC-10: Every solo game is worth the event's `soloGamePoints`; an event file that sets points on a solo game fails validation.
 - [x] AC-11: The result screen holds up the final score as a large score card that flips up (it appears at once under reduced motion), with a way back to the games.
 - [x] AC-12: In a replayable event, a finished game offers Play again (and Again on the games list), which shows the instructions and then starts a new run; the game's score is the best run, never lowered by a worse one.
-- [x] AC-13: An `alwaysOpen` game can be played before the event starts; every game closes when it ends.
+- [x] AC-13: Every game is open while the event is live (ADR-049: `alwaysOpen` no longer changes anything) and closes when the night ends.
 - [x] AC-14: Event pages have a tab bar (Games, Leaderboard, Team for events with teams, You) marking where you are; leaving a run in progress asks first.
 - [x] AC-16: A game page's banner shows the game's title instead of the event name, with a back arrow to the games before it.
 - [x] AC-17: Tapping outside the instructions box or pressing Escape closes it, leaving Start on the page; the ⓘ by the game's name opens it again, and mid-game it's a reminder with a way back instead of Start. The player drawer closes on a tap outside too.

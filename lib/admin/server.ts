@@ -28,7 +28,6 @@ import {
   resetGame,
   ratePhoto,
   scoreJar,
-  voidPlayerDonation,
   type AdminDeps,
 } from "./service";
 import {
@@ -120,7 +119,7 @@ const deps = (): AdminDeps => ({
 type Slug = string | string[] | undefined;
 
 export const ControlsAction = z.discriminatedUnion("action", [
-  z.object({ action: z.enum(["start", "end", "reopen"]) }),
+  z.object({ action: z.enum(["end", "reopen"]) }),
   z.object({
     action: z.literal("adjust"),
     playerId: z.string().min(1).max(64),
@@ -148,7 +147,6 @@ export const ControlsAction = z.discriminatedUnion("action", [
     playerId: z.string().min(1).max(64),
   }),
   z.object({ action: z.literal("clear"), confirm: z.string().max(20) }),
-  z.object({ action: z.literal("donations") }),
   z.object({ action: z.literal("jars") }),
   z.object({ action: z.literal("drawings") }),
   z.object({ action: z.literal("photos") }),
@@ -169,7 +167,6 @@ export const ControlsAction = z.discriminatedUnion("action", [
     phones: z.boolean().optional(),
     tv: z.boolean().optional(),
   }),
-  z.object({ action: z.literal("voidDonation"), donationId: z.string().min(1).max(64) }),
 ]);
 export type ControlsAction = z.infer<typeof ControlsAction>;
 
@@ -181,7 +178,6 @@ export async function runAction(slug: Slug, body: ControlsAction) {
   const event = requireEvent(slug);
   const d = deps();
   switch (body.action) {
-    case "start":
     case "end":
     case "reopen":
       await changeStatus(d, event, body.action);
@@ -229,7 +225,6 @@ export async function runAction(slug: Slug, body: ControlsAction) {
       // A showdown that's running hands the controller over too (QA, 2026-11-25).
       if (d.live) await followCaptain(d.live, event.slug, body.teamId, body.playerId);
       break;
-    case "donations":
     case "jars":
     case "drawings":
     case "photos":
@@ -246,12 +241,8 @@ export async function runAction(slug: Slug, body: ControlsAction) {
         ...(body.tv !== undefined ? { tv: body.tv } : {}),
       });
       break;
-    case "voidDonation":
-      await voidPlayerDonation(d, event, body.donationId);
-      break;
   }
   return controlsView(d, event, {
-    donations: body.action === "donations" || body.action === "voidDonation",
     jars: body.action === "jars" || body.action === "scoreJar",
     drawings: body.action === "drawings",
     photos: body.action === "photos" || body.action === "ratePhoto",

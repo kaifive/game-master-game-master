@@ -31,7 +31,7 @@ Use these words exactly, in code and docs. Add a term here before using a new on
 | **Team game** | A game with `phase: "team"`: the captain plays it on their phone for the team, and its points go to the team (ADR-030). | `game.phase` |
 | **Team score** | Team awards + donations to the team. Members' own points don't count (ADR-030). | `team.points` |
 | **Team selfie** | The photo a captain takes when naming the team; the host adds stickers to it, and the winners' shows on the TV at the finale (spec 31). | `selfie` |
-| **Donation** | A player giving some of their own points to any team, which lowers their own score. Two ledger entries in one transaction. | `source.kind: "donation"` |
+| **Donation** | Removed (spec 34, ADR-050): a player giving some of their own points to a team. Past ones stay in the ledger as two entries. | `source.kind: "donation"` |
 | **Game type** | A generic, reusable game, such as `trivia` or `jeopardy`. Code, not content. | `GameType` |
 | **Game** | An instance of a game type in one event: type + content + theme variant + scoring. | `Game` |
 | **Solo game** | A game a player plays alone at their own pace. Also called a mini game. | `mode: "solo"` |

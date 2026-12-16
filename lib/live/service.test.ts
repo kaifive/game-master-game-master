@@ -540,3 +540,25 @@ describe("the raffle on the live screen (spec 32)", () => {
     });
   });
 });
+
+describe("raffle entries from games on the live screen (spec 34)", () => {
+  it("S34-AC1 S34-AC4: a player with 600 points is in the TV's draw twice under their nickname; under 300, not at all", async () => {
+    await deps.points.board.upsert(event.slug, {
+      id: "m1",
+      nickname: "Mai",
+      teamId: null,
+      points: 600,
+    });
+    await deps.points.board.upsert(event.slug, {
+      id: "m2",
+      nickname: "Bao",
+      teamId: null,
+      points: 250,
+    });
+    const view = await adminLiveAction(deps, event, { action: "raffle", step: "start" });
+    expect(view.raffle).toMatchObject({ people: 1, tickets: 2 });
+    expect(view.earned).toEqual([{ name: "Mai", points: 600, entries: 2 }]);
+    const tv = await phoneLiveView(deps, event, null, null, true);
+    expect(tv.raffle?.names).toEqual(["Mai"]);
+  });
+});

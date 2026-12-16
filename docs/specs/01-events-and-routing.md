@@ -41,7 +41,7 @@ Each event is a config file in `content/events/` (ADR-003), served at `/[slug]` 
 - [x] AC-2: An event is `upcoming` until the admin starts it, `live` until the admin ends it, and `ended` after; with nothing stored it is `upcoming`, and nothing time-based changes it.
 - [x] AC-3: An unknown event or game shows a friendly not-found page with a way home.
 - [x] AC-4: Every event page renders in the event's style pack and color mode, with its banner showing the event name (no date, ADR-026).
-- [x] AC-5: An upcoming event says it's waiting for the host and lists its games as locked.
+- [x] AC-5: An event is live from the start (ADR-049, spec 33): its page lists its games, open to play, until the host ends the night.
 - [x] AC-6: An ended event shows "Thanks for playing" with final team and player standings from the leaderboard summary, and a short note when there are none; its games can't be opened.
 - [x] AC-7: A quick event's page is its one game.
 - [x] AC-8: The home page shows the code box and an Admin link; submitting a code goes to `/join?code=` with the code uppercased.

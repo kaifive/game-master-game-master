@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import { guestsApi, MAX_EXTRA, type GuestAdminAct, type GuestsView } from "@/lib/guests";
+import { AllergyBadge, Highlight, stillToCome } from "@/components/guests/highlight";
 import { AdminButton, Card, field } from "./ui";
 
 /**
@@ -15,6 +16,9 @@ export function GuestsCard({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
+  const [hide, setHide] = useState(false);
+  const [name, setName] = useState("");
+  const [family, setFamily] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -50,7 +54,9 @@ export function GuestsCard({ slug }: { slug: string }) {
 
   const q = query.trim().toLowerCase();
   const shown = (view?.guests ?? []).filter(
-    (g) => !q || g.name.toLowerCase().includes(q) || (g.family?.toLowerCase().includes(q) ?? false),
+    (g) =>
+      stillToCome(g, hide) &&
+      (!q || g.name.toLowerCase().includes(q) || (g.family?.toLowerCase().includes(q) ?? false)),
   );
   const missing = (view?.upload?.missing ?? []).filter((m) =>
     view?.guests.some((g) => g.id === m.id),
@@ -116,6 +122,51 @@ export function GuestsCard({ slug }: { slug: string }) {
             )}
           </div>
         )}
+        <form
+          aria-label="Add someone"
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!name.trim()) return;
+            const body = { action: "add" as const, name, ...(family.trim() ? { family } : {}) };
+            setName("");
+            setFamily("");
+            void run(guestsApi.act(slug, null, body));
+          }}
+        >
+          <label className="grid min-w-40 flex-1 gap-1">
+            <span className="text-sm font-bold">Add someone: name</span>
+            <input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+              }}
+              maxLength={60}
+              autoComplete="off"
+              className={field}
+            />
+          </label>
+          <label className="grid min-w-40 flex-1 gap-1">
+            <span className="text-sm font-bold">Family (optional)</span>
+            <input
+              value={family}
+              onChange={(e) => {
+                setFamily(e.target.value);
+              }}
+              maxLength={60}
+              autoComplete="off"
+              className={field}
+            />
+          </label>
+          <AdminButton type="submit" disabled={busy || !name.trim()}>
+            Add
+          </AdminButton>
+        </form>
+        {view?.notice && (
+          <p role="status" className="m-0 text-sm font-bold text-gm-success">
+            {view.notice}
+          </p>
+        )}
         {view && view.total > 0 && (
           <>
             <p className="m-0 text-sm">
@@ -132,6 +183,17 @@ export function GuestsCard({ slug }: { slug: string }) {
                 }}
                 className={field}
               />
+            </label>
+            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+              <input
+                type="checkbox"
+                checked={hide}
+                onChange={(e) => {
+                  setHide(e.target.checked);
+                }}
+                className="size-5"
+              />
+              Hide checked in
             </label>
             <ul aria-label="Guest list" className="m-0 grid list-none gap-1 p-0">
               {shown.map((g) => (
@@ -156,8 +218,18 @@ export function GuestsCard({ slug }: { slug: string }) {
                       className="size-5"
                     />
                     <span className="min-w-0 truncate">
-                      {g.name}
-                      {g.family && <span className="text-gm-text-muted"> · {g.family}</span>}
+                      <Highlight text={g.name} query={query} />
+                      {g.family && (
+                        <span className="text-gm-text-muted">
+                          {" · "}
+                          <Highlight text={g.family} query={query} />
+                        </span>
+                      )}
+                      {g.allergies && (
+                        <span className="ml-2 align-middle">
+                          <AllergyBadge text={g.allergies} />
+                        </span>
+                      )}
                     </span>
                   </label>
                   <span className="flex items-center gap-1" aria-label={`${g.name}'s tickets`}>

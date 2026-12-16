@@ -1,4 +1,4 @@
-import { ticketsOf, type Guest } from "./model";
+import { earnedEntries, ticketsOf, type Guest } from "./model";
 
 /**
  * The raffle (spec 32, ADR-047): names flip on the TV; Stop draws a ticket on
@@ -22,6 +22,8 @@ export type RaffleState = {
   skipped: string[];
   /** Up to FLIP_NAMES names for the TV to flip through, drawn at Start. */
   names: string[];
+  /** Earned entries used up by Claimed, per player (S34-AC3). */
+  playerWins?: Record<string, number>;
 };
 
 export type RaffleStep = "start" | "stop" | "claim" | "notHere";
@@ -35,42 +37,71 @@ export const FLIP_NAMES = 60;
 export type RandomInt = (n: number) => number;
 
 /**
- * Draws one ticket from every guest not skipped, each ticket equally likely
- * (S32-AC8): a guest with 3 tickets is 3 times as likely as one with 1.
+ * One name in the draw with its entries (spec 34): a checked-in guest's
+ * tickets under their RSVP name, or a player's earned entries under their
+ * nickname (id `p:` + player id).
+ */
+export type Entrant = { id: string; name: string; tickets: number };
+
+/** Each guest's tickets as entrants. */
+export const guestEntrants = (guests: readonly Guest[]): Entrant[] =>
+  guests.map((g) => ({ id: g.id, name: g.name, tickets: ticketsOf(g) }));
+
+/** Each player's earned entries left, as entrants (S34-AC1, AC3). */
+export const playerEntrants = (
+  players: readonly { id: string; nickname: string; points: number }[],
+  wins: Readonly<Record<string, number>> = {},
+): Entrant[] =>
+  players.map((p) => ({
+    id: `${PLAYER}${p.id}`,
+    name: p.nickname,
+    tickets: Math.max(0, earnedEntries(p.points) - (wins[p.id] ?? 0)),
+  }));
+
+/** The prefix that marks a player's entry, so a guest's id can never clash with it. */
+export const PLAYER = "p:";
+
+/**
+ * Draws one entry from everyone not skipped, each equally likely (S32-AC8,
+ * S34-AC2): three entries are three times as likely to win as one.
  */
 export function drawTicket(
-  guests: readonly Guest[],
+  entrants: readonly Entrant[],
   skipped: readonly string[],
   randomInt: RandomInt,
-): Guest | null {
+): Entrant | null {
   const skip = new Set(skipped);
-  const entries = guests
-    .filter((g) => !skip.has(g.id))
-    .map((g) => [g, ticketsOf(g)] as const)
-    .filter(([, t]) => t > 0);
-  const total = entries.reduce((n, [, t]) => n + t, 0);
+  const entries = entrants.filter((e) => !skip.has(e.id) && e.tickets > 0);
+  const total = entries.reduce((n, e) => n + e.tickets, 0);
   if (total === 0) return null;
   let pick = randomInt(total);
-  for (const [g, t] of entries) {
-    if (pick < t) return g;
-    pick -= t;
+  for (const e of entries) {
+    if (pick < e.tickets) return e;
+    pick -= e.tickets;
   }
   return null;
 }
 
 /** The names to flip: everyone in the draw once, shuffled, at most FLIP_NAMES (S32-AC13). */
 export function flipNames(
-  guests: readonly Guest[],
+  entrants: readonly Entrant[],
   skipped: readonly string[],
   randomInt: RandomInt,
 ): string[] {
   const skip = new Set(skipped);
-  const names = guests.filter((g) => !skip.has(g.id) && ticketsOf(g) > 0).map((g) => g.name);
+  const names = entrants.filter((e) => !skip.has(e.id) && e.tickets > 0).map((e) => e.name);
   for (let i = names.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
     [names[i], names[j]] = [names[j] as string, names[i] as string];
   }
   return names.slice(0, FLIP_NAMES);
+}
+
+/** People and entries in the draw, leaving out anyone skipped. */
+export function entrantPool(entrants: readonly Entrant[], skipped: readonly string[] = []) {
+  const skip = new Set(skipped);
+  const inDraw = entrants.filter((e) => !skip.has(e.id) && e.tickets > 0);
+  return { people: inDraw.length, tickets: inDraw.reduce((n, e) => n + e.tickets, 0) };
 }
 
 export type RaffleCtx = { now: number; id: () => string; randomInt: RandomInt };
@@ -91,8 +122,9 @@ const NOBODY = "Nobody left to draw.";
 function flipping(
   raffleId: string,
   skipped: string[],
-  guests: readonly Guest[],
+  entrants: readonly Entrant[],
   ctx: RaffleCtx,
+  playerWins: Record<string, number> | undefined,
 ): RaffleState {
   return {
     raffleId,
@@ -102,7 +134,8 @@ function flipping(
     landsAt: null,
     winner: null,
     skipped,
-    names: flipNames(guests, skipped, ctx.randomInt),
+    names: flipNames(entrants, skipped, ctx.randomInt),
+    ...(playerWins ? { playerWins } : {}),
   };
 }
 
@@ -120,7 +153,7 @@ const idle = (r: RaffleState, ctx: RaffleCtx): RaffleState => ({
 /** One host step (S32 Behavior 13). A step for an old draw changes nothing. */
 export function raffleStep(
   r: RaffleState | null,
-  guests: readonly Guest[],
+  entrants: readonly Entrant[],
   step: RaffleStep,
   drawId: string | undefined,
   ctx: RaffleCtx,
@@ -129,13 +162,13 @@ export function raffleStep(
   if (stale) return { ok: true, raffle: r };
   if (step === "start") {
     if (r && r.status !== "idle") return { ok: true, raffle: r };
-    if (!drawTicket(guests, [], ctx.randomInt)) return { ok: false, message: NOBODY };
-    return { ok: true, raffle: flipping(ctx.id(), [], guests, ctx) };
+    if (!drawTicket(entrants, [], ctx.randomInt)) return { ok: false, message: NOBODY };
+    return { ok: true, raffle: flipping(ctx.id(), [], entrants, ctx, r?.playerWins) };
   }
   if (!r) return { ok: false, message: "Start the raffle first." };
   if (step === "stop") {
     if (r.status !== "flipping") return { ok: true, raffle: r };
-    const winner = drawTicket(guests, r.skipped, ctx.randomInt);
+    const winner = drawTicket(entrants, r.skipped, ctx.randomInt);
     if (!winner) return { ok: true, raffle: idle(r, ctx), notice: NOBODY };
     return {
       ok: true,
@@ -150,12 +183,21 @@ export function raffleStep(
   if (r.status !== "stopped" || !r.winner) return { ok: true, raffle: r };
   if (r.landsAt !== null && ctx.now < r.landsAt)
     return { ok: false, message: "Wait for the name to land." };
-  if (step === "claim") return { ok: true, raffle: idle(r, ctx), claim: r.winner.guestId };
+  if (step === "claim") {
+    const id = r.winner.guestId;
+    // A player's earned entry is used up here; a guest's ticket on the guest list (S34-AC3).
+    if (id.startsWith(PLAYER)) {
+      const pid = id.slice(PLAYER.length);
+      const playerWins = { ...r.playerWins, [pid]: (r.playerWins?.[pid] ?? 0) + 1 };
+      return { ok: true, raffle: { ...idle(r, ctx), playerWins } };
+    }
+    return { ok: true, raffle: idle(r, ctx), claim: id };
+  }
   // Not here: skipped for this prize only, and the names flip again at once (Khai, 2026-11-25).
   const skipped = [...r.skipped, r.winner.guestId];
-  if (!drawTicket(guests, skipped, ctx.randomInt))
+  if (!drawTicket(entrants, skipped, ctx.randomInt))
     return { ok: true, raffle: { ...idle(r, ctx), skipped }, notice: NOBODY };
-  return { ok: true, raffle: flipping(r.raffleId, skipped, guests, ctx) };
+  return { ok: true, raffle: flipping(r.raffleId, skipped, entrants, ctx, r.playerWins) };
 }
 
 /** What the TV and Controls see of the raffle (S32-AC9, AC13). */

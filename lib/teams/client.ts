@@ -45,12 +45,6 @@ export const teamsApi = {
       body: form,
     });
   },
-  donate: (slug: string, token: string, playerId: string, teamId: string, points: number) =>
-    apiCall<TeamsView>(
-      `/api/events/${slug}/teams`,
-      token,
-      post({ action: "donate", playerId, teamId, points }),
-    ),
 };
 
 /** One team's selfie and stickers, as Controls dresses it up (spec 31). */
