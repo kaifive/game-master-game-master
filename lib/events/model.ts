@@ -117,6 +117,8 @@ export const EventConfig = z
     /** Extra words the name filter blocks for this event (spec 02). */
     blockedNames: z.array(z.string().min(1)).optional(),
     games: z.array(GameConfig),
+    /** Server-only: the shared Google Drive folder (link or id) the TV's slideshow shows (spec 35). */
+    photosFolder: z.string().min(1).optional(),
   })
   .strict();
 export type EventConfig = z.infer<typeof EventConfig>;
@@ -124,7 +126,7 @@ export type EventConfig = z.infer<typeof EventConfig>;
 /** What a page may show about an event: everything except codes. */
 export type PublicEvent = Omit<
   EventConfig,
-  "joinCode" | "games" | "blockedNames" | "replayable"
+  "joinCode" | "games" | "blockedNames" | "replayable" | "photosFolder"
 > & {
   replayable: boolean;
   games: Omit<GameConfig, "codes" | "content" | "instructions">[];

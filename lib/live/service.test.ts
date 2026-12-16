@@ -323,6 +323,20 @@ describe("showdown screen and Who's played (spec 24)", () => {
     expect((await phoneLiveView(deps, event, null, null)).screen).toBe("leaderboard");
   });
 
+  it("S35-AC1 S35-AC2: the TV can show the slideshow, but not leave a showdown round while it's being played", async () => {
+    const slides = await adminLiveAction(deps, event, { action: "screen", screen: "slideshow" });
+    expect(slides.screen).toBe("slideshow");
+    expect((await phoneLiveView(deps, event, null, null)).screen).toBe("slideshow");
+    await adminLiveAction(deps, event, { action: "start", gameId: "tap-off" });
+    const playing = await adminLiveAction(deps, event, { action: "next" });
+    expect(playing).toMatchObject({ active: true, screen: "showdown" });
+    expect(playing.active && playing.session.step).toBe("play");
+    for (const screen of ["slideshow", "leaderboard", "raffle"] as const)
+      await expect(adminLiveAction(deps, event, { action: "screen", screen })).rejects.toThrow(
+        "Wait for this round to finish.",
+      );
+  });
+
   it("S24-AC9: Next puts the showdown back on the TV; ending the night ends a showdown, shows the leaderboard and allows no more", async () => {
     await adminLiveAction(deps, event, { action: "start", gameId: "tap-off" });
     await adminLiveAction(deps, event, { action: "screen", screen: "leaderboard" });

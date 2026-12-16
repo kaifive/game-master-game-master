@@ -20,17 +20,17 @@ export default defineConfig({
   projects: [
     {
       name: "phone",
-      testIgnore: /(teams|showdowns|showdowns-play|raffle)\.spec/,
+      testIgnore: /(teams|showdowns|showdowns-play|raffle|slideshow)\.spec/,
       use: { ...devices["Pixel 7"] },
     },
     {
       name: "tablet",
-      testIgnore: /(teams|showdowns|showdowns-play|showdown-gallery|raffle)\.spec/,
+      testIgnore: /(teams|showdowns|showdowns-play|showdown-gallery|raffle|slideshow)\.spec/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 } },
     },
     {
       name: "tv",
-      testIgnore: /(teams|showdowns|showdowns-play|raffle)\.spec/,
+      testIgnore: /(teams|showdowns|showdowns-play|raffle|slideshow)\.spec/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 } },
     },
     // Check-in and the raffle (spec 32): alone, as it changes what the shared TV shows.
@@ -40,10 +40,17 @@ export default defineConfig({
       dependencies: ["phone", "tablet", "tv"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 } },
     },
+    // The TV section and slideshow (spec 35): alone too, for the same reason.
+    {
+      name: "slideshow",
+      testMatch: /slideshow\.spec/,
+      dependencies: ["raffle"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 } },
+    },
     {
       name: "teams",
       testMatch: /teams\.spec/,
-      dependencies: ["raffle"],
+      dependencies: ["slideshow"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 } },
     },
     {

@@ -192,7 +192,7 @@ guests/{slug}                spec 32, ADR-047/048: the guest list as one JSON va
                source: "list" | "door", extra: number, won: number }], updatedAt }
   key = normalized "family|name", for merging uploads
 
-live/{slug}.screen           "leaderboard" | "showdown" | "raffle" (spec 32 adds raffle)
+live/{slug}.screen           "leaderboard" | "slideshow" | "showdown" | "raffle" (spec 32 adds raffle, spec 35 slideshow)
 live/{slug}.raffle           spec 32: { drawId, raffleId, status: "idle" | "flipping" | "landing"
                              | "landed", startedAt, landsAt, winner: { guestId, name } | null,
                              skipped: guestId[] } | null

@@ -40,6 +40,8 @@ Use these words exactly, in code and docs. Add a term here before using a new on
 | **Buzz** | A captain pressing the buzzer during an open round. Stamped with server time. | `Buzz` |
 | **Showdown** | A team game on the TV with each captain's phone as the controller: Fly-by Count, Memory Path, Blind Stop, Present Shuffle, Auction, Snowball to 21, Stocking Stuffer, Snow Sum, Share or Snatch, Last Second and more (spec 24, `docs/GAMES.md`). | `flyby`, `path`, `blindstop`, `shuffle`, `auction`, `to21`, `stockings`, `snowsum`, `snatch`, `lastsecond` |
 | **Who's played** | The host's list in Controls of each team's people (joined players plus names added by hand), marked once they've played a showdown turn, so nobody goes again until everyone has. Kept for the whole event (ADR-038). | `played`, `Played` |
+| **Slideshow** | The TV screen of photos from the event's shared Google Drive folder, one at a time in a frame, with a small leaderboard beside them (spec 35, ADR-051). | `screen: "slideshow"`, `photosFolder` |
+| **TV section** | The Controls section that switches what the TV shows: Leaderboard, Slideshow, Showdown or Raffle (spec 35). | `/admin/[slug]/tv` |
 | **Showdown screen** | The TV screen that shows showdowns, which the host switches to and from like the leaderboard (ADR-038). | `screen: "showdown"` |
 | **Judge** | The admin marking a buzz right or wrong. | `judge()` |
 | **Result** | The finished outcome of one player's solo game. One scored result per player per game. | `GameResult` |

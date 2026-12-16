@@ -1,5 +1,5 @@
 import type { RaffleState } from "@/lib/guests";
-import type { Screen, Session } from "./model";
+import { SCREENS, type Screen, type Session } from "./model";
 import type { Played } from "./played";
 
 /**
@@ -39,7 +39,7 @@ export function normalizeLive(raw: unknown): LiveState {
   return {
     session: v.session ?? null,
     played: v.played ?? {},
-    screen: v.screen === "showdown" || v.screen === "raffle" ? v.screen : "leaderboard",
+    screen: SCREENS.includes(v.screen as Screen) ? (v.screen as Screen) : "leaderboard",
     finished: Array.isArray(v.finished) ? v.finished.filter((f) => typeof f === "string") : [],
     raffle: v.raffle && typeof v.raffle === "object" ? v.raffle : null,
   };

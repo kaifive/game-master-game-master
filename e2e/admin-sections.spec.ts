@@ -9,6 +9,7 @@ import { PASS } from "./support/party";
  */
 const SECTIONS = [
   "Dashboard",
+  "TV",
   "Check-in",
   "Players",
   "Solo games",

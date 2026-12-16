@@ -24,6 +24,7 @@ list whenever a new event file is added.
 - [ ] Join and play tested on one iPhone and one Android.
 - [ ] Load test passes for the expected head count plus 20%.
 - [ ] Every showdown played through with every round: `npx playwright test --project showdowns-play --no-deps` passes (`conventions/testing.md`).
+- [ ] Slideshow photos in the event's Drive folder (`photosFolder`), shared as "anyone with the link can view"; Controls → TV shows the photo count (spec 35).
 - [ ] Name filter reviewed for this crowd (add club or local words).
 - [ ] RSVP list uploaded in Controls → Guests (a `.csv`: names, or family then name). Door helpers have `/[slug]/checkin` and the party code (spec 32).
 - [ ] The event's `replayable` and each game's `alwaysOpen` decided. Games left

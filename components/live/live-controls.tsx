@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useId, useState } from "react";
+import { sectionHref } from "@/lib/admin";
+import { slideshowApi } from "@/lib/slideshow";
 import { AdminButton, adminButtonLook, Card, field, Segmented } from "@/components/admin/ui";
 import { EndEarly } from "./game-menu";
 import { CheckIcon } from "@/components/icons/game";
@@ -485,21 +488,167 @@ export function RaffleCard({ view, act, busy }: { view: AdminLiveView; act: Act;
   );
 }
 
-/** What the TV shows now, in a line, for the dashboard (spec 33). */
-export function TvNow({ view }: { view: AdminLiveView }) {
+/** What the TV shows now, in a line, for the dashboard (spec 33), with a link to switch it (S35-AC3). */
+export function TvNow({ view, href }: { view: AdminLiveView; href?: string }) {
   const r = view.raffle;
   const what =
     view.screen === "raffle"
       ? `Raffle: ${r.status === "idle" ? "ready" : r.status === "flipping" ? "names flipping" : r.winner ? `winner ${r.winner}` : "drawing"}`
-      : view.screen === "showdown"
-        ? view.active
-          ? `Showdown: ${view.session.title}, ${view.session.step === "play" ? `round ${String(view.session.round)} of ${String(view.session.rounds)}` : view.session.step}`
-          : "Showdowns menu"
-        : "Leaderboard";
+      : view.screen === "slideshow"
+        ? "Slideshow"
+        : view.screen === "showdown"
+          ? view.active
+            ? `Showdown: ${view.session.title}, ${view.session.step === "play" ? `round ${String(view.session.round)} of ${String(view.session.rounds)}` : view.session.step}`
+            : "Showdowns menu"
+          : "Leaderboard";
   return (
-    <p className="m-0 text-base" role="status">
-      <span className="font-bold">On the TV:</span> {what}
+    <p className="m-0 flex flex-wrap items-center gap-x-3 text-base" role="status">
+      <span>
+        <span className="font-bold">On the TV:</span> {what}
+      </span>
+      {href && (
+        <Link
+          href={href}
+          className="inline-flex min-h-11 items-center text-sm font-bold text-gm-accent-ink underline underline-offset-4"
+        >
+          Change
+        </Link>
+      )}
     </p>
+  );
+}
+
+const SCREEN_TILES: { screen: Screen; name: string; what: string }[] = [
+  { screen: "leaderboard", name: "Leaderboard", what: "Scores, and how to join." },
+  {
+    screen: "slideshow",
+    name: "Slideshow",
+    what: "Photos from the Drive folder, the top 5 beside them.",
+  },
+  { screen: "showdown", name: "Showdown", what: "The team game running, or the showdowns menu." },
+  { screen: "raffle", name: "Raffle", what: "The raffle draw." },
+];
+
+/** How many photos the slideshow has, read once when the TV section opens. */
+function usePhotoCount(slug: string, on: boolean): number | null {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    void slideshowApi.photos(slug).then((res) => {
+      if (alive && res.ok) setCount(res.data.photos.length);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [slug, on]);
+  return count;
+}
+
+/**
+ * The TV section (spec 35): every screen the TV can show, which is on, and a
+ * tap to switch. Mid-round, the TV stays on the showdown (S35-AC2).
+ */
+export function TvScreens({
+  slug,
+  view,
+  act,
+  busy,
+  photosUrl,
+}: {
+  slug: string;
+  view: AdminLiveView;
+  act: Act;
+  busy: boolean;
+  photosUrl: string | null;
+}) {
+  const playing = view.active && view.session.step === "play" && view.screen === "showdown";
+  const photos = usePhotoCount(slug, photosUrl !== null);
+  const extra = (screen: Screen) => {
+    if (screen === "slideshow")
+      return photosUrl ? (
+        <div className="flex flex-wrap items-center gap-x-3 text-sm">
+          <span className="text-gm-text-muted">
+            {photos === null
+              ? "Counting photos…"
+              : `${String(photos)} ${photos === 1 ? "photo" : "photos"}`}
+          </span>
+          <a
+            href={photosUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center font-bold text-gm-accent-ink underline underline-offset-4"
+          >
+            Open the folder ↗
+          </a>
+        </div>
+      ) : (
+        <p className="m-0 text-sm text-gm-text-muted">No photo folder in the event file.</p>
+      );
+    return null;
+  };
+  const sectionLink = (screen: Screen) => {
+    const to = screen === "showdown" ? "showdowns" : screen === "raffle" ? "raffle" : null;
+    if (!to) return null;
+    return (
+      <Link
+        href={sectionHref(slug, to)}
+        className="inline-flex min-h-11 items-center text-sm font-bold text-gm-accent-ink underline underline-offset-4"
+      >
+        {screen === "showdown" ? "Run a showdown" : "Draw the raffle"}
+      </Link>
+    );
+  };
+  return (
+    <Card title="What the TV shows">
+      <ul aria-label="TV screens" className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
+        {SCREEN_TILES.map((t) => {
+          const on = view.screen === t.screen;
+          const blocked = playing && t.screen !== "showdown";
+          const noFolder = t.screen === "slideshow" && !photosUrl;
+          return (
+            <li
+              key={t.screen}
+              aria-label={t.name}
+              aria-current={on ? "true" : undefined}
+              className={cx(
+                "grid content-start gap-2 rounded-gm border p-4",
+                on ? "border-gm-accent ring-2 ring-gm-accent" : "border-gm-border",
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="m-0 text-lg font-bold">{t.name}</h3>
+                {on && (
+                  <span className="inline-flex items-center gap-1 text-sm font-bold text-gm-accent-ink">
+                    <CheckIcon size={16} />
+                    On the TV
+                  </span>
+                )}
+              </div>
+              <p className="m-0 text-sm text-pretty text-gm-text-muted">{t.what}</p>
+              {extra(t.screen)}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                {!on && (
+                  <button
+                    type="button"
+                    aria-label={`Show the ${t.name.toLowerCase()} on the TV`}
+                    disabled={busy || blocked || noFolder}
+                    onClick={() => {
+                      act({ action: "screen", screen: t.screen });
+                    }}
+                    className={adminButtonLook("secondary")}
+                  >
+                    Show on the TV
+                  </button>
+                )}
+                {sectionLink(t.screen)}
+                {blocked && <span className="text-sm text-gm-text-muted">After this round</span>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }
 
@@ -510,9 +659,12 @@ export function TvNow({ view }: { view: AdminLiveView }) {
 export function LiveControls({
   slug,
   show: part = "all",
+  photosUrl = null,
 }: {
   slug: string;
-  show?: "all" | "showdowns" | "raffle" | "tv";
+  show?: "all" | "showdowns" | "raffle" | "tv" | "screens";
+  /** The slideshow's Drive folder, for the TV section (spec 35). */
+  photosUrl?: string | null;
 }) {
   const load = useCallback(() => adminLiveApi.view(slug), [slug]);
   const { view, error, show } = useLive<AdminLiveView>(load);
@@ -535,7 +687,10 @@ export function LiveControls({
           {refused ?? error}
         </p>
       )}
-      {part === "tv" && <TvNow view={view} />}
+      {part === "tv" && <TvNow view={view} href={sectionHref(slug, "tv")} />}
+      {part === "screens" && (
+        <TvScreens slug={slug} view={view} act={act} busy={busy} photosUrl={photosUrl} />
+      )}
       {(part === "all" || part === "showdowns") && <LiveCard view={view} act={act} busy={busy} />}
       {(part === "all" || part === "raffle") && <RaffleCard view={view} act={act} busy={busy} />}
       {(part === "all" || part === "showdowns") && <WhosPlayed view={view} act={act} busy={busy} />}

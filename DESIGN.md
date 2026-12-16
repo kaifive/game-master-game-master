@@ -361,6 +361,12 @@ The fixed admin theme: white cards with a gray header strip ("Event", "Teams (2)
 
 A select and the button that acts on it are drawn joined, one control under one bold label (`PickAndGo`); two or three choices are a joined segmented row with the chosen one filled indigo (`Segmented`). Lists of things to act on (showdowns, captains, guests) are bordered lists with hairline rows and the action on the right, not dropdowns. A player's tools group under small muted headings (Points, Team, Games) with rare, harsh actions folded under a "More" disclosure. Where order matters (setting up teams) steps are numbered headings. A live process (a showdown, the raffle) sits in one gray `bg` panel holding its state and only its next step.
 
+### TV slideshow (spec 35)
+
+Dinner's screen: the event banner, then one photo at a time in a frame like a print on a wall: a gold (`tile-correct`) border, a white (`tile-present`) mat, a thin gold line around the photo, a big soft shadow, and a slight tilt that changes photo to photo. The frame hugs the photo, never crops it. Each framed photo settles in over the last (fade, a little blur, a slight scale down; at once under reduced motion). On the right, a narrow column with the top 5 players and a smaller join card, so the photos lead. Empty, the frame holds "Photos coming soon" in Oswald on the mat. Core tokens only.
+
+In Controls the TV section is a 2-column grid of screen tiles (1 column on a phone): name, one muted line, Show on the TV (secondary) and a text link to the section that runs that screen; the screen that's on gets an indigo ring and an "On the TV" check instead of a button.
+
 ### Showdown screens (specs 24, 25)
 
 Showdowns use only core tokens, so any event's pack skins them.
