@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useCelebrate, useReducedMotion } from "@/components/motion";
+import { useReducedMotion } from "@/components/motion";
 import { useServerTime } from "@/components/live/games/shared";
 import { LAND_MS, type RaffleView } from "@/lib/guests";
 
@@ -26,8 +25,11 @@ export function nameAt(r: RaffleView, now: number): string | null {
   if (r.status === "landing" && r.landsAt !== null) {
     const p = Math.min(1, Math.max(0, 1 - (r.landsAt - now) / LAND_MS));
     if (p >= 1) return r.winner;
-    // An ease-out: changes come quickly at first and slow towards the end.
+    // An ease-out: changes come quickly at first and slow towards the end. The
+    // last change is the winner, so it stops there rather than going one more
+    // (Khai, 2026-12-16).
     const step = Math.floor(LANDING_FLIPS * (1 - (1 - p) ** 3));
+    if (step >= LANDING_FLIPS - 1) return r.winner;
     return names[step % names.length] ?? null;
   }
   return null;
@@ -48,19 +50,6 @@ export function RaffleScreen({
     raffle.status === "landing" && raffle.landsAt !== null && now >= raffle.landsAt
       ? "landed"
       : raffle.status;
-  const celebrate = useCelebrate();
-  const cheered = useRef<string | null>(null);
-  useEffect(() => {
-    if (status !== "landed" || !raffle.winner || !raffle.drawId) return;
-    if (cheered.current === raffle.drawId) return;
-    cheered.current = raffle.drawId;
-    celebrate({
-      id: `raffle-${raffle.drawId}`,
-      kind: "judged-right",
-      text: `${raffle.winner} wins!`,
-    });
-  }, [status, raffle.winner, raffle.drawId, celebrate]);
-
   const view = { ...raffle, status };
   const name = reduced ? (status === "landed" ? raffle.winner : null) : nameAt(view, now);
   return (

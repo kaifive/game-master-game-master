@@ -137,6 +137,34 @@ sidebar is dark slate on desktop, like the admin theme's chrome.
 - **A link copied on a phone without clipboard access:** Copy says "Copy didn't work: press and hold the address" and shows it selected.
 - **QR dialog on a phone:** the QR fits the screen width.
 
+### Design pass (Khai, 2026-12-16)
+
+Khai found a player's tools cluttered, select-and-button pairs unclear, teams
+hard to set up, and the showdown dropdown hard to use. So:
+
+- **A choice and its button are one control**: the select and its button sit
+  joined under one label ("Move to another team" + Move, "Reset one game" +
+  Reset). The TV switch is one joined pair of buttons.
+- **A player's tools are grouped**: Points, Team (their team, Make captain,
+  Move), Games (reset one game), with Give another restart, Remove and Ban
+  phone folded under "More: restart, remove, ban".
+- **Teams sets up in order**: 1. Choose captains (every player without a
+  team, each with Make captain; the first 8 then Show all, and a search once
+  there are more than 6),
+  2. Set the team size, 3. Start the team phase, then the teams with their
+  captain pickers. In the team phase the steps lose their numbers and Back to
+  individual sits by the phase.
+- **Showdowns are a list**, not a dropdown: every showdown with Start, a
+  Played mark on the ones played tonight, "N of M played tonight", and why a
+  game can't start (said once above the list when it's the same for all).
+  While one runs, its step, Next and End early sit together in one panel.
+- **The raffle is one stage**: where the draw is ("Ready to draw", "Names are
+  flipping", the winner) and only its next step, with Raffle on the TV above.
+- **The admin guest list fits a phone**: name and family on the left, a
+  joined tickets stepper and a remove button on the right.
+- **The door's check-in page** keeps its search and Hide checked in at the top
+  while the list scrolls.
+
 ## Acceptance criteria
 
 - [x] AC-1: Controls has the eight sections at their own paths, in order, each behind the admin session; the current one is marked in the sidebar; old `/admin/[slug]` is the dashboard.
@@ -153,6 +181,9 @@ sidebar is dark slate on desktop, like the admin theme's chrome.
 - [x] AC-12: The admin Check-in section can add a guest (name, optional family).
 - [x] AC-14: An Allergies column in the RSVP file shows as a ⚠ badge on the guest, or on the family when they all share it, on the check-in page and in the admin Check-in section; "n/a", "none" and "no" show nothing; re-uploading updates them.
 - [x] AC-13: Every admin section, the dashboard and the drawer pass the layout sweep at 375 px and 1024 px with no page-level sideways scroll.
+- [x] AC-15: Showdowns lists every showdown with its own Start, marks the ones played tonight, and says how many have been played.
+- [x] AC-16: Teams sets up in order (choose captains, team size, start the team phase), and makes a captain straight from the list of players without a team.
+- [x] AC-17: A player's tools are grouped (Points, Team, Games) with restart, remove and ban folded under More; a select and its button are one control under one label.
 
 ## Tests
 
@@ -164,6 +195,7 @@ sidebar is dark slate on desktop, like the admin theme's chrome.
   - Link card: Open has `target="_blank"`, Copy, QR dialog (AC-3, AC-6).
   - Dashboard (AC-4).
   - Check-in filter, highlight, add, and the list replaced after an action (AC-9 to AC-12).
+  - Showdown list with Played marks (AC-15), Teams steps and captain list (AC-16), grouped player tools (AC-17).
 - **E2E:** sign in, open each section from the sidebar on a phone and a tablet, check the TV link opens a new tab, and sweep the layout (AC-1, AC-2, AC-5, AC-6, AC-13).
 
 ## Out of scope

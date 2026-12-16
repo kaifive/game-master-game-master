@@ -160,7 +160,7 @@ Update `reference/security-rules.md`: `guests/{slug}` is server-only.
 - **Idle:** the title "Raffle", "54 people · 61 tickets", and "Get ready…".
 - **Flipping:** one name at a time, very large and centred, changing about 15 times a second.
 - **Landing:** the changes slow over 3.5 s and stop on the winner. This step is decided by `landsAt`, so every TV lands at the same moment.
-- **Landed:** the winner's name grows, a celebration plays (spec 14), and the TV shows "Winner!".
+- **Landed:** the winner's name stays, with "Winner!" above it. No celebration on top (Khai, 2026-12-16). The last name change while landing is the winner, so it stops there and doesn't go one more.
 - **Reduced motion:** no flipping; "Drawing…", then the winner.
 - **Signed-in TV:** the host bar adds Start / Stop, Claimed and Not here on the raffle screen.
 

@@ -155,10 +155,10 @@ describe("Controls", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /Mai/ }));
     await user.type(screen.getByPlaceholderText("+50 or -20"), "-20");
-    await user.type(screen.getByPlaceholderText(/Reason/), "Oops");
+    await user.type(screen.getByLabelText("Reason"), "Oops");
     await user.click(screen.getByRole("button", { name: "Change points" }));
     await user.click(screen.getByRole("button", { name: "Give another restart" }));
-    await user.click(screen.getByRole("button", { name: "Reset game" }));
+    await user.click(screen.getByRole("button", { name: "Reset" }));
     await user.click(screen.getByRole("button", { name: "Reset it" }));
     await user.click(screen.getByRole("button", { name: "Ban phone" }));
     await user.click(screen.getByRole("button", { name: "Ban this phone" }));
@@ -171,6 +171,20 @@ describe("Controls", () => {
       { action: "ban", playerId: "p1" },
       { action: "remove", playerId: "p1" },
     ]);
+  });
+
+  test("S33-AC17: a player's tools are grouped, with restart, remove and ban folded under More", async () => {
+    server(() => ({ status: 200, json: { status: "live", players } }));
+    controls("live", "players");
+    await userEvent.setup().click(screen.getByRole("button", { name: /Mai/ }));
+    for (const group of ["Points", "Games"])
+      expect(screen.getByRole("region", { name: group })).toBeInTheDocument();
+    // The game and its Reset are one control under one label.
+    const reset = screen.getByRole("combobox", { name: /Reset one game/ });
+    expect(reset.nextElementSibling).toHaveTextContent("Reset");
+    expect(screen.getByText("More: restart, remove, ban").closest("details")).not.toHaveAttribute(
+      "open",
+    );
   });
 
   test("S07-AC8 S07-AC9: rebuild, and clear only after typing CLEAR; errors show", async () => {
@@ -312,7 +326,7 @@ describe("Controls teams", () => {
     show("players");
     await user.click(screen.getByRole("button", { name: /Lan/ }));
     await user.click(screen.getByRole("button", { name: "Make captain" }));
-    await user.click(screen.getByRole("button", { name: "Move to team" }));
+    await user.click(screen.getByRole("button", { name: "Move" }));
     // Mai leads Dragons: her panel says so where Make captain would be.
     await user.click(screen.getByRole("button", { name: /Mai/ }));
     expect(screen.getByText("Captain of Dragons")).toBeInTheDocument();
@@ -323,6 +337,36 @@ describe("Controls teams", () => {
       { action: "captain", playerId: "p3" },
       { action: "moveTeam", playerId: "p3", teamId: "t1" },
     ]);
+  });
+
+  test("S33-AC16: Teams sets up in order, and makes a captain from the players without a team", async () => {
+    const all = [
+      ...players,
+      { id: "p3", nickname: "Lan", points: 0, restarts: 0, joinedAt: Date.now(), teamId: null },
+    ].map((p) => ({ ...p, teamId: p.id === "p3" ? null : "t1" }));
+    server(() => ({ status: 200, json: { status: "live", players: all, teams } }));
+    render(
+      <AdminRoot>
+        <Controls
+          slug="holiday-2026"
+          name="Party"
+          section="teams"
+          games={[]}
+          initial={{ status: "live", players: all, teams }}
+        />
+      </AdminRoot>,
+    );
+    const steps = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(steps).toEqual([
+      "1. Choose captains",
+      "2. Set the team size",
+      "3. Start the team phase",
+      "The teams",
+    ]);
+    const free = within(screen.getByRole("list", { name: "Players without a team" }));
+    expect(free.queryByText("Mai")).toBeNull();
+    await userEvent.setup().click(free.getByRole("button", { name: "Make Lan captain" }));
+    expect(sent).toEqual([{ action: "captain", playerId: "p3" }]);
   });
 
   test("S07-AC11: the host hides and shows the leaderboard on phones and the TV separately", async () => {

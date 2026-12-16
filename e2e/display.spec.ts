@@ -67,7 +67,7 @@ test("S05-AC2 S05-AC4: a player's points show on their phone and on the display"
     .filter({ hasText: name });
   await row.getByRole("button", { name: new RegExp(name) }).click();
   await row.getByPlaceholder("+50 or -20").fill("100000");
-  await row.getByPlaceholder(/Reason/).fill("Display test");
+  await row.getByLabel("Reason").fill("Display test");
   await row.getByRole("button", { name: "Change points" }).click();
   await expect(row.getByRole("button", { name: new RegExp(name) })).toContainText("100");
 

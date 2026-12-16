@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import { guestsApi, MAX_EXTRA, type GuestAdminAct, type GuestsView } from "@/lib/guests";
 import { AllergyBadge, Highlight, stillToCome } from "@/components/guests/highlight";
+import { CrossIcon } from "@/components/icons/game";
 import { AdminButton, Card, field } from "./ui";
+
+const stepper =
+  "grid h-11 w-11 place-items-center text-lg font-bold text-gm-text hover:bg-gm-bg disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
  * Controls' Guests card (spec 32): upload the RSVP list, see who's here,
@@ -62,34 +66,43 @@ export function GuestsCard({ slug }: { slug: string }) {
     view?.guests.some((g) => g.id === m.id),
   );
 
+  const upload = (
+    <div className="grid gap-1">
+      <label htmlFor={`${id}-csv`} className="text-sm font-bold">
+        Upload the RSVP list (.csv: names, or family then name)
+      </label>
+      <input
+        id={`${id}-csv`}
+        type="file"
+        accept=".csv,text/csv"
+        disabled={busy}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          void file.text().then((csv) => admin({ action: "upload", csv }));
+        }}
+        className="w-full min-w-0 text-sm text-gm-text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-gm file:border file:border-solid file:border-gm-border file:bg-gm-surface file:px-4 file:text-sm file:font-bold file:text-gm-text"
+      />
+      <p className="m-0 text-sm text-pretty text-gm-text-muted">
+        Uploading again adds new names and keeps who&apos;s checked in.
+      </p>
+    </div>
+  );
+
   return (
     <Card
       title={view ? `Guests (${String(view.here)} of ${String(view.total)} here)` : "Guests"}
       actions={
-        <Link href={`/${slug}/checkin`} className="text-sm font-bold text-gm-accent-ink">
+        <Link
+          href={`/${slug}/checkin`}
+          className="inline-flex min-h-11 items-center text-sm font-bold text-gm-accent-ink"
+        >
           Check-in page
         </Link>
       }
     >
-      <div className="grid gap-4">
-        <div className="grid gap-1">
-          <label htmlFor={`${id}-csv`} className="text-sm font-bold">
-            Upload the RSVP list (.csv: names, or family then name)
-          </label>
-          <input
-            id={`${id}-csv`}
-            type="file"
-            accept=".csv,text/csv"
-            disabled={busy}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (!file) return;
-              void file.text().then((csv) => admin({ action: "upload", csv }));
-            }}
-            className="text-sm"
-          />
-        </div>
+      <div className="grid gap-5">
         {error && (
           <p role="alert" className="m-0 text-sm font-bold text-gm-danger">
             {error}
@@ -122,86 +135,59 @@ export function GuestsCard({ slug }: { slug: string }) {
             )}
           </div>
         )}
-        <form
-          aria-label="Add someone"
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!name.trim()) return;
-            const body = { action: "add" as const, name, ...(family.trim() ? { family } : {}) };
-            setName("");
-            setFamily("");
-            void run(guestsApi.act(slug, null, body));
-          }}
-        >
-          <label className="grid min-w-40 flex-1 gap-1">
-            <span className="text-sm font-bold">Add someone: name</span>
-            <input
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-              }}
-              maxLength={60}
-              autoComplete="off"
-              className={field}
-            />
-          </label>
-          <label className="grid min-w-40 flex-1 gap-1">
-            <span className="text-sm font-bold">Family (optional)</span>
-            <input
-              value={family}
-              onChange={(e) => {
-                setFamily(e.target.value);
-              }}
-              maxLength={60}
-              autoComplete="off"
-              className={field}
-            />
-          </label>
-          <AdminButton type="submit" disabled={busy || !name.trim()}>
-            Add
-          </AdminButton>
-        </form>
         {view?.notice && (
           <p role="status" className="m-0 text-sm font-bold text-gm-success">
             {view.notice}
           </p>
         )}
-        {view && view.total > 0 && (
+        {view?.total === 0 && (
           <>
+            <p className="m-0 text-sm text-gm-text-muted">
+              No guests yet. Upload the RSVP list, or add someone below.
+            </p>
+            {upload}
+          </>
+        )}
+        {view && view.total > 0 && (
+          <div className="grid gap-3">
             <p className="m-0 text-sm">
               In the raffle: {view.people} {view.people === 1 ? "person" : "people"}, {view.tickets}{" "}
               {view.tickets === 1 ? "ticket" : "tickets"}
             </p>
-            <label className="grid gap-1">
-              <span className="text-sm font-bold">Find a guest</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                }}
-                className={field}
-              />
-            </label>
-            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
-              <input
-                type="checkbox"
-                checked={hide}
-                onChange={(e) => {
-                  setHide(e.target.checked);
-                }}
-                className="size-5"
-              />
-              Hide checked in
-            </label>
-            <ul aria-label="Guest list" className="m-0 grid list-none gap-1 p-0">
+            <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end sm:gap-4">
+              <label className="grid gap-1">
+                <span className="text-sm font-bold">Find a guest</span>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                  }}
+                  className={field}
+                />
+              </label>
+              <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+                <input
+                  type="checkbox"
+                  checked={hide}
+                  onChange={(e) => {
+                    setHide(e.target.checked);
+                  }}
+                  className="size-5 accent-gm-accent"
+                />
+                Hide checked in
+              </label>
+            </div>
+            <ul
+              aria-label="Guest list"
+              className="m-0 grid list-none rounded-gm border border-gm-border p-0"
+            >
               {shown.map((g) => (
                 <li
                   key={g.id}
-                  className="flex flex-wrap items-center gap-2 border-b border-gm-border py-1.5"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-t border-gm-border py-1 pr-1 pl-3 first:border-t-0"
                 >
-                  <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2">
+                  <label className="flex min-h-11 min-w-0 items-center gap-3">
                     <input
                       type="checkbox"
                       checked={g.checkedIn}
@@ -215,46 +201,20 @@ export function GuestsCard({ slug }: { slug: string }) {
                           }),
                         )
                       }
-                      className="size-5"
+                      className="size-5 shrink-0 accent-gm-accent"
                     />
-                    <span className="min-w-0 truncate">
-                      <Highlight text={g.name} query={query} />
+                    <span className="grid min-w-0 justify-items-start gap-0.5 py-1">
+                      <span className="max-w-full font-bold break-words">
+                        <Highlight text={g.name} query={query} />
+                      </span>
                       {g.family && (
-                        <span className="text-gm-text-muted">
-                          {" · "}
+                        <span className="max-w-full text-sm break-words text-gm-text-muted">
                           <Highlight text={g.family} query={query} />
                         </span>
                       )}
-                      {g.allergies && (
-                        <span className="ml-2 align-middle">
-                          <AllergyBadge text={g.allergies} />
-                        </span>
-                      )}
+                      {g.allergies && <AllergyBadge text={g.allergies} />}
                     </span>
                   </label>
-                  <span className="flex items-center gap-1" aria-label={`${g.name}'s tickets`}>
-                    <AdminButton
-                      tone="secondary"
-                      disabled={busy || g.extra <= 0}
-                      onClick={() =>
-                        void admin({ action: "tickets", id: g.id, extra: g.extra - 1 })
-                      }
-                    >
-                      <span aria-label="One ticket fewer">−</span>
-                    </AdminButton>
-                    <span className="min-w-[5.5rem] text-center text-sm tabular-nums">
-                      {g.tickets} {g.tickets === 1 ? "ticket" : "tickets"}
-                    </span>
-                    <AdminButton
-                      tone="secondary"
-                      disabled={busy || g.extra >= MAX_EXTRA}
-                      onClick={() =>
-                        void admin({ action: "tickets", id: g.id, extra: g.extra + 1 })
-                      }
-                    >
-                      <span aria-label="One more ticket">+</span>
-                    </AdminButton>
-                  </span>
                   {removing === g.id ? (
                     <span className="flex gap-1">
                       <AdminButton
@@ -277,26 +237,104 @@ export function GuestsCard({ slug }: { slug: string }) {
                       </AdminButton>
                     </span>
                   ) : (
-                    <AdminButton
-                      tone="secondary"
-                      disabled={busy}
-                      onClick={() => {
-                        setRemoving(g.id);
-                      }}
-                    >
-                      Remove
-                    </AdminButton>
+                    <span className="flex items-center gap-1">
+                      {/* One joined stepper: fewer, the count, more. */}
+                      <span
+                        className="flex items-center rounded-gm border border-gm-border"
+                        aria-label={`${g.name}'s tickets`}
+                        role="group"
+                      >
+                        <button
+                          type="button"
+                          aria-label="One ticket fewer"
+                          disabled={busy || g.extra <= 0}
+                          onClick={() =>
+                            void admin({ action: "tickets", id: g.id, extra: g.extra - 1 })
+                          }
+                          className={stepper}
+                        >
+                          −
+                        </button>
+                        <span className="w-16 text-center text-xs leading-tight tabular-nums">
+                          {g.tickets} {g.tickets === 1 ? "ticket" : "tickets"}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="One more ticket"
+                          disabled={busy || g.extra >= MAX_EXTRA}
+                          onClick={() =>
+                            void admin({ action: "tickets", id: g.id, extra: g.extra + 1 })
+                          }
+                          className={stepper}
+                        >
+                          +
+                        </button>
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${g.name}`}
+                        disabled={busy}
+                        onClick={() => {
+                          setRemoving(g.id);
+                        }}
+                        className="grid size-11 place-items-center rounded-gm text-gm-text-muted hover:bg-gm-bg hover:text-gm-danger disabled:opacity-50"
+                      >
+                        <CrossIcon size={16} />
+                      </button>
+                    </span>
                   )}
                 </li>
               ))}
+              {shown.length === 0 && (
+                <li className="px-3 py-3 text-sm text-gm-text-muted">
+                  {hide && !q ? "Everyone's here." : "No one by that name."}
+                </li>
+              )}
             </ul>
-          </>
+          </div>
         )}
-        {view?.total === 0 && (
-          <p className="m-0 text-sm text-gm-text-muted">
-            No guests yet. Upload the RSVP list, or add walk-ins on the check-in page.
-          </p>
-        )}
+        <form
+          aria-label="Add someone"
+          className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!name.trim()) return;
+            const body = { action: "add" as const, name, ...(family.trim() ? { family } : {}) };
+            setName("");
+            setFamily("");
+            void run(guestsApi.act(slug, null, body));
+          }}
+        >
+          <h3 className="m-0 text-base font-bold sm:col-span-3">Add someone</h3>
+          <label className="grid gap-1">
+            <span className="text-sm font-bold">Name</span>
+            <input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+              }}
+              maxLength={60}
+              autoComplete="off"
+              className={field}
+            />
+          </label>
+          <label className="grid gap-1">
+            <span className="text-sm font-bold">Family (optional)</span>
+            <input
+              value={family}
+              onChange={(e) => {
+                setFamily(e.target.value);
+              }}
+              maxLength={60}
+              autoComplete="off"
+              className={field}
+            />
+          </label>
+          <AdminButton type="submit" disabled={busy || !name.trim()}>
+            Add
+          </AdminButton>
+        </form>
+        {view && view.total > 0 && upload}
       </div>
     </Card>
   );

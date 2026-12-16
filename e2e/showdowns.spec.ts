@@ -26,8 +26,7 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
   await expect(tv.getByRole("region", { name: "Join the party" })).toBeVisible();
 
   // Start: the TV switches to the Showdown screen and plays the demo (S24-AC9, S24-AC4).
-  await page.getByLabel("Showdown to start").selectOption({ label: "Fly-by Count" });
-  await page.getByRole("button", { name: "Start on the TV" }).click();
+  await page.getByRole("button", { name: "Start Fly-by Count" }).click();
   await expect(tv.getByRole("heading", { name: "Fly-by Count" })).toBeVisible();
   await expect(tv.getByText(/Count the presents as they fly past/)).toBeVisible();
 
@@ -64,8 +63,7 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
   await expect(tv.getByRole("heading", { name: "Showdowns" })).toBeVisible();
 
   // A nerve game: Stocking Stuffer, one team opens and one banks (S26-AC2).
-  await page.getByLabel("Showdown to start").selectOption({ label: "Stocking Stuffer" });
-  await page.getByRole("button", { name: "Start on the TV" }).click();
+  await page.getByRole("button", { name: "Start Stocking Stuffer" }).click();
   await expect(tv.getByRole("heading", { name: "Stocking Stuffer" })).toBeVisible();
   await page.getByRole("button", { name: "Start round 1" }).click();
   await capA.reload();
@@ -82,8 +80,7 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
   await expect(tv.getByRole("heading", { name: "Showdowns" })).toBeVisible();
 
   // The buzzer round: red until opened, then two captains buzz; the first is wrong, the second right (spec 12).
-  await page.getByLabel("Showdown to start").selectOption({ label: "Buzzer Round" });
-  await page.getByRole("button", { name: "Start on the TV" }).click();
+  await page.getByRole("button", { name: "Start Buzzer Round" }).click();
   await page.getByRole("button", { name: "Show question 1" }).click();
   await expect(tv.getByText("What is the wushu straight sword called?")).toBeVisible();
   await expect(page.getByText("Jian")).toBeVisible();
