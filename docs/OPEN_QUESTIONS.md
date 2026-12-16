@@ -105,3 +105,7 @@ Move answered ones to the bottom with the answer.
 | A78 | Uploading the CSV again? (spec 32) | Khai (2026-11-25): merge, keeping check-ins; names gone from the file are listed to remove. |
 | A79 | How the raffle stops, and a wheel? (spec 32) | Khai (2026-11-25): it slows down over 3 to 4 s onto a winner drawn the moment Stop is pressed; flip mode only, no wheel; as fair as possible. Claimed uses up just that one ticket. |
 | A80 | The check-in code? (was A76, spec 32) | Khai (2026-11-25): no separate passphrase; just the game's party code, checked on the server but not secret (ADR-048). |
+| A81 | Controls sections? (spec 33) | Khai (2026-12-16): by the night: Dashboard, Check-in, Players, Solo games, Teams, Showdowns, Raffle, End of night. |
+| A82 | Without Upcoming, how does the night end? (spec 33) | Khai (2026-12-16): live from the start; keep End the night (asks first) and Reopen. |
+| A83 | Controls on a phone? (spec 33) | Khai (2026-12-16): a top bar with a menu button that opens the sections as a drawer. |
+| A84 | One page or a page per section? (spec 33) | Khai (2026-12-16): a page per section, so Back works and sections can be bookmarked. |

@@ -934,3 +934,22 @@ changed in transactions, with no Firestore document.
 **Consequences:** nothing extra to set before the party. Anyone who reads the
 TV could tick guests in or add names; the host can fix that in Controls. One
 poll is one RTDB read; the list is capped at 1000 guests.
+
+## ADR-049: No "upcoming": a party is live until the host ends it
+
+**Status:** accepted (Khai, 2026-12-16). Supersedes ADR-024's default status
+and spec 07's Start.
+
+Khai: "a game is live when the link is shared with people, so there shouldn't
+be a separate control for that." Start was a step to forget, and every phone
+that joined early saw closed games.
+
+**Decision:** an event is `live` unless the host has ended it. Nothing stored,
+or a stored `upcoming`, reads as live. Controls loses Start and the Upcoming
+badge; End the night and Reopen stay. Clear test data, which was allowed only
+while upcoming, is allowed while live behind typing CLEAR, and refused once
+ended.
+
+**Consequences:** games open the moment the link is out, so test plays before
+the party must be cleared with Clear test data. `alwaysOpen` no longer changes
+anything while live.
