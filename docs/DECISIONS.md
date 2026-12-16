@@ -968,3 +968,24 @@ counts them; the TV's donation toast stays only for those old entries.
 
 **Consequences:** a player's points are their game points plus any host bonus,
 which is what raffle entries are worked out from.
+
+## ADR-051: The TV slideshow reads a public Google Drive folder, without a key
+
+**Status:** accepted (Khai, 2026-12-16).
+
+Khai wants photos on the TV through dinner, added by dropping them into a Drive
+folder and nothing else. Copying them into Vercel Blob would need an upload
+step and use Blob's free space (ADR-008); the Drive API needs a key set up in
+Google Cloud.
+
+**Decision:** the event file names the folder, shared as "anyone with the
+link". The server reads the folder's public listing page
+(`drive.google.com/embeddedfolderview`), keeps the images, and caches the list
+for 60 seconds. The TV shows each photo straight from Drive's image address,
+so the photos cost no Vercel or Firebase bandwidth.
+
+**Consequences:** the listing page is not an official API; if Google changes
+it, the server keeps the last list it read and logs the failure, and the fix is
+the parser or a switch to the Drive API with a key. Anyone with the folder link
+can see the photos, which is the same as anyone in the room.
+

@@ -1,9 +1,11 @@
 /**
- * Controls' sections, in the order of the night (spec 33, Khai 2026-12-16).
+ * Controls' sections, in the order of the night (spec 33, Khai 2026-12-16),
+ * with the TV second: what the room sees is switched all night (spec 35).
  * Each has its own page under /admin/[slug]; the dashboard is the event's root.
  */
 export const SECTIONS = [
   { id: "dashboard", label: "Dashboard", path: "" },
+  { id: "tv", label: "TV", path: "tv" },
   { id: "checkin", label: "Check-in", path: "checkin" },
   { id: "players", label: "Players", path: "players" },
   { id: "games", label: "Solo games", path: "games" },

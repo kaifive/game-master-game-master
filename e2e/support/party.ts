@@ -8,6 +8,7 @@ export const unique = (base: string) => `${base}${String(Math.floor(Math.random(
 /** Controls' sections (spec 33): each is its own page. */
 const SECTION_PATH = {
   dashboard: "",
+  tv: "/tv",
   checkin: "/checkin",
   players: "/players",
   games: "/games",

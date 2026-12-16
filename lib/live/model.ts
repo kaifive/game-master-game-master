@@ -9,7 +9,9 @@ import type { z } from "zod";
 export type Step = "intro" | "play" | "results" | "final";
 
 /** What the TV shows: the leaderboard, the showdown (S24-AC9, ADR-038), or the raffle (spec 32). */
-export type Screen = "leaderboard" | "showdown" | "raffle";
+/** What the TV shows (ADR-038, spec 32, spec 35). */
+export const SCREENS = ["leaderboard", "slideshow", "showdown", "raffle"] as const;
+export type Screen = (typeof SCREENS)[number];
 
 /** Most teams a showdown is built for: the event's team cap (S24-AC11). */
 export { MAX_TEAMS } from "@/lib/teams";

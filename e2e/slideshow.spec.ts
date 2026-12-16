@@ -1,0 +1,73 @@
+import { expect, test, type Page } from "@playwright/test";
+import { layoutProblems, watchErrors } from "./support/layout";
+import { PASS, section } from "./support/party";
+
+/**
+ * Spec 35 end to end: the TV section switches the TV to the slideshow, which
+ * shows framed photos with the top players beside them. Drive isn't reachable
+ * from CI, so the TV's photo list is stubbed with the app's own images. Its own
+ * project (playwright.config.ts): it changes what the shared TV shows.
+ */
+const PHOTOS = ["/events/holiday-2026/danny.png", "/events/nova-wushu-logo.png"];
+
+async function stubPhotos(page: Page) {
+  await page.route("**/api/events/holiday-2026/slideshow", (route) =>
+    route.fulfill({
+      json: { folder: true, photos: PHOTOS.map((src, i) => ({ id: `p${String(i)}`, src })) },
+    }),
+  );
+}
+
+test("S35-AC1 S35-AC3 S35-AC6 S35-AC7 S35-AC9: the TV section puts the slideshow on the TV, framed, with the top players beside it", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const problems: string[] = [];
+  await stubPhotos(page);
+  await page.goto("/admin");
+  await page.getByLabel("Passphrase").fill(PASS);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: /Nova Wushu Holiday Party/ }).click();
+
+  // The dashboard's On the TV line leads to the TV section (S35-AC3).
+  await page.getByRole("link", { name: "Change" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "TV" })).toBeVisible();
+  const tiles = page.getByRole("list", { name: "TV screens" });
+  await expect(tiles.getByRole("listitem", { name: "Slideshow" })).toContainText("2 photos");
+  await page.getByRole("button", { name: "Show the slideshow on the TV" }).click();
+  await expect(tiles.getByRole("listitem", { name: "Slideshow" })).toContainText("On the TV");
+  for (const p of await layoutProblems(page)) problems.push(`tv section 1024: ${p}`);
+
+  const tv = await (
+    await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+  ).newPage();
+  const errors = watchErrors(tv);
+  await stubPhotos(tv);
+  await tv.goto("/holiday-2026/display");
+  await expect(tv.getByRole("main", { name: "Slideshow" })).toBeVisible();
+  const photo = tv.getByRole("img", { name: "A photo from the night" });
+  await expect(photo).toHaveAttribute("src", PHOTOS[0] ?? "");
+  await expect(tv.getByRole("region", { name: "Join the party" })).toContainText("WUSH7");
+  for (const p of await layoutProblems(tv)) problems.push(`tv 1920: ${p}`);
+  // The next photo after 8 seconds (S35-AC6).
+  await expect(photo.last()).toHaveAttribute("src", PHOTOS[1] ?? "", { timeout: 12_000 });
+  await tv.screenshot({ path: test.info().outputPath("slideshow-tv.png") });
+  for (const e of errors.splice(0)) problems.push(`tv: ${e}`);
+
+  // Back to the leaderboard, for the tests after this one.
+  await section(page, "tv");
+  await page.getByRole("button", { name: "Show the leaderboard on the TV" }).click();
+  await expect(tv.getByRole("main", { name: "Leaderboard" })).toBeVisible({ timeout: 15_000 });
+
+  // The TV section on a phone (S35-AC9).
+  const phone = await (
+    await browser.newContext({ viewport: { width: 375, height: 760 } })
+  ).newPage();
+  await phone.context().addCookies(await page.context().cookies());
+  await stubPhotos(phone);
+  await phone.goto("/admin/holiday-2026/tv");
+  await expect(phone.getByRole("list", { name: "TV screens" })).toBeVisible();
+  for (const p of await layoutProblems(phone)) problems.push(`tv section 375: ${p}`);
+  expect(problems).toEqual([]);
+});

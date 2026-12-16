@@ -919,6 +919,7 @@ export function Controls({
   live = false,
   section = "dashboard",
   links = [],
+  photosUrl = null,
 }: {
   slug: string;
   name: string;
@@ -928,6 +929,8 @@ export function Controls({
   section?: SectionId;
   /** The event's shareable links, built on the server from the page's address. */
   links?: ShareLink[];
+  /** The slideshow's Drive folder, for the TV section (spec 35); null when the event names none. */
+  photosUrl?: string | null;
   /** Whether the event has teams or live games: shows the Showdown card and Who's played (S11-AC1, S24-AC2). */
   live?: boolean;
 }) {
@@ -1064,13 +1067,20 @@ export function Controls({
                 <Stat label="Teams" value={String(view.teams?.teams.length ?? 0)} />
                 <Stat label="Phase" value={view.teams?.phase === "team" ? "Team" : "Individual"} />
               </dl>
-              {live && <LiveControls slug={slug} show="tv" />}
+              <LiveControls slug={slug} show="tv" />
             </div>
           </Card>
           <Card title="Links">
             <Links links={links} />
           </Card>
           {statusCard}
+        </>
+      )}
+
+      {section === "tv" && (
+        <>
+          <Links links={link("tv")} />
+          <LiveControls slug={slug} show="screens" photosUrl={photosUrl} />
         </>
       )}
 

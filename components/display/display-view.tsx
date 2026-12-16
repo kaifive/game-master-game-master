@@ -5,6 +5,8 @@ import { MomentsProvider, MomentsStage, ToastChainView, useCelebrate } from "@/c
 import { usePoll } from "@/components/leaderboard/use-poll";
 import { Finale } from "./finale";
 import { RaffleScreen } from "./raffle-screen";
+import { SlideshowMain } from "./slideshow";
+import { SIDE_TOP } from "@/lib/slideshow";
 import type { RaffleView } from "@/lib/guests";
 import { TvHostBar, type MenuGame, type TvHost } from "@/components/live/game-menu";
 import { ShowdownScreen } from "@/components/live/live-tv";
@@ -327,6 +329,35 @@ function Screen({ slug, name, joinUrl, shortUrl, joinCode, renderers, showdowns 
         {hostBar}
       </div>
     );
+  // Dinner and the quiet parts of the night: photos, with a small board to the side (spec 35).
+  if (live.view?.screen === "slideshow")
+    return (
+      <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
+        <Banner title={name} size="lg" />
+        <div className="grid min-h-0 grid-cols-[1fr_minmax(0,20rem)] gap-8 px-8 py-6">
+          <main aria-label="Slideshow" className="min-h-0 overflow-hidden">
+            <SlideshowMain slug={slug} hint={signedIn} />
+          </main>
+          <aside className="grid min-h-0 content-start gap-5 overflow-hidden">
+            {data && !data.hidden && !ended && data.players.length > 0 && (
+              <Results
+                label="Top players"
+                rows={data.players.slice(0, SIDE_TOP).map((p) => ({
+                  id: p.id,
+                  rank: p.rank,
+                  name: p.nickname,
+                  score: p.points,
+                }))}
+                podium={false}
+                columns={1}
+              />
+            )}
+            {!ended && <JoinCard joinUrl={joinUrl} shortUrl={shortUrl} joinCode={joinCode} small />}
+          </aside>
+        </div>
+        {hostBar}
+      </div>
+    );
   if (live.view?.screen === "showdown")
     return (
       <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
@@ -356,20 +387,7 @@ function Screen({ slug, name, joinUrl, shortUrl, joinCode, renderers, showdowns 
           {ended && data ? (
             <FinalStandings data={data} />
           ) : (
-            <section
-              aria-label="Join the party"
-              className="grid gap-2 rounded-gm bg-gm-surface p-4 text-center shadow-xl ring-1 ring-gm-border"
-            >
-              <p className="m-0 font-gm-display text-2xl font-bold">Scan to join</p>
-              <BigQr value={joinUrl} shortUrl={shortUrl} joinCode={joinCode} />
-              <p className="m-0 text-base break-all text-gm-text-muted">{shortUrl}</p>
-              <p className="m-0 text-base">
-                Code{" "}
-                <span className="font-gm-display text-3xl font-bold tracking-[0.2em] text-gm-accent-ink">
-                  {joinCode}
-                </span>
-              </p>
-            </section>
+            <JoinCard joinUrl={joinUrl} shortUrl={shortUrl} joinCode={joinCode} />
           )}
           <ToastChainView />
           {data && !data.hidden && !ended && <Latest recent={data.recent} />}
@@ -377,6 +395,39 @@ function Screen({ slug, name, joinUrl, shortUrl, joinCode, renderers, showdowns 
       </div>
       {hostBar}
     </div>
+  );
+}
+
+/** How to join: the QR code, the short address and the code. */
+function JoinCard({
+  joinUrl,
+  shortUrl,
+  joinCode,
+  small = false,
+}: {
+  joinUrl: string;
+  shortUrl: string;
+  joinCode: string;
+  /** Beside the slideshow: smaller, so the photos lead (spec 35). */
+  small?: boolean;
+}) {
+  return (
+    <section
+      aria-label="Join the party"
+      className="grid gap-2 rounded-gm bg-gm-surface p-4 text-center shadow-xl ring-1 ring-gm-border"
+    >
+      <p className={cx("m-0 font-gm-display font-bold", small ? "text-xl" : "text-2xl")}>
+        Scan to join
+      </p>
+      <BigQr value={joinUrl} shortUrl={shortUrl} joinCode={joinCode} small={small} />
+      {!small && <p className="m-0 text-base break-all text-gm-text-muted">{shortUrl}</p>}
+      <p className="m-0 text-base">
+        Code{" "}
+        <span className="font-gm-display text-3xl font-bold tracking-[0.2em] text-gm-accent-ink">
+          {joinCode}
+        </span>
+      </p>
+    </section>
   );
 }
 
@@ -388,10 +439,12 @@ function BigQr({
   value,
   shortUrl,
   joinCode,
+  small = false,
 }: {
   value: string;
   shortUrl: string;
   joinCode: string;
+  small?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -412,7 +465,10 @@ function BigQr({
         onClick={() => {
           setOpen(true);
         }}
-        className="mx-auto block w-full max-w-[10rem] cursor-zoom-in rounded-gm"
+        className={cx(
+          "mx-auto block w-full cursor-zoom-in rounded-gm",
+          small ? "max-w-[7rem]" : "max-w-[10rem]",
+        )}
       >
         <QrCode value={value} label={`QR code for ${shortUrl}`} />
       </button>

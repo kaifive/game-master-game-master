@@ -28,7 +28,14 @@ import {
   type Machine,
   type Outcome,
 } from "./machine";
-import { MAX_TEAMS, type AnyShowdown, type LiveTeam, type Role, type Session } from "./model";
+import {
+  MAX_TEAMS,
+  SCREENS,
+  type AnyShowdown,
+  type LiveTeam,
+  type Role,
+  type Session,
+} from "./model";
 import {
   addPerson,
   checkName,
@@ -190,7 +197,7 @@ export const AdminLiveAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("host"), act: z.unknown() }),
   z.object({
     action: z.literal("screen"),
-    screen: z.enum(["leaderboard", "showdown", "raffle"]),
+    screen: z.enum(SCREENS),
   }),
   /** A raffle step, carrying the draw it was pressed on (spec 32). */
   z.object({
@@ -429,7 +436,16 @@ export async function adminLiveAction(
     }));
   } else if (body.action === "screen") {
     const screen = body.screen;
-    await deps.live.update(event.slug, (cur) => ({ ...cur, screen }));
+    const box: { playing?: true } = {};
+    await deps.live.update(event.slug, (cur) => {
+      // A round being played can't vanish from the room (S35-AC2).
+      if (cur.screen === "showdown" && screen !== "showdown" && cur.session?.step === "play") {
+        box.playing = true;
+        return null;
+      }
+      return { ...cur, screen };
+    });
+    if (box.playing) throw new AppError("CONFLICT", "Wait for this round to finish.");
   } else if (body.action === "raffle") {
     return adminLiveView(deps, event, await runRaffle(deps, event, body.step, body.drawId));
   } else {

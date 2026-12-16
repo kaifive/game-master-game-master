@@ -112,3 +112,5 @@ Move answered ones to the bottom with the answer.
 | A86 | How do earned entries get into the draw? (spec 34) | Khai (2026-12-16): under the player's nickname, beside the guest's check-in ticket; guests and players stay unlinked. |
 | A87 | Which points count, and giving points? (spec 34) | Khai (2026-12-16): game points; giving points to teams is removed. Phone text kept super simple. |
 | A88 | Allergies at check-in? (spec 33) | Khai (2026-12-16): show an indicator; the RSVP file can carry an Allergies column. |
+| A89 | How does the slideshow get its photos? (spec 35) | Khai (2026-12-16): from the shared "Tv photos" Drive folder, read without a key (ADR-051). |
+| A90 | What's beside the slideshow, and how fast? (spec 35) | Khai (2026-12-16): the individual leaderboard only; 8 seconds a photo. |

@@ -17,7 +17,7 @@ const show = () =>
   );
 
 describe("Controls' sections (spec 33)", () => {
-  test("S33-AC1: the eight sections link to their own pages, in order, with the current one marked", () => {
+  test("S33-AC1 S35-AC1: the sections, TV second, link to their own pages, in order, with the current one marked", () => {
     show();
     const sidebar = within(
       screen.getAllByRole("navigation", { name: "Sections" })[0] as HTMLElement,
@@ -26,6 +26,7 @@ describe("Controls' sections (spec 33)", () => {
     expect(links.map((l) => l.textContent)).toEqual(SECTIONS.map((s) => s.label));
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
       "/admin/holiday-2026",
+      "/admin/holiday-2026/tv",
       "/admin/holiday-2026/checkin",
       "/admin/holiday-2026/players",
       "/admin/holiday-2026/games",

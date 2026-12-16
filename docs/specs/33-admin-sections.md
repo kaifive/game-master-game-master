@@ -167,7 +167,7 @@ hard to set up, and the showdown dropdown hard to use. So:
 
 ## Acceptance criteria
 
-- [x] AC-1: Controls has the eight sections at their own paths, in order, each behind the admin session; the current one is marked in the sidebar; old `/admin/[slug]` is the dashboard.
+- [x] AC-1: Controls has the eight sections (nine since spec 35 added TV) at their own paths, in order, each behind the admin session; the current one is marked in the sidebar; old `/admin/[slug]` is the dashboard.
 - [x] AC-2: On a phone, a menu button opens the sections as a drawer that closes on a pick, a tap outside or Escape; on a desktop the sidebar is always shown.
 - [x] AC-3: A link card has Open (new tab), Copy and QR (a big QR code in a dialog with the address and, for Check-in, the party code).
 - [x] AC-4: The dashboard shows players, guests here, teams, the phase, what the TV shows now, all four links, and End the night or Reopen.
