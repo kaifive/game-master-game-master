@@ -149,7 +149,8 @@ hard to set up, and the showdown dropdown hard to use. So:
   Move), Games (reset one game), with Give another restart, Remove and Ban
   phone folded under "More: restart, remove, ban".
 - **Teams sets up in order**: 1. Choose captains (every player without a
-  team, each with Make captain, and a search once there are more than 6),
+  team, each with Make captain; the first 8 then Show all, and a search once
+  there are more than 6),
   2. Set the team size, 3. Start the team phase, then the teams with their
   captain pickers. In the team phase the steps lose their numbers and Back to
   individual sits by the phase.

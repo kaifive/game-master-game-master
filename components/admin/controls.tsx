@@ -655,6 +655,9 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** How many players without a team show before Show all. */
+const FIRST_FEW = 8;
+
 /** Players without a team, each a tap from being made captain (S03-AC4, spec 33). */
 function CaptainPicker({
   players,
@@ -669,6 +672,7 @@ function CaptainPicker({
 }) {
   const searchId = useId();
   const [search, setSearch] = useState("");
+  const [all, setAll] = useState(false);
   const free = players.filter((p) => !p.teamId);
   const shown = free.filter((p) => p.nickname.toLowerCase().includes(search.trim().toLowerCase()));
   const full = teams.teams.length >= MAX_TEAMS;
@@ -701,9 +705,9 @@ function CaptainPicker({
       )}
       <ul
         aria-label="Players without a team"
-        className="m-0 grid max-h-80 list-none overflow-y-auto rounded-gm border border-gm-border p-0"
+        className="m-0 grid list-none rounded-gm border border-gm-border p-0"
       >
-        {shown.map((p) => (
+        {(all ? shown : shown.slice(0, FIRST_FEW)).map((p) => (
           <li
             key={p.id}
             className="flex items-center justify-between gap-3 border-t border-gm-border px-3 py-1 first:border-t-0"
@@ -726,6 +730,17 @@ function CaptainPicker({
           <li className="px-3 py-3 text-sm text-gm-text-muted">No one by that name.</li>
         )}
       </ul>
+      {!all && shown.length > FIRST_FEW && (
+        <button
+          type="button"
+          onClick={() => {
+            setAll(true);
+          }}
+          className="min-h-11 justify-self-start text-sm font-bold text-gm-accent-ink underline underline-offset-4"
+        >
+          Show all {shown.length}
+        </button>
+      )}
     </div>
   );
 }
