@@ -1,6 +1,6 @@
 # 34: Raffle entries from games, and no more giving points
 
-**Status:** Ready
+**Status:** Done
 **Backlog:** M4
 **Depends on:** 04 (points ledger), 08 (game framework), 32 (check-in and raffle)
 
@@ -68,7 +68,7 @@ points"). It was already switched off for the party.
 ## Routes and real-time
 
 - The live raffle steps (spec 32) read the leaderboard summary as well as the guest list.
-- `GET /api/events/[slug]/plays` (the hub's points) adds `raffle: { earned, toNext }` for the phone's player.
+- No new route for the phone: it works out its entries from the points it already loads (`GET /api/events/[slug]/plays`).
 - The `donate` team action and its route body are removed; a request with it is refused as a bad request.
 
 ## UI
@@ -85,13 +85,13 @@ points"). It was already switched off for the party.
 
 ## Acceptance criteria
 
-- [ ] AC-1: A player's earned entries are min(4, floor(points / 300)) from the leaderboard summary; a removed player has none.
-- [ ] AC-2: The raffle draws over guests' tickets and players' earned entries, each equally likely; over many seeded draws a player with 2 entries wins about twice as often as a guest with 1 ticket.
-- [ ] AC-3: Claimed on an earned entry uses up one of that player's entries; Not here skips the player for this prize only; a new raffle skips no one.
-- [ ] AC-4: The TV's flip names and counts include players with entries left, and say "entries".
-- [ ] AC-5: The phone's games list says "300 pts = 1 raffle entry" and "Raffle entries: N" (1 plus earned), with "X pts to the next" until all 4 are earned.
-- [ ] AC-6: Controls' Raffle section lists players with entries left, with their points and entries.
-- [ ] AC-7: Giving points is gone: there's no give-points panel, no Donations card, no donation toast; a `donate` request is refused; past donation entries still count when points are rebuilt.
+- [x] AC-1: A player's earned entries are min(4, floor(points / 300)) from the leaderboard summary; a removed player has none.
+- [x] AC-2: The raffle draws over guests' tickets and players' earned entries, each equally likely; over many seeded draws a player with 2 entries wins about twice as often as a guest with 1 ticket.
+- [x] AC-3: Claimed on an earned entry uses up one of that player's entries; Not here skips the player for this prize only; a new raffle skips no one.
+- [x] AC-4: The TV's flip names and counts include players with entries left, and say "entries".
+- [x] AC-5: The phone's games list says "300 pts = 1 raffle entry" and "Raffle entries: N" (1 plus earned), with "X pts to the next" until all 4 are earned.
+- [x] AC-6: Controls' Raffle section lists players with entries left, with their points and entries.
+- [x] AC-7: Giving points is gone: there's no give-points panel, no Donations card, no donation toast; a `donate` request is refused; past donation entries still count when points are rebuilt.
 
 ## Tests
 

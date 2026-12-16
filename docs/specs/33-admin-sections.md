@@ -1,6 +1,6 @@
 # 33: Controls in sections, with a dashboard
 
-**Status:** Ready
+**Status:** Done
 **Backlog:** M4
 **Depends on:** 06 (admin sign-in), 07 (Controls), 32 (check-in and raffle)
 
@@ -139,20 +139,20 @@ sidebar is dark slate on desktop, like the admin theme's chrome.
 
 ## Acceptance criteria
 
-- [ ] AC-1: Controls has the eight sections at their own paths, in order, each behind the admin session; the current one is marked in the sidebar; old `/admin/[slug]` is the dashboard.
-- [ ] AC-2: On a phone, a menu button opens the sections as a drawer that closes on a pick, a tap outside or Escape; on a desktop the sidebar is always shown.
-- [ ] AC-3: A link card has Open (new tab), Copy and QR (a big QR code in a dialog with the address and, for Check-in, the party code).
-- [ ] AC-4: The dashboard shows players, guests here, teams, the phase, what the TV shows now, all four links, and End the night or Reopen.
-- [ ] AC-5: Each section shows its own links: Check-in has the check-in link, Showdowns and Raffle have the TV link, Teams and Players have Join and Leaderboard.
-- [ ] AC-6: Every link to the TV display in admin opens in a new tab.
-- [ ] AC-7: An event with no status, or a stored `upcoming`, is live: games and joining are open, there's no Start button or Upcoming badge; End the night and Reopen each ask first and work as before.
-- [ ] AC-8: Clear test data works while live (after typing CLEAR) and is refused once ended.
-- [ ] AC-9: Hide checked in hides checked-in guests and fully checked-in families on the check-in page and the admin Check-in section; the check-in page remembers it.
-- [ ] AC-10: Searching highlights the matched part of names and families, ignoring case.
-- [ ] AC-11: After any check-in action, the page shows the server's whole list, including other helpers' changes.
-- [ ] AC-12: The admin Check-in section can add a guest (name, optional family).
-- [ ] AC-14: An Allergies column in the RSVP file shows as a ⚠ badge on the guest, or on the family when they all share it, on the check-in page and in the admin Check-in section; "n/a", "none" and "no" show nothing; re-uploading updates them.
-- [ ] AC-13: Every admin section, the dashboard and the drawer pass the layout sweep at 375 px and 1024 px with no page-level sideways scroll.
+- [x] AC-1: Controls has the eight sections at their own paths, in order, each behind the admin session; the current one is marked in the sidebar; old `/admin/[slug]` is the dashboard.
+- [x] AC-2: On a phone, a menu button opens the sections as a drawer that closes on a pick, a tap outside or Escape; on a desktop the sidebar is always shown.
+- [x] AC-3: A link card has Open (new tab), Copy and QR (a big QR code in a dialog with the address and, for Check-in, the party code).
+- [x] AC-4: The dashboard shows players, guests here, teams, the phase, what the TV shows now, all four links, and End the night or Reopen.
+- [x] AC-5: Each section shows its own links: Check-in has the check-in link, Showdowns and Raffle have the TV link, Teams and Players have Join and Leaderboard.
+- [x] AC-6: Every link to the TV display in admin opens in a new tab.
+- [x] AC-7: An event with no status, or a stored `upcoming`, is live: games and joining are open, there's no Start button or Upcoming badge; End the night and Reopen each ask first and work as before.
+- [x] AC-8: Clear test data works while live (after typing CLEAR) and is refused once ended.
+- [x] AC-9: Hide checked in hides checked-in guests and fully checked-in families on the check-in page and the admin Check-in section; the check-in page remembers it.
+- [x] AC-10: Searching highlights the matched part of names and families, ignoring case.
+- [x] AC-11: After any check-in action, the page shows the server's whole list, including other helpers' changes.
+- [x] AC-12: The admin Check-in section can add a guest (name, optional family).
+- [x] AC-14: An Allergies column in the RSVP file shows as a ⚠ badge on the guest, or on the family when they all share it, on the check-in page and in the admin Check-in section; "n/a", "none" and "no" show nothing; re-uploading updates them.
+- [x] AC-13: Every admin section, the dashboard and the drawer pass the layout sweep at 375 px and 1024 px with no page-level sideways scroll.
 
 ## Tests
 
