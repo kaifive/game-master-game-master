@@ -8,7 +8,7 @@ import {
 } from "@/lib/events";
 import type { DrawingFiles } from "@/lib/drawings";
 import type { PlayerRepo, PlayerSummary } from "@/lib/players";
-import { donate, type PointsDeps } from "@/lib/points";
+import type { PointsDeps } from "@/lib/points";
 import {
   BOARD_SHOWN,
   MAX_TEAMS,
@@ -26,7 +26,7 @@ export type TeamDeps = {
   events: EventRuntimeRepo;
   summary: TeamSummaryRepo;
   points: PointsDeps;
-  /** A fresh id, for donations. */
+  /** A fresh id. */
   id: () => string;
   /**
    * Where team selfies go (spec 31): Blob, or memory locally. Left out where no
@@ -38,8 +38,6 @@ export type TeamDeps = {
 export type TeamsView = TeamsSummary & {
   /** The asking player's team, if they're on one. */
   mine: { teamId: string; isCaptain: boolean; named: boolean } | null;
-  /** After a donation: the giver's and the team's new totals (S03-AC6). */
-  donated?: { teamId: string; player: number; team: number };
 };
 
 const noTeams = () => new AppError("BAD_REQUEST", "This event has no teams.");
@@ -249,39 +247,6 @@ export async function setTeamSize(deps: TeamDeps, event: EventConfig, size: numb
     throw new AppError("BAD_REQUEST", "Pick a team size from 1 to 100.");
   await deps.events.setSettings(event.slug, { maxTeamSize: size });
   await publishTeams(deps, event);
-}
-
-/**
- * A player gives whole points of their own to any team (S03-AC6). Their
- * individual score goes down by the same amount; there's no undo.
- */
-export async function donateToTeam(
-  deps: TeamDeps,
-  event: EventConfig,
-  uid: string,
-  playerId: string,
-  teamId: string,
-  points: number,
-) {
-  if (event.donations === false)
-    throw new AppError("FORBIDDEN", "Giving points to a team is off for this party.");
-  if (event.scoring === "individual") throw noTeams();
-  const [player, status, view] = await Promise.all([
-    ownPlayer(deps, event, uid, playerId),
-    deps.events.status(event.slug),
-    teamsView(deps, event, playerId),
-  ]);
-  if (status === "ended") throw new AppError("FORBIDDEN", "The party has ended.");
-  const team = view.teams.find((t) => t.id === teamId);
-  if (!team) throw new AppError("NOT_FOUND", "We couldn't find that team.");
-  return donate(
-    deps.points,
-    event.slug,
-    player,
-    { id: team.id, name: team.name, color: team.color },
-    points,
-    deps.id(),
-  );
 }
 
 /** Whether a player leads a team; captains can't start over (ADR-027). */

@@ -29,14 +29,12 @@ type Team = {
   room: number;
 };
 type Teams = { phase: "individual" | "team"; maxTeamSize: number; teams: Team[] };
-type Donation = { id: string; from: string; team: string; points: number; voided: boolean };
 type View = {
   status: EventStatus;
   players: Player[];
   teams: Teams | null;
   /** Missing from a server that predates the switches: shown. */
   board?: { phones: boolean; tv: boolean };
-  donations?: Donation[];
   jars?: Jar[];
   drawings?: Drawings;
   photos?: PhotoGame[];
@@ -77,8 +75,6 @@ type Action =
   | { action: "captain"; playerId: string }
   | { action: "moveTeam"; playerId: string; teamId: string }
   | { action: "setCaptain"; teamId: string; playerId: string }
-  | { action: "donations" }
-  | { action: "voidDonation"; donationId: string }
   | { action: "board"; phones?: boolean; tv?: boolean }
   | { action: "jars" }
   | { action: "drawings" }
@@ -93,66 +89,6 @@ function ago(ms: number, now: number) {
   const mins = Math.round((now - ms) / 60_000);
   if (ms === 0 || mins < 1) return "just now";
   return mins < 60 ? `${String(mins)} min ago` : `${String(Math.round(mins / 60))} h ago`;
-}
-
-/** Donations to teams, loaded on request (each costs a read); the host can void one (S03-AC6). */
-function DonationsCard({
-  donations,
-  run,
-  busy,
-}: {
-  donations: Donation[] | null;
-  run: (action: Action) => void;
-  busy: boolean;
-}) {
-  return (
-    <Card title={donations ? `Donations (${String(donations.length)})` : "Donations"}>
-      <div className="grid gap-3">
-        <div>
-          <AdminButton
-            tone="secondary"
-            disabled={busy}
-            onClick={() => {
-              run({ action: "donations" });
-            }}
-          >
-            {donations ? "Refresh donations" : "Show donations"}
-          </AdminButton>
-        </div>
-        {donations?.length === 0 && (
-          <p className="m-0 text-sm text-pretty text-gm-text-muted">
-            Nobody has given points to a team yet.
-          </p>
-        )}
-        {donations && donations.length > 0 && (
-          <ul aria-label="Donations" className="m-0 grid list-none gap-2 p-0">
-            {donations.map((d) => (
-              <li
-                key={d.id}
-                className="flex flex-wrap items-center justify-between gap-2 border-t border-gm-border pt-2"
-              >
-                <span className={d.voided ? "text-gm-text-muted line-through" : ""}>
-                  <strong>{d.from}</strong> gave {d.points} to <strong>{d.team}</strong>
-                </span>
-                {d.voided ? (
-                  <span className="text-sm text-gm-text-muted">Voided</span>
-                ) : (
-                  <Confirm
-                    label="Void"
-                    sure="Yes, void it"
-                    disabled={busy}
-                    onConfirm={() => {
-                      run({ action: "voidDonation", donationId: d.id });
-                    }}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </Card>
-  );
 }
 
 /**
@@ -851,7 +787,6 @@ export function Controls({
   live?: boolean;
 }) {
   const [view, setView] = useState(initial);
-  const [donations, setDonations] = useState<Donation[] | null>(null);
   const [jars, setJars] = useState<Jar[] | null>(null);
   const [drawings, setDrawings] = useState<Drawings | null>(null);
   const [photos, setPhotos] = useState<PhotoGame[] | null>(null);
@@ -891,7 +826,6 @@ export function Controls({
         const body = (await res.json().catch(() => null)) as (View & { error?: string }) | null;
         if (res.ok && body) {
           setView(body);
-          if (body.donations) setDonations(body.donations);
           if (body.jars) setJars(body.jars);
           if (body.drawings) setDrawings(body.drawings);
           if (body.photos) setPhotos(body.photos);
@@ -1088,7 +1022,6 @@ export function Controls({
             <>
               <TeamsCard teams={view.teams} players={view.players.length} run={run} busy={busy} />
               <TeamSelfiesCard slug={slug} />
-              <DonationsCard donations={donations} run={run} busy={busy} />
             </>
           ) : (
             <p className="m-0 text-gm-text-muted">This event has no teams.</p>

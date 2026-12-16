@@ -267,144 +267,6 @@ function TeamRow({ team, onJoin }: { team: TeamView; onJoin?: (() => void) | und
   );
 }
 
-const field =
-  "min-h-11 w-full min-w-0 rounded-gm border-2 border-gm-border bg-gm-surface px-3 text-lg text-gm-text";
-
-/**
- * Give some of your own points to any team, with a confirm (S03-AC6). Your
- * score goes down by the same amount, and there's no undo.
- */
-export function Donate({
-  teams,
-  mine,
-  has,
-  onGive,
-}: {
-  teams: TeamView[];
-  mine: string | null;
-  has: number;
-  onGive: (teamId: string, points: number) => Promise<string | null>;
-}) {
-  const { Button, ScoreCard } = useSlots();
-  const id = useId();
-  const [teamId, setTeamId] = useState(mine ?? teams[0]?.id ?? "");
-  const [amount, setAmount] = useState("");
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const team = teams.find((t) => t.id === teamId) ?? teams[0];
-  const points = Number(amount);
-  const valid = Number.isInteger(points) && points >= 1 && points <= has;
-  if (!team || has < 1) return null;
-
-  if (asking)
-    return (
-      <div role="alertdialog" aria-label="Give points?" className="grid gap-3">
-        <p className="m-0 text-lg">
-          Give <strong>{points}</strong> of your points to <strong>{team.name}</strong>? Your score
-          goes down by {points}. You can&apos;t undo this.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              void onGive(team.id, points).then((failed) => {
-                setBusy(false);
-                setAsking(false);
-                setAmount("");
-                setNote(
-                  failed
-                    ? { ok: false, text: failed }
-                    : { ok: true, text: `You gave ${String(points)} to ${team.name}.` },
-                );
-              });
-            }}
-          >
-            {busy ? "Giving…" : `Yes, give ${String(points)}`}
-          </Button>
-          <Button
-            tone="secondary"
-            onClick={() => {
-              setAsking(false);
-            }}
-          >
-            Not now
-          </Button>
-        </div>
-      </div>
-    );
-
-  return (
-    <form
-      className="grid gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (valid) setAsking(true);
-      }}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <div className="grid gap-1">
-          <h3 className="m-0 font-gm-display text-lg font-bold">Give points to a team</h3>
-          <p className="m-0 text-base text-gm-text-muted">
-            You have {has}. What you give comes off your own score.
-          </p>
-        </div>
-        <ScoreCard label="Your points" value={has} state="scored" size="sm" />
-      </div>
-      <div className="grid grid-cols-[1fr_6rem] gap-2">
-        <label className="sr-only" htmlFor={`${id}-team`}>
-          Team
-        </label>
-        <select
-          id={`${id}-team`}
-          value={team.id}
-          onChange={(e) => {
-            setTeamId(e.target.value);
-          }}
-          className={field}
-        >
-          {teams.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-        <label className="sr-only" htmlFor={`${id}-points`}>
-          Points to give
-        </label>
-        <input
-          id={`${id}-points`}
-          inputMode="numeric"
-          placeholder="Points"
-          value={amount}
-          onChange={(e) => {
-            setAmount(e.target.value.replace(/\D/g, ""));
-            setNote(null);
-          }}
-          className={field}
-        />
-      </div>
-      {amount !== "" && points > has && (
-        <p role="alert" className="m-0 text-sm font-bold text-gm-danger">
-          {`You have ${String(has)} points to give.`}
-        </p>
-      )}
-      {note && (
-        <p
-          role={note.ok ? "status" : "alert"}
-          className={`m-0 text-sm font-bold ${note.ok ? "text-gm-success" : "text-gm-danger"}`}
-        >
-          {note.text}
-        </p>
-      )}
-      <Button tone="secondary" type="submit" disabled={!valid}>
-        Give points
-      </Button>
-    </form>
-  );
-}
-
 /** The latest view: a reply to this phone's own action until the next poll arrives. */
 export function useTeams(slug: string, playerId: string | null) {
   const load = useCallback(async () => {
@@ -424,28 +286,18 @@ export function useTeams(slug: string, playerId: string | null) {
   return [data, set] as const;
 }
 
-/** Teams on the party page: pick your team, name it as captain, see yours, and donate (spec 03). */
-export function TeamPanel({
-  slug,
-  fallback = null,
-  donations = true,
-}: {
-  slug: string;
-  fallback?: ReactNode;
-  /** Whether this event lets players give points to a team (S03-AC6). */
-  donations?: boolean;
-}) {
+/** Teams on the party page: pick your team, name it as captain, see yours (spec 03). */
+export function TeamPanel({ slug, fallback = null }: { slug: string; fallback?: ReactNode }) {
   const { Panel, Button, ScoreCard } = useSlots();
   const device = useOptionalDevice();
   const playerId = device?.active?.id ?? null;
   const [data, setView] = useTeams(slug, playerId);
-  // The team's score, from the leaderboard; a donation's reply updates it at once.
+  // The team's score, from the leaderboard.
   const loadScore = useCallback(async () => {
     const res = await standingsApi.phone(slug, playerId);
     return res.ok ? res.data.myTeam : null;
   }, [slug, playerId]);
   const polledScore = usePoll(loadScore, TEAMS_POLL_MS);
-  const [given, setGiven] = useState<{ teamId: string; team: number } | null>(null);
   const [confirm, setConfirm] = useState<TeamView | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (!device || !playerId) return null;
@@ -453,26 +305,7 @@ export function TeamPanel({
 
   const mineTeam = data.mine ? data.teams.find((t) => t.id === data.mine?.teamId) : undefined;
   const teamScore = (teamId: string): number | null =>
-    given?.teamId === teamId ? given.team : polledScore?.id === teamId ? polledScore.points : null;
-  // Giving points has its own card, apart from your team's (Khai, 2026-11-24).
-  const donate =
-    donations && data.phase === "team" && data.teams.length > 0 ? (
-      <Panel label="Give points to a team">
-        <Donate
-          teams={data.teams}
-          mine={mineTeam?.id ?? null}
-          has={device.total}
-          onGive={async (teamId, points) => {
-            const res = await teamsApi.donate(slug, await device.token(), playerId, teamId, points);
-            await device.refreshPlays();
-            if (!res.ok) return res.message;
-            setView(res.data);
-            if (res.data.donated) setGiven(res.data.donated);
-            return null;
-          }}
-        />
-      </Panel>
-    ) : null;
+    polledScore?.id === teamId ? polledScore.points : null;
 
   if (mineTeam && data.mine) {
     const { isCaptain, named } = data.mine;
@@ -519,12 +352,7 @@ export function TeamPanel({
         </div>
       </Panel>
     );
-    return (
-      <>
-        {yours}
-        {donate}
-      </>
-    );
+    return <>{yours}</>;
   }
 
   if (data.phase !== "team" || data.teams.length === 0) return fallback;
@@ -588,12 +416,7 @@ export function TeamPanel({
       </div>
     </Panel>
   );
-  return (
-    <>
-      {picker}
-      {!confirm && donate}
-    </>
-  );
+  return <>{picker}</>;
 }
 
 /**

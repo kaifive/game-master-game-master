@@ -3,12 +3,11 @@ import { holiday2026 } from "@/content/events/holiday-2026";
 import { isAppError } from "@/lib/errors";
 import { MemoryEventRuntimeRepo, type EventConfig } from "@/lib/events";
 import { MemoryPlayerRepo, type PlayerSummary } from "@/lib/players";
-import { awardPoints, MemoryBoardRepo, MemoryPointsRepo } from "@/lib/points";
+import { MemoryBoardRepo, MemoryPointsRepo } from "@/lib/points";
 import { MemoryTeamRepo, MemoryTeamSummaryRepo } from "./repo.memory";
 import {
   changeCaptain,
   currentTeams,
-  donateToTeam,
   dropFromTeam,
   isCaptain,
   joinTeam,
@@ -26,7 +25,6 @@ const event: EventConfig = {
   ...holiday2026,
   scoring: "both",
   blockedNames: ["grinch"],
-  donations: true,
 };
 const SLUG = event.slug;
 let deps: TeamDeps;
@@ -248,68 +246,5 @@ describe("teams", () => {
       team: null,
       isCaptain: false,
     });
-  });
-
-  it("S03-AC6: an event can turn giving points to teams off", async () => {
-    await makeCaptain(deps, event, id("Mai"));
-    await setPhase(deps, event, "team");
-    const team = (await teamsView(deps, event, null)).teams[0];
-    expect(
-      await failure(
-        donateToTeam(
-          deps,
-          { ...event, donations: false },
-          phone("Bao"),
-          id("Bao"),
-          team?.id ?? "",
-          5,
-        ),
-      ),
-    ).toEqual({ status: 403, message: "Giving points to a team is off for this party." });
-  });
-
-  it("S03-AC6: any player donates their own points to any team, not after the end", async () => {
-    await makeCaptain(deps, event, id("Mai"));
-    await nameTeam(deps, event, phone("Mai"), id("Mai"), "Dragons");
-    const [team] = (await teamsView(deps, event, null)).teams;
-    const teamId = team?.id ?? "";
-    await awardPoints(deps.points, SLUG, p.Lan ?? { id: "", nickname: "" }, {
-      id: "m1",
-      points: 40,
-      reason: "Bonus",
-      source: { kind: "manual", id: "admin" },
-      createdBy: "admin",
-    });
-    expect(await donateToTeam(deps, event, phone("Lan"), id("Lan"), teamId, 25)).toEqual({
-      player: 15,
-      team: 25,
-    });
-    expect(
-      (await failure(donateToTeam(deps, event, phone("Kim"), id("Lan"), teamId, 5))).status,
-    ).toBe(403);
-    expect(
-      (await failure(donateToTeam(deps, event, phone("Lan"), id("Lan"), "nope", 5))).status,
-    ).toBe(404);
-    expect(
-      (await failure(donateToTeam(deps, event, phone("Lan"), id("Lan"), teamId, 16))).message,
-    ).toBe("You have 15 points to give.");
-    expect(
-      (
-        await failure(
-          donateToTeam(
-            deps,
-            { ...event, scoring: "individual" },
-            phone("Lan"),
-            id("Lan"),
-            teamId,
-            1,
-          ),
-        )
-      ).status,
-    ).toBe(400);
-    await deps.events.setStatus(SLUG, "ended");
-    expect(
-      (await failure(donateToTeam(deps, event, phone("Lan"), id("Lan"), teamId, 1))).message,
-    ).toBe("The party has ended.");
   });
 });

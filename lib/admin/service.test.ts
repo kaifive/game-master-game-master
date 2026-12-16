@@ -5,7 +5,7 @@ import { MemoryEventRuntimeRepo } from "@/lib/events";
 import { keepDrawing, MemoryDrawingFiles, MemoryDrawingRepo } from "@/lib/drawings";
 import { MemoryPlayRepo, type PlayRecord } from "@/lib/games";
 import { MemoryPlayerRepo } from "@/lib/players";
-import { awardGame, donate, MemoryBoardRepo, MemoryPointsRepo } from "@/lib/points";
+import { awardGame, MemoryBoardRepo, MemoryPointsRepo } from "@/lib/points";
 import { MemoryTeamRepo, MemoryTeamSummaryRepo, makeCaptain } from "@/lib/teams";
 import {
   adjustPoints,
@@ -19,7 +19,6 @@ import {
   removePlayer,
   resetGame,
   scoreJar,
-  voidPlayerDonation,
   type AdminDeps,
 } from "./service";
 
@@ -174,30 +173,6 @@ describe("controls", () => {
     expect(view.players.find((p) => p.id === mai.id)?.teamId).toBe(view.teams?.teams[0]?.id);
     await removePlayer(deps, event, mai.id);
     expect((await deps.teams.list(SLUG))[0]?.memberIds).toEqual([]);
-  });
-
-  it("S03-AC6: Controls lists donations on request, and the host voids one", async () => {
-    await makeCaptain(deps, event, mai.id);
-    const team = (await controlsView(deps, event)).teams?.teams[0];
-    await adjustPoints(deps, event, bao.id, 40, "Bonus");
-    await donate(
-      deps.points,
-      SLUG,
-      bao,
-      { id: team?.id ?? "", name: "Team Mai", color: 1 },
-      30,
-      "d1",
-    );
-    expect((await controlsView(deps, event)).donations).toBeUndefined();
-    expect((await controlsView(deps, event, { donations: true })).donations).toEqual([
-      { id: "d1", from: "Bao", team: "Team Mai", points: 30, voided: false },
-    ]);
-    await voidPlayerDonation(deps, event, "d1");
-    expect((await controlsView(deps, event, { donations: true })).donations?.[0]?.voided).toBe(
-      true,
-    );
-    expect(await total(bao.id)).toBe(40);
-    expect((await failure(voidPlayerDonation(deps, event, "nope"))).status).toBe(404);
   });
 
   it("S03-AC5: rebuild restores team plays to the team", async () => {

@@ -11,14 +11,7 @@ import {
   type PlayRepo,
 } from "@/lib/games";
 import type { AdminPlayer } from "@/lib/players";
-import {
-  awardPoints,
-  donations,
-  rebuild,
-  removeFromBoard,
-  voidDonation,
-  voidPoints,
-} from "@/lib/points";
+import { awardPoints, rebuild, removeFromBoard, voidPoints } from "@/lib/points";
 import {
   clearTeams,
   currentTeams,
@@ -41,15 +34,6 @@ export type AdminDeps = TeamDeps & {
 
 export type ControlsPlayer = AdminPlayer & { points: number; teamId: string | null };
 
-/** One donation as Controls lists it (S03-AC6). */
-export type ControlsDonation = {
-  id: string;
-  from: string;
-  team: string;
-  points: number;
-  voided: boolean;
-};
-
 export type ControlsView = {
   status: EventStatus;
   players: ControlsPlayer[];
@@ -57,8 +41,6 @@ export type ControlsView = {
   teams: TeamsSummary | null;
   /** Whether the standings show on phones and on the TV (S07-AC11). */
   board: BoardVisibility;
-  /** Only when asked for: reading them costs a read per donation (S03-AC6). */
-  donations?: ControlsDonation[];
   /** Only when asked for: reading them costs a read per play (S17-AC3). */
   jars?: ControlsJar[];
   /** Only when asked for: a read per drawing (S18-AC8). */
@@ -112,7 +94,7 @@ export async function controlsView(
   deps: AdminDeps,
   event: EventConfig,
   /** The lists that cost a read per row, loaded only when asked for. */
-  extra: { donations?: boolean; jars?: boolean; drawings?: boolean; photos?: boolean } = {},
+  extra: { jars?: boolean; drawings?: boolean; photos?: boolean } = {},
 ): Promise<ControlsView> {
   // Points and teams come from the summaries: no read per player or team (ADR-031).
   const [status, players, published, board] = await Promise.all([
@@ -137,41 +119,10 @@ export async function controlsView(
     })),
     teams,
     board: shown,
-    ...(extra.donations ? { donations: await donationList(deps, event, players, teams) } : {}),
     ...(extra.jars ? { jars: await jarResults(deps, event) } : {}),
     ...(extra.drawings ? { drawings: await drawingList(deps, event, players) } : {}),
     ...(extra.photos ? { photos: await photoResults(deps, event, players) } : {}),
   };
-}
-
-async function donationList(
-  deps: AdminDeps,
-  event: EventConfig,
-  players: AdminPlayer[],
-  teams: TeamsSummary | null,
-): Promise<ControlsDonation[]> {
-  const nickname = new Map(players.map((p) => [p.id, p.nickname]));
-  const teamName = new Map(teams?.teams.map((t) => [t.id, t.name]) ?? []);
-  return (await donations(deps.points, event.slug)).map((d) => ({
-    id: d.id,
-    from: nickname.get(d.playerId) ?? "A player who left",
-    team: teamName.get(d.teamId) ?? "A team",
-    points: d.points,
-    voided: d.voided,
-  }));
-}
-
-/** The host voids a donation: both entries, so the points go back (S03-AC6). */
-export async function voidPlayerDonation(deps: AdminDeps, event: EventConfig, donationId: string) {
-  const players = await deps.players.list(event.slug);
-  const found = await voidDonation(
-    deps.points,
-    event.slug,
-    donationId,
-    "Donation voided by the host",
-    (id) => players.find((p) => p.id === id) ?? null,
-  );
-  if (!found) throw new AppError("NOT_FOUND", "We couldn't find that donation.");
 }
 
 /** Start, End and Reopen, each only from the status it belongs to (S07-AC2). */

@@ -325,38 +325,6 @@ describe("Controls teams", () => {
     ]);
   });
 
-  test("S03-AC6: donations load on request, and the host voids one with a confirm", async () => {
-    const donation = { id: "d1", from: "Bao", team: "Dragons", points: 30, voided: false };
-    server((body) => ({
-      status: 200,
-      json: {
-        status: "live",
-        players,
-        teams,
-        donations: [{ ...donation, voided: body.action === "voidDonation" }],
-      },
-    }));
-    render(
-      <AdminRoot>
-        <Controls
-          section="teams"
-          slug="holiday-2026"
-          name="Party"
-          games={[]}
-          initial={{ status: "live", players, teams }}
-        />
-      </AdminRoot>,
-    );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Show donations" }));
-    const list = await screen.findByRole("list", { name: "Donations" });
-    expect(list).toHaveTextContent("Bao gave 30 to Dragons");
-    await user.click(within(list).getByRole("button", { name: "Void" }));
-    await user.click(within(list).getByRole("button", { name: "Yes, void it" }));
-    expect(await within(list).findByText("Voided")).toBeInTheDocument();
-    expect(sent).toEqual([{ action: "donations" }, { action: "voidDonation", donationId: "d1" }]);
-  });
-
   test("S07-AC11: the host hides and shows the leaderboard on phones and the TV separately", async () => {
     server((body) => ({
       status: 200,

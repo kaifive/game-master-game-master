@@ -328,7 +328,6 @@ export function TeamView({ event }: { event: PublicEvent }) {
         <JoinGate>
           <TeamPanel
             slug={event.slug}
-            donations={event.donations}
             fallback={
               <p className="m-0 text-lg">
                 Teams open when the host starts the team phase. Keep playing until then!

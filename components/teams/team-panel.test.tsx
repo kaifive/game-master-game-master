@@ -181,68 +181,6 @@ describe("TeamPanel", () => {
     expect(sent[0]?.get("height")).toBe("900");
   });
 
-  test("S03-AC6: a player gives some of their points to any team, with a confirm", async () => {
-    device.state.total = 40;
-    const view = {
-      phase: "team",
-      maxTeamSize: 4,
-      teams: [team("t1", "Dragons"), team("t2", "Cranes")],
-      mine: { teamId: "t1", isCaptain: false, named: true },
-    };
-    serve(view);
-    panel();
-    const user = userEvent.setup();
-    const amount = await screen.findByLabelText("Points to give");
-    await user.selectOptions(screen.getByLabelText("Team"), "t2");
-    await user.type(amount, "50");
-    expect(screen.getByRole("alert")).toHaveTextContent("You have 40 points to give.");
-    expect(screen.getByRole("button", { name: "Give points" })).toBeDisabled();
-    await user.clear(amount);
-    await user.type(amount, "25");
-    await user.click(screen.getByRole("button", { name: "Give points" }));
-    expect(screen.getByRole("alertdialog", { name: "Give points?" })).toHaveTextContent(
-      "Give 25 of your points to Cranes? Your score goes down by 25. You can't undo this.",
-    );
-    await user.click(screen.getByRole("button", { name: "Yes, give 25" }));
-    expect(posts).toEqual([{ action: "donate", playerId: "p3", teamId: "t2", points: 25 }]);
-    expect(await screen.findByRole("status")).toHaveTextContent("You gave 25 to Cranes.");
-    device.state.total = 0;
-  });
-
-  test("S03-AC6: the team's score card shows the new total after a donation", async () => {
-    device.state.total = 40;
-    const view = {
-      phase: "team",
-      maxTeamSize: 4,
-      teams: [team("t1", "Dragons")],
-      mine: { teamId: "t1", isCaptain: false, named: true },
-    };
-    serve(view, { ...view, donated: { teamId: "t1", player: 15, team: 25 } });
-    panel();
-    expect(
-      await screen.findByRole("img", { name: "Dragons team score: not played yet" }),
-    ).toBeVisible();
-    expect(screen.getByRole("img", { name: "Your points: 40 points" })).toBeVisible();
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Points to give"), "25");
-    await user.click(screen.getByRole("button", { name: "Give points" }));
-    await user.click(screen.getByRole("button", { name: "Yes, give 25" }));
-    expect(await screen.findByRole("img", { name: "Dragons team score: 25 points" })).toBeVisible();
-    device.state.total = 0;
-  });
-
-  test("S03-AC6: with no points, there's nothing to give", async () => {
-    serve({
-      phase: "team",
-      maxTeamSize: 4,
-      teams: [team("t1", "Dragons")],
-      mine: { teamId: "t1", isCaptain: false, named: true },
-    });
-    panel();
-    expect(await screen.findByText(/You.re on/)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Points to give")).toBeNull();
-  });
-
   test("S03-AC3: the games list nudges to the Team tab once teams open, or a captain must name one", async () => {
     serve({ phase: "team", maxTeamSize: 4, teams: [team("t1", "Dragons")], mine: null });
     const { unmount } = render(
