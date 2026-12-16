@@ -78,7 +78,7 @@ export function RaffleScreen({
           </p>
           <p className="m-0 text-[clamp(1.4rem,4vh,3rem)] text-gm-text-muted">
             {raffle.people} {raffle.people === 1 ? "person" : "people"} · {raffle.tickets}{" "}
-            {raffle.tickets === 1 ? "ticket" : "tickets"}
+            {raffle.tickets === 1 ? "entry" : "entries"}
           </p>
         </>
       ) : (

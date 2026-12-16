@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { holiday2026 } from "@/content/events/holiday-2026";
 import { isAppError } from "@/lib/errors";
-import { EMPTY_GUESTS, pool, ticketsOf, type Guest } from "./model";
-import { drawTicket, LAND_MS, raffleStep, raffleView, type RaffleCtx } from "./raffle";
+import { earnedEntries, EMPTY_GUESTS, pool, ticketsOf, type Guest } from "./model";
+import {
+  drawTicket,
+  guestEntrants,
+  LAND_MS,
+  playerEntrants,
+  raffleStep,
+  raffleView,
+  type RaffleCtx,
+} from "./raffle";
 import { MemoryGuestRepo } from "./repo.memory";
 import { guestKey, mergeUpload, parseGuestCsv } from "./rules";
 import { adminGuestAction, checkinAction, type GuestDeps } from "./service";
@@ -189,7 +197,7 @@ describe("the raffle (spec 32)", () => {
     const wins: Record<string, number> = {};
     const rand = seeded(11);
     for (let i = 0; i < 30_000; i++) {
-      const g = drawTicket(guests, ["skip"], rand);
+      const g = drawTicket(guestEntrants(guests), ["skip"], rand);
       wins[g?.id ?? "none"] = (wins[g?.id ?? "none"] ?? 0) + 1;
     }
     expect(wins.out).toBeUndefined();
@@ -201,13 +209,13 @@ describe("the raffle (spec 32)", () => {
 
   it("S32-AC9 S32-AC10: Start flips, Stop draws and lands 3.5 s later, Claimed uses up the ticket, Not here skips for this prize only", () => {
     const guests = [guest("a"), guest("b")];
-    const start = raffleStep(null, guests, "start", undefined, ctx(0));
+    const start = raffleStep(null, guestEntrants(guests), "start", undefined, ctx(0));
     if (!start.ok) throw new Error(start.message);
     expect(start.raffle.status).toBe("flipping");
     expect([...start.raffle.names].sort()).toEqual(["a", "b"]);
     const stop = raffleStep(
       start.raffle,
-      guests,
+      guestEntrants(guests),
       "stop",
       start.raffle.drawId,
       ctx(100, () => 0),
@@ -226,12 +234,20 @@ describe("the raffle (spec 32)", () => {
       status: "landed",
     });
     // Not before it lands.
-    expect(raffleStep(stop.raffle, guests, "claim", stop.raffle.drawId, ctx(200))).toEqual({
+    expect(
+      raffleStep(stop.raffle, guestEntrants(guests), "claim", stop.raffle.drawId, ctx(200)),
+    ).toEqual({
       ok: false,
       message: "Wait for the name to land.",
     });
     // Not here: a skips this prize, and the names flip again at once without them.
-    const away = raffleStep(stop.raffle, guests, "notHere", stop.raffle.drawId, ctx(5000));
+    const away = raffleStep(
+      stop.raffle,
+      guestEntrants(guests),
+      "notHere",
+      stop.raffle.drawId,
+      ctx(5000),
+    );
     if (!away.ok) throw new Error(away.message);
     expect(away.raffle).toMatchObject({
       status: "flipping",
@@ -241,14 +257,20 @@ describe("the raffle (spec 32)", () => {
     expect(away.raffle.names).toEqual(["b"]);
     const again = raffleStep(
       away.raffle,
-      guests,
+      guestEntrants(guests),
       "stop",
       away.raffle.drawId,
       ctx(6000, () => 0),
     );
     if (!again.ok) throw new Error(again.message);
     expect(again.raffle.winner?.guestId).toBe("b");
-    const claimed = raffleStep(again.raffle, guests, "claim", again.raffle.drawId, ctx(10_000));
+    const claimed = raffleStep(
+      again.raffle,
+      guestEntrants(guests),
+      "claim",
+      again.raffle.drawId,
+      ctx(10_000),
+    );
     if (!claimed.ok) throw new Error(claimed.message);
     expect(claimed.claim).toBe("b");
     // A new raffle starts with nobody skipped.
@@ -257,24 +279,48 @@ describe("the raffle (spec 32)", () => {
 
   it("S32-AC11: Start with no tickets is refused, and a repeated step for an old draw does nothing", () => {
     expect(
-      raffleStep(null, [guest("a", { checkedIn: false })], "start", undefined, ctx(0)),
+      raffleStep(
+        null,
+        guestEntrants([guest("a", { checkedIn: false })]),
+        "start",
+        undefined,
+        ctx(0),
+      ),
     ).toEqual({
       ok: false,
       message: "Nobody left to draw.",
     });
     const guests = [guest("a")];
-    const start = raffleStep(null, guests, "start", undefined, ctx(0));
+    const start = raffleStep(null, guestEntrants(guests), "start", undefined, ctx(0));
     if (!start.ok) throw new Error(start.message);
-    const stop = raffleStep(start.raffle, guests, "stop", start.raffle.drawId, ctx(1));
+    const stop = raffleStep(
+      start.raffle,
+      guestEntrants(guests),
+      "stop",
+      start.raffle.drawId,
+      ctx(1),
+    );
     if (!stop.ok) throw new Error(stop.message);
     // A second Stop for the same draw, on another device: nothing changes.
-    const twice = raffleStep(stop.raffle, guests, "stop", start.raffle.drawId, ctx(2));
+    const twice = raffleStep(
+      stop.raffle,
+      guestEntrants(guests),
+      "stop",
+      start.raffle.drawId,
+      ctx(2),
+    );
     expect(twice.ok && twice.raffle).toEqual(stop.raffle);
-    const claimed = raffleStep(stop.raffle, guests, "claim", stop.raffle.drawId, ctx(LAND_MS + 10));
+    const claimed = raffleStep(
+      stop.raffle,
+      guestEntrants(guests),
+      "claim",
+      stop.raffle.drawId,
+      ctx(LAND_MS + 10),
+    );
     if (!claimed.ok) throw new Error(claimed.message);
     const again = raffleStep(
       claimed.raffle,
-      guests,
+      guestEntrants(guests),
       "claim",
       stop.raffle.drawId,
       ctx(LAND_MS + 20),
@@ -300,7 +346,7 @@ describe("the raffle (spec 32)", () => {
         skipped: [],
         names: [],
       },
-      guests,
+      guestEntrants(guests),
       "notHere",
       "x",
       ctx(10),
@@ -334,5 +380,77 @@ describe("allergies (spec 33)", () => {
       csv: "Family,Name,Allergies\nNguyen,Khai,Peanuts & tree nuts",
     });
     expect(again.guests[0]).toMatchObject({ name: "Khai", allergies: "Peanuts & tree nuts" });
+  });
+});
+
+describe("raffle entries from games (spec 34)", () => {
+  const seeded = (seed: number) => {
+    let s = seed;
+    return (k: number) => {
+      s = (Math.imul(s, 1103515245) + 12345) >>> 0;
+      return s % k;
+    };
+  };
+
+  it("S34-AC1: one entry per 300 points, never more than 4", () => {
+    expect([0, 299, 300, 599, 600, 1199, 1200, 1400, 5000].map(earnedEntries)).toEqual([
+      0, 0, 1, 1, 2, 3, 4, 4, 4,
+    ]);
+    expect(playerEntrants([{ id: "m", nickname: "Mai", points: 650 }], { m: 1 })[0]).toEqual({
+      id: "p:m",
+      name: "Mai",
+      tickets: 1,
+    });
+  });
+
+  it("S34-AC2: guests' tickets and players' entries are drawn alike: 2 entries win about twice as often as 1 ticket", () => {
+    const all = [
+      ...guestEntrants([guest("lan")]),
+      ...playerEntrants([{ id: "m", nickname: "Mai", points: 600 }]),
+    ];
+    const wins: Record<string, number> = {};
+    const rand = seeded(5);
+    for (let i = 0; i < 30_000; i++) {
+      const w = drawTicket(all, [], rand);
+      wins[w?.id ?? "none"] = (wins[w?.id ?? "none"] ?? 0) + 1;
+    }
+    const ratio = (wins["p:m"] ?? 0) / (wins.lan ?? 1);
+    expect(ratio).toBeGreaterThan(1.85);
+    expect(ratio).toBeLessThan(2.15);
+  });
+
+  it("S34-AC3: Claimed on an earned entry uses one up; Not here skips the player for this prize only", () => {
+    const players = [{ id: "m", nickname: "Mai", points: 650 }];
+    const ctx = (now: number): RaffleCtx => ({
+      now,
+      id: () => `d${String(now)}`,
+      randomInt: () => 0,
+    });
+    const entrants = (wins?: Record<string, number>) => playerEntrants(players, wins);
+    const start = raffleStep(null, entrants(), "start", undefined, ctx(0));
+    if (!start.ok) throw new Error(start.message);
+    const stop = raffleStep(start.raffle, entrants(), "stop", start.raffle.drawId, ctx(1));
+    if (!stop.ok) throw new Error(stop.message);
+    expect(stop.raffle.winner).toEqual({ guestId: "p:m", name: "Mai" });
+    const away = raffleStep(
+      stop.raffle,
+      entrants(),
+      "notHere",
+      stop.raffle.drawId,
+      ctx(LAND_MS + 5),
+    );
+    expect(away.ok && away.raffle.skipped).toEqual(["p:m"]);
+    const claimed = raffleStep(
+      stop.raffle,
+      entrants(),
+      "claim",
+      stop.raffle.drawId,
+      ctx(LAND_MS + 5),
+    );
+    if (!claimed.ok) throw new Error(claimed.message);
+    expect(claimed.claim).toBeUndefined();
+    expect(claimed.raffle.playerWins).toEqual({ m: 1 });
+    expect(entrants(claimed.raffle.playerWins)[0]?.tickets).toBe(1);
+    expect(claimed.raffle.skipped).toEqual([]);
   });
 });

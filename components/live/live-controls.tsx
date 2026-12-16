@@ -332,9 +332,26 @@ export function RaffleCard({ view, act, busy }: { view: AdminLiveView; act: Act;
           </p>
         )}
         <p className="m-0 text-sm">
-          {r.tickets} {r.tickets === 1 ? "ticket" : "tickets"}, {r.people}{" "}
+          {r.tickets} {r.tickets === 1 ? "entry" : "entries"}, {r.people}{" "}
           {r.people === 1 ? "person" : "people"} in the draw
         </p>
+        {view.earned.length > 0 && (
+          <details>
+            <summary className="min-h-11 cursor-pointer text-sm font-bold">
+              Earned from games ({view.earned.length})
+            </summary>
+            <ul aria-label="Earned from games" className="m-0 grid list-none gap-1 p-0 text-sm">
+              {view.earned.map((p) => (
+                <li key={p.name} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate">{p.name}</span>
+                  <span className="shrink-0 text-gm-text-muted tabular-nums">
+                    {p.points} pts · {p.entries} {p.entries === 1 ? "entry" : "entries"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {status === "landed" && r.winner && (
           <p className="m-0 text-2xl font-bold" role="status">
             {r.winner}

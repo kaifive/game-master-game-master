@@ -88,10 +88,10 @@ test("S32-AC1 S32-AC2 S32-AC3 S32-AC4 S32-AC9 S32-AC10 S32-AC12 S32-AC14: upload
   const ticketsBefore = Number(
     (
       (await tv
-        .getByText(/ tickets?$/)
+        .getByText(/ (entries|entry)$/)
         .first()
         .textContent()) ?? ""
-    ).match(/(\d+) ticket/)?.[1],
+    ).match(/(\d+) entr/)?.[1],
   );
   await tv.keyboard.press("Space");
   await expect(bar.getByRole("button", { name: "Stop" })).toBeVisible();
@@ -106,7 +106,9 @@ test("S32-AC1 S32-AC2 S32-AC3 S32-AC4 S32-AC9 S32-AC10 S32-AC12 S32-AC14: upload
   await bar.getByRole("button", { name: "Claimed" }).click();
   await expect(tv.getByText("Get ready…")).toBeVisible();
   // One ticket used up.
-  await expect(tv.getByText(new RegExp(`· ${String(ticketsBefore - 1)} tickets?$`))).toBeVisible();
+  await expect(
+    tv.getByText(new RegExp(`· ${String(ticketsBefore - 1)} (entries|entry)$`)),
+  ).toBeVisible();
 
   // The raffle screen on a smaller TV too (S32-AC14).
   const small = await tvSignedIn(browser, 1280, 720);

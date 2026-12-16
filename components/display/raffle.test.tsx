@@ -50,7 +50,7 @@ describe("the TV raffle (spec 32)", () => {
     const { unmount } = wrap(
       <RaffleScreen raffle={raffle({ status: "idle" })} serverNow={() => 0} />,
     );
-    expect(screen.getByText("3 people · 4 tickets")).toBeInTheDocument();
+    expect(screen.getByText("3 people · 4 entries")).toBeInTheDocument();
     unmount();
     const landed = wrap(
       <RaffleScreen raffle={raffle({ status: "landed", winner: "Bao" })} serverNow={() => 0} />,

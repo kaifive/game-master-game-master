@@ -18,6 +18,8 @@ export type AdminLiveView = ControlsSessionView & {
   played: Roster[];
   /** The raffle (spec 32). */
   raffle: RaffleView;
+  /** Players with earned entries left (S34-AC6). */
+  earned: { name: string; points: number; entries: number }[];
   /** Said after a raffle step that couldn't go on: "Nobody left to draw." */
   notice?: string;
 };

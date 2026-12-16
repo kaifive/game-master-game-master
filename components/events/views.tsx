@@ -18,6 +18,7 @@ import { useSlots } from "@/components/slots/registry";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gameOpen, type EventStatus, type FinalStandings, type PublicEvent } from "@/lib/events";
 import type { HubPlays, Instructions, Seat } from "@/lib/games";
+import { earnedEntries, ENTRY_POINTS, MAX_EARNED } from "@/lib/guests";
 
 type Game = PublicEvent["games"][number];
 
@@ -204,6 +205,31 @@ function GameRow({ row, loading = false }: { row: Row; loading?: boolean }) {
   );
 }
 
+/**
+ * Games earn raffle entries (spec 34), said super simply (Khai, 2026-12-16):
+ * the rate, the count (1 for checking in plus those earned) and the next one.
+ */
+export function RaffleEntries({ total }: { total: number }) {
+  const earned = earnedEntries(total);
+  const toNext = earned >= MAX_EARNED ? null : ENTRY_POINTS - (total % ENTRY_POINTS);
+  return (
+    <section
+      aria-label="Raffle entries"
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-gm bg-gm-surface px-4 py-3 ring-1 ring-gm-border"
+    >
+      <p className="m-0 text-sm font-bold text-gm-text-muted">
+        {String(ENTRY_POINTS)} pts = 1 raffle entry
+      </p>
+      <p className="m-0 text-right">
+        <span className="block text-lg font-bold">Raffle entries: {1 + earned}</span>
+        {toNext !== null && (
+          <span className="block text-sm text-gm-text-muted">{toNext} pts to the next</span>
+        )}
+      </p>
+    </section>
+  );
+}
+
 function GameList({ event, status }: { event: PublicEvent; status: EventStatus }) {
   const { Progress } = useSlots();
   const device = useOptionalDevice();
@@ -222,6 +248,7 @@ function GameList({ event, status }: { event: PublicEvent; status: EventStatus }
   return (
     <section aria-label="Tonight's games" className="grid gap-4">
       {loading && <Skeleton label="Loading your scores" className="h-10 w-full" />}
+      {device?.active && !loading && <RaffleEntries total={device.total} />}
       {device?.active && !loading && scorable.length > 0 && (
         <Progress
           done={scorable.filter((r) => r.group === "scored").length}
