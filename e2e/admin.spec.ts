@@ -53,15 +53,16 @@ test("S07-AC3 S07-AC4 S07-AC6 S07-AC7: find a player, change their points, reset
   await row.getByRole("button", { name: new RegExp(name) }).click();
 
   await row.getByPlaceholder("+50 or -20").fill("25");
-  await row.getByPlaceholder(/Reason/).fill("Best costume");
+  await row.getByLabel("Reason").fill("Best costume");
   await row.getByRole("button", { name: "Change points" }).click();
   await expect(row.getByRole("button", { name: new RegExp(name) })).toContainText("25");
 
-  await row.getByRole("button", { name: "Reset game" }).click();
+  await row.getByRole("button", { name: "Reset", exact: true }).click();
   await row.getByRole("button", { name: "Reset it" }).click();
   await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
 
-  await row.getByRole("button", { name: "Remove" }).click();
+  await row.getByText("More: restart, remove, ban").click();
+  await row.getByRole("button", { name: "Remove", exact: true }).click();
   await row.getByRole("button", { name: `Remove ${name}` }).click();
   await expect(page.getByRole("list", { name: "Players" }).getByText(name)).toHaveCount(0);
 

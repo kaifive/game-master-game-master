@@ -1,10 +1,16 @@
 "use client";
 
 import { useCallback, useId, useState } from "react";
-import { AdminButton, adminButtonLook, Card, field } from "@/components/admin/ui";
+import { AdminButton, adminButtonLook, Card, field, Segmented } from "@/components/admin/ui";
 import { EndEarly } from "./game-menu";
 import { CheckIcon } from "@/components/icons/game";
-import { adminLiveApi, type AdminLiveAct, type AdminLiveView, type Roster } from "@/lib/live";
+import {
+  adminLiveApi,
+  type AdminLiveAct,
+  type AdminLiveView,
+  type Roster,
+  type Screen,
+} from "@/lib/live";
 import { cx } from "@/lib/ui";
 import { LIVE_RENDERERS } from "./renderers";
 import { useHeld, useLive } from "./use-live";
@@ -27,32 +33,24 @@ const swatch = (color: number) => `var(--gm-team-${String(color)})`;
  */
 function ScreenSwitch({ view, act, busy }: { view: AdminLiveView; act: Act; busy: boolean }) {
   const playing = view.active && view.session.step === "play";
-  const options = [
-    { screen: "leaderboard", label: "Leaderboard" },
-    { screen: "showdown", label: "Showdown" },
-  ] as const;
   return (
-    <div role="group" aria-label="TV shows" className="flex flex-wrap items-center gap-2">
-      <span className="text-sm font-bold">TV shows</span>
-      {options.map((o) => (
-        <button
-          key={o.screen}
-          type="button"
-          aria-pressed={view.screen === o.screen}
-          disabled={busy || (playing && o.screen === "leaderboard" && view.screen !== o.screen)}
-          onClick={() => {
-            act({ action: "screen", screen: o.screen });
-          }}
-          className={cx(
-            "min-h-11 rounded-gm border px-4 text-sm font-bold",
-            view.screen === o.screen
-              ? "border-gm-accent bg-gm-accent text-gm-text-on-accent"
-              : "border-gm-border bg-gm-surface text-gm-text",
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div className="grid gap-1">
+      <Segmented<Screen>
+        label="TV shows"
+        value={view.screen}
+        disabled={busy}
+        options={[
+          {
+            value: "leaderboard",
+            label: "Leaderboard",
+            disabled: playing && view.screen !== "leaderboard",
+          },
+          { value: "showdown", label: "Showdown" },
+        ]}
+        onChange={(screen) => {
+          act({ action: "screen", screen });
+        }}
+      />
       {playing && view.screen === "showdown" && (
         <span className="text-sm text-gm-text-muted">Leaderboard after the round.</span>
       )}
@@ -60,44 +58,71 @@ function ScreenSwitch({ view, act, busy }: { view: AdminLiveView; act: Act; busy
   );
 }
 
-/** Starting a showdown: pick one; a game that can't run with these teams says why (S24-AC11). */
-function StartGame({ view, act, busy }: { view: AdminLiveView; act: Act; busy: boolean }) {
-  const selectId = useId();
-  const [gameId, setGameId] = useState("");
-  const chosen = view.games.find((g) => g.id === gameId) ?? view.games[0];
-  if (!chosen) return <p className="m-0 text-gm-text-muted">This event has no showdowns.</p>;
+/**
+ * Every showdown in a list, with which have been played tonight, and Start on
+ * each. One that can't run with these teams says why (S24-AC11).
+ */
+function ShowdownList({ view, act, busy }: { view: AdminLiveView; act: Act; busy: boolean }) {
+  if (view.games.length === 0)
+    return <p className="m-0 text-gm-text-muted">This event has no showdowns.</p>;
+  const finished = view.finished ?? [];
+  const played = view.games.filter((g) => finished.includes(g.id)).length;
+  // One reason for every game (like "Start the team phase first.") is said once, above the list.
+  const reasons = new Set(view.games.map((g) => g.blocked));
+  const shared = reasons.size === 1 ? view.games[0]?.blocked : null;
   return (
     <div className="grid gap-2">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="grid min-w-48 flex-1 gap-1">
-          <label htmlFor={selectId} className="text-sm font-bold">
-            Showdown to start
-          </label>
-          <select
-            id={selectId}
-            value={chosen.id}
-            onChange={(e) => {
-              setGameId(e.target.value);
-            }}
-            className={field}
-          >
-            {view.games.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.title}
-              </option>
-            ))}
-          </select>
-        </div>
-        <AdminButton
-          disabled={busy || chosen.blocked !== null}
-          onClick={() => {
-            act({ action: "start", gameId: chosen.id });
-          }}
-        >
-          Start on the TV
-        </AdminButton>
-      </div>
-      {chosen.blocked && <p className="m-0 text-sm text-gm-text-muted">{chosen.blocked}</p>}
+      {shared && (
+        <p role="status" className="m-0 rounded-gm bg-gm-bg px-3 py-2 text-sm font-bold">
+          {shared}
+        </p>
+      )}
+      <p className="m-0 text-sm text-gm-text-muted">
+        {played} of {view.games.length} played tonight
+      </p>
+      <ul
+        aria-label="Showdowns"
+        className="m-0 grid list-none rounded-gm border border-gm-border p-0"
+      >
+        {view.games.map((g) => {
+          const done = finished.includes(g.id);
+          return (
+            <li
+              key={g.id}
+              className="flex items-center justify-between gap-3 border-t border-gm-border px-3 py-2 first:border-t-0"
+            >
+              <span className="grid min-w-0 gap-0.5">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className={cx("font-bold", done && "text-gm-text-muted")}>{g.title}</span>
+                  {done && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-gm-bg px-2 py-0.5 text-xs font-bold text-gm-text-muted ring-1 ring-gm-border">
+                      <CheckIcon size={12} />
+                      Played
+                    </span>
+                  )}
+                </span>
+                {g.blocked && !shared && (
+                  <span className="text-sm text-gm-text-muted">{g.blocked}</span>
+                )}
+              </span>
+              <button
+                type="button"
+                aria-label={`Start ${g.title}`}
+                disabled={busy || g.blocked !== null}
+                onClick={() => {
+                  act({ action: "start", gameId: g.id });
+                }}
+                className={cx(
+                  adminButtonLook(done || g.blocked ? "secondary" : "primary"),
+                  "shrink-0",
+                )}
+              >
+                {done ? "Again" : "Start"}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -240,45 +265,47 @@ export function LiveCard({ view, act, busy }: { view: AdminLiveView; act: Act; b
       <div className="grid gap-4">
         <ScreenSwitch view={view} act={act} busy={busy} />
         {!view.active ? (
-          <StartGame view={view} act={act} busy={busy} />
+          <ShowdownList view={view} act={act} busy={busy} />
         ) : (
           <>
-            <p className="m-0 font-bold" aria-live="polite">
-              {STEP_NAME[view.session.step] ?? view.session.step}
-              {view.session.round > 0 &&
-                view.session.step !== "final" &&
-                ` · round ${String(view.session.round)} of ${String(view.session.rounds)}`}
-            </p>
-            {(() => {
-              const Host = LIVE_RENDERERS[view.session.type]?.Host;
-              return Host && view.host ? (
-                <Host view={view} host={view.host} act={act} busy={busy} />
-              ) : null;
-            })()}
-            <div className="flex flex-wrap gap-3">
-              {view.next && (
-                <AdminButton
-                  disabled={busy || held}
-                  onClick={() => {
-                    act({
-                      action: "next",
-                      at: { step: view.session.step, round: view.session.round },
-                    });
-                  }}
-                >
-                  {view.next}
-                </AdminButton>
-              )}
-              {/* Asked twice, and not on the last step, where Next ends it (QA, 2026-11-25). */}
-              {view.session.step !== "final" && (
-                <EndEarly
-                  disabled={busy}
-                  onEnd={() => {
-                    act({ action: "end" });
-                  }}
-                  className={adminButtonLook("danger")}
-                />
-              )}
+            <div className="grid gap-3 rounded-gm bg-gm-bg p-3">
+              <p className="m-0 text-xl font-bold" aria-live="polite">
+                {STEP_NAME[view.session.step] ?? view.session.step}
+                {view.session.round > 0 &&
+                  view.session.step !== "final" &&
+                  ` · round ${String(view.session.round)} of ${String(view.session.rounds)}`}
+              </p>
+              {(() => {
+                const Host = LIVE_RENDERERS[view.session.type]?.Host;
+                return Host && view.host ? (
+                  <Host view={view} host={view.host} act={act} busy={busy} />
+                ) : null;
+              })()}
+              <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
+                {view.next && (
+                  <AdminButton
+                    disabled={busy || held}
+                    onClick={() => {
+                      act({
+                        action: "next",
+                        at: { step: view.session.step, round: view.session.round },
+                      });
+                    }}
+                  >
+                    {view.next}
+                  </AdminButton>
+                )}
+                {/* Asked twice, and not on the last step, where Next ends it (QA, 2026-11-25). */}
+                {view.session.step !== "final" && (
+                  <EndEarly
+                    disabled={busy}
+                    onEnd={() => {
+                      act({ action: "end" });
+                    }}
+                    className={adminButtonLook("danger")}
+                  />
+                )}
+              </div>
             </div>
             <ul aria-label="Teams in the showdown" className="m-0 grid list-none gap-2 p-0">
               {view.teams.map((t) => (
@@ -310,8 +337,9 @@ export function LiveCard({ view, act, busy }: { view: AdminLiveView; act: Act; b
 
 /** The Showdown card and Who's played, following the session (S11-AC4) and sending the host's actions. */
 /**
- * The raffle (spec 32): put it on the TV, Start and Stop, then Claimed or Not
- * here once the winner has landed. Each step carries its draw (S32-AC11).
+ * The raffle (spec 32): put it on the TV, then one stage that says where the
+ * draw is and offers only its next step: Start, Stop, then Claimed or Not here
+ * once the winner has landed. Each step carries its draw (S32-AC11).
  */
 export function RaffleCard({ view, act, busy }: { view: AdminLiveView; act: Act; busy: boolean }) {
   const r = view.raffle;
@@ -323,27 +351,127 @@ export function RaffleCard({ view, act, busy }: { view: AdminLiveView; act: Act;
   const step = (s: "start" | "stop" | "claim" | "notHere") => {
     act({ action: "raffle", step: s, ...(r.drawId ? { drawId: r.drawId } : {}) });
   };
+  const onTv = view.screen === "raffle";
+  const midRound = view.active && view.session.step === "play";
+  const headline =
+    status === "idle"
+      ? "Ready to draw"
+      : status === "flipping"
+        ? "Names are flipping"
+        : status === "landing"
+          ? "Drawing…"
+          : (r.winner ?? "No winner");
   return (
     <Card title="Raffle">
-      <div className="grid gap-3">
+      <div className="grid gap-4">
         {view.notice && (
           <p role="status" className="m-0 text-sm font-bold text-gm-danger">
             {view.notice}
           </p>
         )}
-        <p className="m-0 text-sm">
-          {r.tickets} {r.tickets === 1 ? "entry" : "entries"}, {r.people}{" "}
-          {r.people === 1 ? "person" : "people"} in the draw
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {onTv ? (
+            <p className="m-0 inline-flex items-center gap-2 font-bold" role="status">
+              <CheckIcon size={16} />
+              The raffle is on the TV
+            </p>
+          ) : (
+            <AdminButton
+              tone="secondary"
+              disabled={busy || midRound}
+              onClick={() => {
+                act({ action: "screen", screen: "raffle" });
+              }}
+            >
+              Raffle on the TV
+            </AdminButton>
+          )}
+          {!onTv && midRound && (
+            <span className="text-sm text-gm-text-muted">After this showdown round.</span>
+          )}
+        </div>
+
+        <div className="grid gap-3 rounded-gm bg-gm-bg p-4 text-center">
+          <p
+            className={cx(
+              "m-0 font-bold text-balance",
+              status === "landed" ? "text-3xl" : "text-xl",
+              status === "landing" && "text-gm-text-muted",
+            )}
+            role="status"
+          >
+            {headline}
+          </p>
+          <p className="m-0 text-sm text-gm-text-muted">
+            {status === "landed"
+              ? "Are they here?"
+              : `${String(r.tickets)} ${r.tickets === 1 ? "entry" : "entries"}, ${String(r.people)} ${r.people === 1 ? "person" : "people"} in the draw`}
+          </p>
+          <div className="grid gap-2 sm:flex sm:justify-center">
+            {status === "idle" && (
+              <AdminButton
+                disabled={busy}
+                onClick={() => {
+                  step("start");
+                }}
+              >
+                Start the raffle
+              </AdminButton>
+            )}
+            {status === "flipping" && (
+              <AdminButton
+                disabled={busy}
+                onClick={() => {
+                  step("stop");
+                }}
+              >
+                Stop
+              </AdminButton>
+            )}
+            {status === "landed" && (
+              <>
+                <AdminButton
+                  disabled={busy}
+                  onClick={() => {
+                    step("claim");
+                  }}
+                >
+                  Claimed
+                </AdminButton>
+                <AdminButton
+                  tone="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    step("notHere");
+                  }}
+                >
+                  Not here
+                </AdminButton>
+              </>
+            )}
+          </div>
+          {status === "landed" && (
+            <p className="m-0 text-xs text-pretty text-gm-text-muted">
+              Not here draws again for the same prize.
+            </p>
+          )}
+        </div>
+
         {view.earned.length > 0 && (
           <details>
-            <summary className="min-h-11 cursor-pointer text-sm font-bold">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">
               Earned from games ({view.earned.length})
             </summary>
-            <ul aria-label="Earned from games" className="m-0 grid list-none gap-1 p-0 text-sm">
+            <ul
+              aria-label="Earned from games"
+              className="m-0 grid list-none rounded-gm border border-gm-border p-0 text-sm"
+            >
               {view.earned.map((p) => (
-                <li key={p.name} className="flex justify-between gap-3">
-                  <span className="min-w-0 truncate">{p.name}</span>
+                <li
+                  key={p.name}
+                  className="flex justify-between gap-3 border-t border-gm-border px-3 py-2 first:border-t-0"
+                >
+                  <span className="min-w-0 truncate font-bold">{p.name}</span>
                   <span className="shrink-0 text-gm-text-muted tabular-nums">
                     {p.points} pts · {p.entries} {p.entries === 1 ? "entry" : "entries"}
                   </span>
@@ -352,70 +480,6 @@ export function RaffleCard({ view, act, busy }: { view: AdminLiveView; act: Act;
             </ul>
           </details>
         )}
-        {status === "landed" && r.winner && (
-          <p className="m-0 text-2xl font-bold" role="status">
-            {r.winner}
-          </p>
-        )}
-        {status === "landing" && (
-          <p className="m-0 text-sm font-bold text-gm-text-muted" role="status">
-            Drawing…
-          </p>
-        )}
-        <div className="flex flex-wrap gap-3">
-          {status === "idle" && (
-            <AdminButton
-              disabled={busy}
-              onClick={() => {
-                step("start");
-              }}
-            >
-              Start the raffle
-            </AdminButton>
-          )}
-          {status === "flipping" && (
-            <AdminButton
-              disabled={busy}
-              onClick={() => {
-                step("stop");
-              }}
-            >
-              Stop
-            </AdminButton>
-          )}
-          {status === "landed" && (
-            <>
-              <AdminButton
-                disabled={busy}
-                onClick={() => {
-                  step("claim");
-                }}
-              >
-                Claimed
-              </AdminButton>
-              <AdminButton
-                tone="secondary"
-                disabled={busy}
-                onClick={() => {
-                  step("notHere");
-                }}
-              >
-                Not here
-              </AdminButton>
-            </>
-          )}
-          <AdminButton
-            tone="secondary"
-            disabled={
-              busy || view.screen === "raffle" || (view.active && view.session.step === "play")
-            }
-            onClick={() => {
-              act({ action: "screen", screen: "raffle" });
-            }}
-          >
-            {view.screen === "raffle" ? "On the TV" : "Raffle on the TV"}
-          </AdminButton>
-        </div>
       </div>
     </Card>
   );

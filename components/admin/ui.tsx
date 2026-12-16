@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { EventStatus } from "@/lib/events";
 import { cx } from "@/lib/ui";
 
@@ -72,5 +72,140 @@ export function AdminButton({
     <button type={type} onClick={onClick} disabled={disabled} className={adminButtonLook(tone)}>
       {children}
     </button>
+  );
+}
+
+/**
+ * A choice and the button that acts on it, drawn as one control under one
+ * label, so it's plain the button goes with that list. With `sure`, the
+ * button asks once more (for something hard to undo).
+ */
+export function PickAndGo({
+  label,
+  options,
+  value,
+  onChange,
+  button,
+  onGo,
+  disabled = false,
+  tone = "secondary",
+  sure,
+}: {
+  label: string;
+  options: readonly { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+  button: string;
+  onGo: () => void;
+  disabled?: boolean;
+  tone?: "primary" | "secondary" | "danger";
+  /** The second ask's button, like "Reset it". */
+  sure?: string;
+}) {
+  const id = useId();
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className="grid gap-1">
+      <label htmlFor={id} className="text-sm font-bold">
+        {label}
+      </label>
+      <div className="flex min-w-0">
+        <select
+          id={id}
+          value={value}
+          disabled={asking}
+          onChange={(e) => {
+            onChange(e.target.value);
+          }}
+          className={cx(field, "flex-1 rounded-r-none")}
+        >
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        {asking ? (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              setAsking(false);
+              onGo();
+            }}
+            className={cx(adminButtonLook("danger"), "-ml-px shrink-0 rounded-l-none")}
+          >
+            {sure}
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={disabled || !value}
+            onClick={() => {
+              if (sure) setAsking(true);
+              else onGo();
+            }}
+            className={cx(adminButtonLook(tone), "-ml-px shrink-0 rounded-l-none")}
+          >
+            {button}
+          </button>
+        )}
+      </div>
+      {asking && (
+        <button
+          type="button"
+          onClick={() => {
+            setAsking(false);
+          }}
+          className="min-h-11 justify-self-start text-sm font-bold text-gm-text-muted underline underline-offset-4"
+        >
+          Cancel
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Two or three choices drawn as one joined row of buttons; the chosen one is filled. */
+export function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  options: readonly { value: T; label: string; disabled?: boolean }[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="grid gap-1">
+      <span className="text-sm font-bold">{label}</span>
+      <div role="group" aria-label={label} className="flex">
+        {options.map((o, i) => (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={value === o.value}
+            disabled={disabled === true || o.disabled === true}
+            onClick={() => {
+              onChange(o.value);
+            }}
+            className={cx(
+              "min-h-11 flex-1 border px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none",
+              i === 0 ? "rounded-l-gm" : "-ml-px",
+              i === options.length - 1 && "rounded-r-gm",
+              value === o.value
+                ? "relative border-gm-accent bg-gm-accent text-gm-text-on-accent"
+                : "border-gm-border bg-gm-surface text-gm-text hover:bg-gm-bg",
+            )}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

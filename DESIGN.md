@@ -359,6 +359,8 @@ Big moments play one at a time. Flip moments show a highlight score card with an
 
 The fixed admin theme: white cards with a gray header strip ("Event", "Teams (2)"), indigo primary buttons, white secondary buttons with a slate border, red-outlined destructive actions that confirm (type CLEAR), dense player rows with bold tabular scores on the right, small uppercase status pill beside the event name.
 
+A select and the button that acts on it are drawn joined, one control under one bold label (`PickAndGo`); two or three choices are a joined segmented row with the chosen one filled indigo (`Segmented`). Lists of things to act on (showdowns, captains, guests) are bordered lists with hairline rows and the action on the right, not dropdowns. A player's tools group under small muted headings (Points, Team, Games) with rare, harsh actions folded under a "More" disclosure. Where order matters (setting up teams) steps are numbered headings. A live process (a showdown, the raffle) sits in one gray `bg` panel holding its state and only its next step.
+
 ### Showdown screens (specs 24, 25)
 
 Showdowns use only core tokens, so any event's pack skins them.

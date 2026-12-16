@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import type { EventStatus } from "@/lib/events";
 import { TeamSelfiesCard } from "./team-selfies";
 import { LiveControls } from "@/components/live/live-controls";
@@ -10,7 +10,7 @@ import { GuestsCard } from "./guests-card";
 import { Links, type ShareLink } from "./link-card";
 import { SECTIONS, type SectionId } from "@/lib/admin";
 import { guestsApi } from "@/lib/guests";
-import { AdminButton, Card, field, StatusBadge } from "./ui";
+import { AdminButton, adminButtonLook, Card, field, PickAndGo, StatusBadge } from "./ui";
 
 type Player = {
   id: string;
@@ -464,6 +464,21 @@ function Confirm({
   );
 }
 
+/** One labelled group in a player's tools. */
+function ToolGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="grid gap-2">
+      <h3 className="m-0 text-sm font-bold text-gm-text-muted">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * What the host can do to one player, in groups: points first (the common
+ * one), then their team, then a game to reset, with the rare and harsh
+ * actions folded under More.
+ */
 function PlayerTools({
   player,
   games,
@@ -483,157 +498,242 @@ function PlayerTools({
   const [gameId, setGameId] = useState(games[0]?.id ?? "");
   const others = teams?.teams.filter((t) => t.id !== player.teamId) ?? [];
   const leads = teams?.teams.find((t) => t.captain?.id === player.id);
+  const on = teams?.teams.find((t) => t.id === player.teamId);
   const [moveTo, setMoveTo] = useState(others[0]?.id ?? "");
   const amount = Number(points);
   return (
-    <div className="grid gap-4 border-t border-gm-border bg-gm-bg p-3">
-      <form
-        className="grid gap-2 sm:grid-cols-[8rem_1fr_auto]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run({ action: "adjust", playerId: player.id, points: amount, reason });
-          setPoints("");
-          setReason("");
-        }}
-      >
-        <label className="sr-only" htmlFor={`${id}-pts`}>
-          Points to add (negative to take away)
-        </label>
-        <input
-          id={`${id}-pts`}
-          inputMode="numeric"
-          placeholder="+50 or -20"
-          value={points}
-          onChange={(e) => {
-            setPoints(e.target.value);
-          }}
-          className={field}
-        />
-        <label className="sr-only" htmlFor={`${id}-why`}>
-          Reason
-        </label>
-        <input
-          id={`${id}-why`}
-          placeholder="Reason, like Best costume"
-          maxLength={120}
-          value={reason}
-          onChange={(e) => {
-            setReason(e.target.value);
-          }}
-          className={field}
-        />
-        <AdminButton type="submit" disabled={busy || !Number.isInteger(amount) || amount === 0}>
-          Change points
-        </AdminButton>
-      </form>
-      <div className="flex flex-wrap items-center gap-2">
-        <AdminButton
-          tone="secondary"
-          disabled={busy}
-          onClick={() => {
-            run({ action: "restart", playerId: player.id });
+    <div className="grid gap-5 border-t border-gm-border bg-gm-bg p-3">
+      <ToolGroup title="Points">
+        <form
+          className="grid gap-2 sm:grid-cols-[8rem_1fr_auto] sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run({ action: "adjust", playerId: player.id, points: amount, reason });
+            setPoints("");
+            setReason("");
           }}
         >
-          Give another restart
-        </AdminButton>
-        <label className="sr-only" htmlFor={`${id}-game`}>
-          Game to reset
-        </label>
-        <select
-          id={`${id}-game`}
-          value={gameId}
-          onChange={(e) => {
-            setGameId(e.target.value);
-          }}
-          className={`${field} w-auto`}
-        >
-          {games.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.title}
-            </option>
-          ))}
-        </select>
-        <Confirm
-          label="Reset game"
-          sure="Reset it"
-          disabled={busy || !gameId}
-          onConfirm={() => {
-            run({ action: "reset", playerId: player.id, gameId });
-          }}
-        />
-        {/* Where Make captain was, so it's plain it worked and nothing slides under the finger (QA, 2026-11-25). */}
-        {leads && (
-          <span
-            role="status"
-            className="inline-flex min-h-11 items-center rounded-gm bg-gm-surface-raised px-3 text-sm font-bold"
-          >
-            Captain of {leads.name}
-          </span>
-        )}
-        {teams && !player.teamId && (
-          <AdminButton
-            tone="secondary"
-            disabled={busy || teams.teams.length >= MAX_TEAMS}
-            onClick={() => {
-              run({ action: "captain", playerId: player.id });
-            }}
-          >
-            {teams.teams.length >= MAX_TEAMS
-              ? `${String(MAX_TEAMS)} teams is the most`
-              : "Make captain"}
-          </AdminButton>
-        )}
-        {teams && others.length > 0 && (
-          <span className="inline-flex flex-wrap gap-2">
-            <label className="sr-only" htmlFor={`${id}-team`}>
-              Team to move to
-            </label>
-            <select
-              id={`${id}-team`}
-              value={moveTo}
+          <label className="grid gap-1 text-sm font-bold" htmlFor={`${id}-pts`}>
+            Add or take away
+            <input
+              id={`${id}-pts`}
+              inputMode="numeric"
+              placeholder="+50 or -20"
+              value={points}
               onChange={(e) => {
-                setMoveTo(e.target.value);
+                setPoints(e.target.value);
               }}
-              className={`${field} w-auto`}
-            >
-              {others.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-            <AdminButton
-              tone="secondary"
-              disabled={busy || !moveTo}
-              onClick={() => {
+              className={field}
+            />
+          </label>
+          <label className="grid gap-1 text-sm font-bold" htmlFor={`${id}-why`}>
+            Reason
+            <input
+              id={`${id}-why`}
+              placeholder="Best costume"
+              maxLength={120}
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+              }}
+              className={field}
+            />
+          </label>
+          <AdminButton type="submit" disabled={busy || !Number.isInteger(amount) || amount === 0}>
+            Change points
+          </AdminButton>
+        </form>
+      </ToolGroup>
+
+      {teams && (
+        <ToolGroup title="Team">
+          {/* Where Make captain was, so it's plain it worked and nothing slides under the finger (QA, 2026-11-25). */}
+          <p role="status" className="m-0 font-bold">
+            {leads ? `Captain of ${leads.name}` : on ? `On ${on.name}` : "Not on a team yet"}
+          </p>
+          {!player.teamId && (
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminButton
+                tone="secondary"
+                disabled={busy || teams.teams.length >= MAX_TEAMS}
+                onClick={() => {
+                  run({ action: "captain", playerId: player.id });
+                }}
+              >
+                Make captain
+              </AdminButton>
+              <span className="text-sm text-gm-text-muted">
+                {teams.teams.length >= MAX_TEAMS
+                  ? `${String(MAX_TEAMS)} teams is the most.`
+                  : "Starts a new team with them as captain."}
+              </span>
+            </div>
+          )}
+          {others.length > 0 && (
+            <PickAndGo
+              label={player.teamId ? "Move to another team" : "Put on a team"}
+              options={others.map((t) => ({ value: t.id, label: t.name }))}
+              value={moveTo}
+              onChange={setMoveTo}
+              button="Move"
+              disabled={busy}
+              onGo={() => {
                 run({ action: "moveTeam", playerId: player.id, teamId: moveTo });
               }}
+            />
+          )}
+        </ToolGroup>
+      )}
+
+      {games.length > 0 && (
+        <ToolGroup title="Games">
+          <PickAndGo
+            label="Reset one game, so they can play it again"
+            options={games.map((g) => ({ value: g.id, label: g.title }))}
+            value={gameId}
+            onChange={setGameId}
+            button="Reset"
+            sure="Reset it"
+            disabled={busy}
+            onGo={() => {
+              run({ action: "reset", playerId: player.id, gameId });
+            }}
+          />
+        </ToolGroup>
+      )}
+
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-gm-text-muted">
+          More: restart, remove, ban
+        </summary>
+        <div className="grid gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <AdminButton
+              tone="secondary"
+              disabled={busy}
+              onClick={() => {
+                run({ action: "restart", playerId: player.id });
+              }}
             >
-              Move to team
+              Give another restart
             </AdminButton>
-          </span>
-        )}
-        <Confirm
-          label="Remove"
-          sure={`Remove ${player.nickname}`}
-          disabled={busy}
-          onConfirm={() => {
-            run({ action: "remove", playerId: player.id });
-          }}
-        />
-        <Confirm
-          label="Ban phone"
-          sure="Ban this phone"
-          disabled={busy}
-          onConfirm={() => {
-            run({ action: "ban", playerId: player.id });
-          }}
-        />
-      </div>
+            <span className="text-sm text-gm-text-muted">
+              Lets their phone start over once more.
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Confirm
+              label="Remove"
+              sure={`Remove ${player.nickname}`}
+              disabled={busy}
+              onConfirm={() => {
+                run({ action: "remove", playerId: player.id });
+              }}
+            />
+            <Confirm
+              label="Ban phone"
+              sure="Ban this phone"
+              disabled={busy}
+              onConfirm={() => {
+                run({ action: "ban", playerId: player.id });
+              }}
+            />
+          </div>
+        </div>
+      </details>
     </div>
   );
 }
 
+/** A step in setting up teams: a heading and what to do. */
+function Step({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="grid gap-2">
+      <h3 className="m-0 text-base font-bold">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** Players without a team, each a tap from being made captain (S03-AC4, spec 33). */
+function CaptainPicker({
+  players,
+  teams,
+  run,
+  busy,
+}: {
+  players: Player[];
+  teams: Teams;
+  run: (a: Action) => void;
+  busy: boolean;
+}) {
+  const searchId = useId();
+  const [search, setSearch] = useState("");
+  const free = players.filter((p) => !p.teamId);
+  const shown = free.filter((p) => p.nickname.toLowerCase().includes(search.trim().toLowerCase()));
+  const full = teams.teams.length >= MAX_TEAMS;
+  if (full)
+    return (
+      <p className="m-0 text-sm text-gm-text-muted">
+        {MAX_TEAMS} teams is the most. To swap a captain, change it on the team below.
+      </p>
+    );
+  if (free.length === 0)
+    return <p className="m-0 text-sm text-gm-text-muted">Everyone is on a team.</p>;
+  return (
+    <div className="grid gap-2">
+      {free.length > 6 && (
+        <>
+          <label htmlFor={searchId} className="sr-only">
+            Find a captain
+          </label>
+          <input
+            id={searchId}
+            type="search"
+            placeholder="Find a captain"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+            }}
+            className={field}
+          />
+        </>
+      )}
+      <ul
+        aria-label="Players without a team"
+        className="m-0 grid max-h-80 list-none overflow-y-auto rounded-gm border border-gm-border p-0"
+      >
+        {shown.map((p) => (
+          <li
+            key={p.id}
+            className="flex items-center justify-between gap-3 border-t border-gm-border px-3 py-1 first:border-t-0"
+          >
+            <span className="min-w-0 truncate font-bold">{p.nickname}</span>
+            <button
+              type="button"
+              aria-label={`Make ${p.nickname} captain`}
+              disabled={busy}
+              onClick={() => {
+                run({ action: "captain", playerId: p.id });
+              }}
+              className={adminButtonLook("secondary")}
+            >
+              Make captain
+            </button>
+          </li>
+        ))}
+        {shown.length === 0 && (
+          <li className="px-3 py-3 text-sm text-gm-text-muted">No one by that name.</li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Teams, set up in order (spec 33): choose captains (each starts a team), set
+ * the team size, then start the team phase so phones can pick a team.
+ */
 function TeamsCard({
   teams,
   players,
@@ -641,31 +741,20 @@ function TeamsCard({
   busy,
 }: {
   teams: Teams;
-  players: number;
+  players: Player[];
   run: (a: Action) => void;
   busy: boolean;
 }) {
   const sizeId = useId();
   const [size, setSize] = useState(String(teams.maxTeamSize));
-  const suggested = Math.max(1, Math.ceil(players / Math.max(1, teams.teams.length)));
+  const suggested = Math.max(1, Math.ceil(players.length / Math.max(1, teams.teams.length)));
+  const individual = teams.phase === "individual";
   return (
     <Card title={`Teams (${String(teams.teams.length)})`}>
-      <div className="grid gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm font-bold">
-            Phase: {teams.phase === "team" ? "Team" : "Individual"}
-          </span>
-          {teams.phase === "individual" ? (
-            <Confirm
-              label="Start the team phase"
-              sure="Yes, start teams"
-              tone="primary"
-              disabled={busy}
-              onConfirm={() => {
-                run({ action: "phase", phase: "team" });
-              }}
-            />
-          ) : (
+      <div className="grid gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-gm bg-gm-bg px-3 py-2">
+          <span className="font-bold">Phase: {individual ? "Individual" : "Team"}</span>
+          {!individual && (
             // Not primary: it's the button Khai almost never wants (QA, 2026-11-25).
             <Confirm
               label="Back to individual"
@@ -678,78 +767,119 @@ function TeamsCard({
             />
           )}
         </div>
-        <form
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run({ action: "teamSize", size: Number(size) });
-          }}
-        >
-          <label htmlFor={sizeId} className="grid gap-1 text-sm font-bold">
-            Max team size
-            <input
-              id={sizeId}
-              inputMode="numeric"
-              value={size}
-              onChange={(e) => {
-                setSize(e.target.value);
-              }}
-              className={`${field} w-24`}
-            />
-          </label>
-          <AdminButton type="submit" tone="secondary" disabled={busy || !/^[0-9]+$/.test(size)}>
-            Save size
-          </AdminButton>
-          <span className="text-sm text-gm-text-muted">
-            Suggested: {suggested} ({players} players ÷ {teams.teams.length || 1} teams)
-          </span>
-        </form>
-        {teams.teams.length === 0 ? (
+
+        <Step title={individual ? "1. Choose captains" : "Add a captain"}>
           <p className="m-0 text-sm text-pretty text-gm-text-muted">
-            No teams yet. Open a player below and tap Make captain.
+            Each captain starts a team and plays the showdowns for it.
           </p>
-        ) : (
-          <ul aria-label="Teams" className="m-0 grid list-none gap-2 p-0">
-            {teams.teams.map((t) => (
-              <li key={t.id} className="grid gap-2 rounded-gm border border-gm-border p-3">
-                <div className="flex items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="size-3 rounded-full"
-                    style={{ background: `var(--gm-team-${String(t.color)})` }}
-                  />
-                  <span className="font-bold">{t.name}</span>
-                  <span className="ml-auto text-sm text-gm-text-muted">
-                    {t.members.length} / {teams.maxTeamSize}
-                  </span>
-                </div>
-                <p className="m-0 text-sm text-pretty text-gm-text-muted">
-                  {t.members.map((m) => m.nickname).join(", ") || "No members"}
-                </p>
-                {t.members.length > 1 && (
-                  <label className="flex flex-wrap items-center gap-2 text-sm">
-                    Captain
-                    <select
-                      value={t.captain?.id ?? ""}
-                      disabled={busy}
-                      onChange={(e) => {
-                        run({ action: "setCaptain", teamId: t.id, playerId: e.target.value });
-                      }}
-                      className={`${field} w-auto`}
-                    >
-                      {!t.captain && <option value="">Pick a captain</option>}
-                      {t.members.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.nickname}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-              </li>
-            ))}
-          </ul>
+          <CaptainPicker players={players} teams={teams} run={run} busy={busy} />
+        </Step>
+
+        <Step title={individual ? "2. Set the team size" : "Team size"}>
+          <form
+            className="flex flex-wrap items-end gap-x-3 gap-y-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              run({ action: "teamSize", size: Number(size) });
+            }}
+          >
+            <div className="grid gap-1">
+              <label htmlFor={sizeId} className="text-sm font-bold">
+                Max team size
+              </label>
+              <div className="flex w-fit">
+                <input
+                  id={sizeId}
+                  inputMode="numeric"
+                  value={size}
+                  onChange={(e) => {
+                    setSize(e.target.value);
+                  }}
+                  className={`${field} max-w-20 rounded-r-none`}
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !/^[0-9]+$/.test(size)}
+                  className={`${adminButtonLook("secondary")} -ml-px shrink-0 rounded-l-none whitespace-nowrap`}
+                >
+                  Save size
+                </button>
+              </div>
+            </div>
+            <span className="min-h-11 content-center text-sm text-gm-text-muted">
+              Suggested: {suggested} ({players.length} players ÷ {teams.teams.length || 1}{" "}
+              {teams.teams.length === 1 ? "team" : "teams"})
+            </span>
+          </form>
+        </Step>
+
+        {individual && (
+          <Step title="3. Start the team phase">
+            <p className="m-0 text-sm text-pretty text-gm-text-muted">
+              Phones open Pick your team, and showdowns can start.
+            </p>
+            <div>
+              <Confirm
+                label="Start the team phase"
+                sure="Yes, start teams"
+                tone="primary"
+                disabled={busy}
+                onConfirm={() => {
+                  run({ action: "phase", phase: "team" });
+                }}
+              />
+            </div>
+          </Step>
         )}
+
+        <Step title="The teams">
+          {teams.teams.length === 0 ? (
+            <p className="m-0 text-sm text-pretty text-gm-text-muted">
+              No teams yet. Choose a captain above.
+            </p>
+          ) : (
+            <ul aria-label="Teams" className="m-0 grid list-none gap-2 p-0">
+              {teams.teams.map((t) => (
+                <li key={t.id} className="grid gap-2 rounded-gm border border-gm-border p-3">
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="size-3 rounded-full"
+                      style={{ background: `var(--gm-team-${String(t.color)})` }}
+                    />
+                    <span className="font-bold">{t.name}</span>
+                    <span className="ml-auto text-sm text-gm-text-muted tabular-nums">
+                      {t.members.length} / {teams.maxTeamSize}
+                    </span>
+                  </div>
+                  <p className="m-0 text-sm text-pretty text-gm-text-muted">
+                    {t.members.map((m) => m.nickname).join(", ") || "No members"}
+                  </p>
+                  {t.members.length > 1 && (
+                    <label className="flex flex-wrap items-center gap-2 text-sm font-bold">
+                      Captain
+                      <select
+                        value={t.captain?.id ?? ""}
+                        disabled={busy}
+                        onChange={(e) => {
+                          run({ action: "setCaptain", teamId: t.id, playerId: e.target.value });
+                        }}
+                        className={`${field} w-auto font-normal`}
+                      >
+                        {!t.captain && <option value="">Pick a captain</option>}
+                        {t.members.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.nickname}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Step>
       </div>
     </Card>
   );
@@ -1020,7 +1150,7 @@ export function Controls({
           <Links links={link("join", "leaderboard")} />
           {view.teams ? (
             <>
-              <TeamsCard teams={view.teams} players={view.players.length} run={run} busy={busy} />
+              <TeamsCard teams={view.teams} players={view.players} run={run} busy={busy} />
               <TeamSelfiesCard slug={slug} />
             </>
           ) : (

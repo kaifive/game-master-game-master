@@ -67,10 +67,10 @@ describe("Controls' Check-in section (spec 33)", () => {
       </AdminRoot>,
     );
     const form = within(await screen.findByRole("form", { name: "Add someone" }));
-    await user.type(form.getByLabelText(/name/), "Walk In");
+    await user.type(form.getByLabelText("Name"), "Walk In");
     await user.click(form.getByRole("button", { name: "Add" }));
     expect(await screen.findByRole("checkbox", { name: /Walk In/ })).toBeChecked();
-    await user.type(form.getByLabelText(/name/), "Not Yet");
+    await user.type(form.getByLabelText("Name"), "Not Yet");
     await user.click(form.getByRole("button", { name: "Add" }));
     await screen.findByRole("checkbox", { name: /Not Yet/ });
     await user.click(screen.getByRole("checkbox", { name: /Not Yet/ }));

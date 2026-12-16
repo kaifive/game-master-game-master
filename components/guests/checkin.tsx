@@ -326,29 +326,32 @@ export function CheckinPage({ slug }: { slug: string }) {
           {view.here} of {view.total} here
         </p>
       </div>
-      <label className="grid gap-1">
-        <span className={label}>Find a name or family</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-          }}
-          autoComplete="off"
-          className={field}
-        />
-      </label>
-      <label className="flex min-h-11 items-center gap-3 text-lg">
-        <input
-          type="checkbox"
-          checked={hide}
-          onChange={(e) => {
-            setHide(e.target.checked);
-          }}
-          className="size-6"
-        />
-        Hide checked in
-      </label>
+      {/* Stays at the top while scrolling, so the next family is one search away (spec 32). */}
+      <div className="sticky top-0 z-10 -mx-4 grid gap-2 border-b border-gm-border bg-gm-bg/95 px-4 pt-2 pb-3">
+        <label className="grid gap-1">
+          <span className={label}>Find a name or family</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+            }}
+            autoComplete="off"
+            className={field}
+          />
+        </label>
+        <label className="flex min-h-11 items-center gap-3 text-lg">
+          <input
+            type="checkbox"
+            checked={hide}
+            onChange={(e) => {
+              setHide(e.target.checked);
+            }}
+            className="size-6 accent-gm-accent"
+          />
+          Hide checked in
+        </label>
+      </div>
       {notice && (
         <p role="status" className="m-0 font-bold text-gm-success">
           {notice}

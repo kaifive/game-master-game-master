@@ -381,7 +381,7 @@ describe("Controls (spec 11, spec 24)", () => {
       "aria-pressed",
       "true",
     );
-    await user.click(screen.getByRole("button", { name: "Start on the TV" }));
+    await user.click(screen.getByRole("button", { name: "Start Tap Off" }));
     expect(act).toHaveBeenLastCalledWith({ action: "start", gameId: "g1" });
     const running = { ...adminView(), ...active(), next: "Show results" } as AdminLiveView;
     rerender(
@@ -407,12 +407,18 @@ describe("Controls (spec 11, spec 24)", () => {
     expect(act).toHaveBeenLastCalledWith({ action: "end" });
   });
 
-  test("S24-AC11: a showdown that needs more teams can't be started, and says why", async () => {
-    const user = userEvent.setup();
+  test("S24-AC11: a showdown that needs more teams can't be started, and says why", () => {
     wrap(<LiveCard view={adminView()} act={vi.fn()} busy={false} />);
-    await user.selectOptions(screen.getByLabelText("Showdown to start"), "g2");
-    expect(screen.getByRole("button", { name: "Start on the TV" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Start Pairs" })).toBeDisabled();
     expect(screen.getByText("This game needs at least 3 teams.")).toBeInTheDocument();
+  });
+
+  test("S33-AC15: the showdowns are a list that marks the ones played tonight", () => {
+    wrap(<LiveCard view={{ ...adminView(), finished: ["g1"] }} act={vi.fn()} busy={false} />);
+    const list = within(screen.getByRole("list", { name: "Showdowns" }));
+    expect(list.getAllByRole("listitem")[0]).toHaveTextContent("Played");
+    expect(list.getAllByRole("listitem")[1]).not.toHaveTextContent("Played");
+    expect(screen.getByText("1 of 2 played tonight")).toBeInTheDocument();
   });
 
   test("S24-AC2: Who's played marks people by tapping, adds and removes names, and offers Start over once everyone has gone", async () => {
