@@ -55,6 +55,10 @@ const show = () =>
   );
 
 async function openWithCode() {
+  return openWithCodeTotal("0 of 4 here");
+}
+
+async function openWithCodeTotal(total: string) {
   const user = userEvent.setup();
   show();
   await user.type(await screen.findByLabelText(/Check-in code/), "nope");
@@ -63,7 +67,7 @@ async function openWithCode() {
   await user.clear(screen.getByLabelText(/Check-in code/));
   await user.type(screen.getByLabelText(/Check-in code/), holiday2026.joinCode.toLowerCase());
   await user.click(screen.getByRole("button", { name: "Open check-in" }));
-  await screen.findByText("0 of 4 here");
+  await screen.findByText(total);
   return user;
 }
 
@@ -138,5 +142,20 @@ describe("check-in improvements (spec 33)", () => {
     await user.click(screen.getByRole("checkbox", { name: /Khai/ }));
     await screen.findByText("2 of 4 here");
     expect(screen.getByRole("checkbox", { name: /Bao/ })).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("allergies at check-in (spec 33)", () => {
+  test("S33-AC14: a shared allergy shows once on the family; one person's shows on their row", async () => {
+    await adminGuestAction(deps, holiday2026, {
+      action: "upload",
+      csv: "Family,Name,Allergies\nHoa,Nam,Walnuts\nHoa,Ryan,Walnuts\nTran,Bao,\nTran,Chloe,Tree nuts",
+    });
+    await openWithCodeTotal("0 of 7 here");
+    const hoa = screen.getByRole("list", { name: "Hoa" }).parentElement as HTMLElement;
+    expect(within(hoa).getAllByText("Walnuts")).toHaveLength(1);
+    expect(
+      within(screen.getByRole("list", { name: "Tran" })).getByText("Tree nuts"),
+    ).toBeInTheDocument();
   });
 });

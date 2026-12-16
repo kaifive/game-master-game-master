@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AdminRoot } from "@/components/theme";
 import { Controls } from "./controls";
-import { shareLinks } from "./link-card";
+import { shareLinks } from "@/lib/admin";
 import type { SectionId } from "@/lib/admin";
 import { EventLibrary } from "./library";
 import { AdminSignIn, SignOutButton } from "./sign-in";

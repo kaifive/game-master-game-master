@@ -4,7 +4,7 @@ import { controlsFor, isAdmin } from "@/lib/admin/server";
 import type { SectionId } from "@/lib/admin";
 import { getEvent } from "@/lib/events/server";
 import { Controls } from "./controls";
-import { shareLinks } from "./link-card";
+import { shareLinks } from "@/lib/admin";
 
 /** The address this page was served on, for links and QR codes that work from any phone. */
 async function origin() {

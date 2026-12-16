@@ -1,4 +1,4 @@
-import { GUEST_NAME_MAX, MAX_GUESTS, type Guest, type GuestList } from "./model";
+import { ALLERGIES_MAX, GUEST_NAME_MAX, MAX_GUESTS, type Guest, type GuestList } from "./model";
 
 /** Spaces trimmed and collapsed, accents in one form. */
 export const cleanField = (raw: string) => raw.normalize("NFC").trim().replace(/\s+/gu, " ");
@@ -44,38 +44,62 @@ export function csvRows(text: string): string[][] {
   return rows;
 }
 
-export type UploadRow = { family: string | null; name: string };
+export type UploadRow = { family: string | null; name: string; allergies?: string | null };
 export type Parsed = { ok: true; rows: UploadRow[] } | { ok: false; message: string };
 
-const HEADERS = new Set(["name", "names", "family", "family,name", "name,family"]);
+/** Column names a header row may use (S32-AC1, S33-AC14). */
+const COLUMNS: Record<string, "family" | "name" | "allergies"> = {
+  family: "family",
+  household: "family",
+  name: "name",
+  names: "name",
+  guest: "name",
+  allergies: "allergies",
+  allergy: "allergies",
+};
+
+/** "n/a", "none", "no" and the like mean no allergies (S33-AC14). */
+const NOTHING = new Set(["", "n/a", "na", "none", "no", "nope", "nil", "-", "--", "x"]);
+export const cleanAllergies = (raw: string): string | null => {
+  const v = cleanField(raw).slice(0, ALLERGIES_MAX);
+  return NOTHING.has(v.toLowerCase().replace(/\.$/, "")) ? null : v;
+};
 
 /**
- * The RSVP file (S32-AC1): one column of names, or family then name. A
- * header row is skipped; `name,family` swaps the columns.
+ * The RSVP file (S32-AC1, S33-AC14): one column of names, or family, name and
+ * allergies. A header row names the columns in any order and is skipped.
  */
 export function parseGuestCsv(text: string): Parsed {
   const rows = csvRows(text).map((r) => r.map(cleanField));
-  const first = rows[0]?.filter((f) => f !== "").map((f) => f.toLowerCase()) ?? [];
-  const header = HEADERS.has(first.join(",")) || HEADERS.has(first[0] ?? "");
-  const swapped = header && first[0] === "name" && first[1] === "family";
+  const first = rows[0]?.map((f) => COLUMNS[f.toLowerCase()]) ?? [];
+  const header = first.some((c) => c === "name") || (first.length > 0 && first.every(Boolean));
   const body = header ? rows.slice(1) : rows;
   if (body.length > MAX_GUESTS)
     return { ok: false, message: `That file has more than ${String(MAX_GUESTS)} rows.` };
   const two = body.some((r) => r.filter((f) => f !== "").length >= 2);
+  // Without a header: one column is names; more are family, name, allergies.
+  const order: ("family" | "name" | "allergies" | undefined)[] = header
+    ? first
+    : two
+      ? ["family", "name", "allergies"]
+      : ["name"];
   const out: UploadRow[] = [];
   for (const r of body) {
-    const [a = "", b = ""] = r;
-    let family = two ? (swapped ? b : a) : "";
-    let name = two ? (swapped ? a : b) : a;
+    const col = (c: "family" | "name" | "allergies") => {
+      const i = order.indexOf(c);
+      return i < 0 ? "" : (r[i] ?? "");
+    };
+    let family = col("family");
+    let name = col("name");
     // A row with only one field in a two-column file is a name on its own.
-    if (two && !name && family) [name, family] = [family, ""];
+    if (!name && family && r.filter((f) => f !== "").length === 1) [name, family] = [family, ""];
     if (!name) continue;
     if (name.length > GUEST_NAME_MAX || family.length > GUEST_NAME_MAX)
       return {
         ok: false,
         message: `Names and families can be ${String(GUEST_NAME_MAX)} characters at most: "${name.slice(0, 20)}…".`,
       };
-    out.push({ family: family || null, name });
+    out.push({ family: family || null, name, allergies: cleanAllergies(col("allergies")) });
   }
   if (out.length === 0) return { ok: false, message: "No names found in that file." };
   return { ok: true, rows: out };
@@ -98,7 +122,11 @@ export function mergeUpload(
 ): MergeResult {
   const byKey = new Map(list.guests.map((g) => [g.key, g]));
   const seen = new Set<string>();
-  const guests = [...list.guests];
+  // The latest file's allergies replace the old ones (S33-AC14).
+  const fromFile = new Map(rows.map((r) => [guestKey(r.family, r.name), r.allergies ?? null]));
+  const guests = list.guests.map((g) =>
+    fromFile.has(g.key) ? { ...g, allergies: fromFile.get(g.key) ?? null } : g,
+  );
   let added = 0;
   let kept = 0;
   for (const r of rows) {
@@ -119,6 +147,7 @@ export function mergeUpload(
       source: "list",
       extra: 0,
       won: 0,
+      allergies: r.allergies ?? null,
     });
     added += 1;
   }

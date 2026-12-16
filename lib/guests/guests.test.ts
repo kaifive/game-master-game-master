@@ -36,7 +36,7 @@ const guest = (id: string, over: Partial<Guest> = {}): Guest => ({
 
 describe("the RSVP file (spec 32)", () => {
   it("S32-AC1: one column is names; two are family then name; headers, quotes, blanks and long names are handled", () => {
-    expect(parseGuestCsv("Name\nKhai\n\n  Mai  Anh \n")).toEqual({
+    expect(parseGuestCsv("Name\nKhai\n\n  Mai  Anh \n")).toMatchObject({
       ok: true,
       rows: [
         { family: null, name: "Khai" },
@@ -45,7 +45,7 @@ describe("the RSVP file (spec 32)", () => {
     });
     expect(
       parseGuestCsv('Family,Name\r\nNguyen,Khai\r\n"Tran, Jr",Bao\r\n,Lan\r\nSolo\r\n'),
-    ).toEqual({
+    ).toMatchObject({
       ok: true,
       rows: [
         { family: "Nguyen", name: "Khai" },
@@ -55,7 +55,7 @@ describe("the RSVP file (spec 32)", () => {
       ],
     });
     // name,family swaps the columns.
-    expect(parseGuestCsv("name,family\nKhai,Nguyen")).toEqual({
+    expect(parseGuestCsv("name,family\nKhai,Nguyen")).toMatchObject({
       ok: true,
       rows: [{ family: "Nguyen", name: "Khai" }],
     });
@@ -306,5 +306,33 @@ describe("the raffle (spec 32)", () => {
       ctx(10),
     );
     expect(away.ok && away.raffle.names).toEqual(["a"]);
+  });
+});
+
+describe("allergies (spec 33)", () => {
+  it("S33-AC14: an Allergies column is read in any order; n/a, none and no mean nothing; re-uploading updates it", async () => {
+    expect(
+      parseGuestCsv("Name,Allergies,Family\nKhai,Peanuts,Nguyen\nMai,n/a,Nguyen\nBao,None.,Tran"),
+    ).toEqual({
+      ok: true,
+      rows: [
+        { family: "Nguyen", name: "Khai", allergies: "Peanuts" },
+        { family: "Nguyen", name: "Mai", allergies: null },
+        { family: "Tran", name: "Bao", allergies: null },
+      ],
+    });
+    // No header: family, name, allergies.
+    expect(parseGuestCsv("Nguyen,Khai,Tree nuts")).toMatchObject({
+      rows: [{ family: "Nguyen", name: "Khai", allergies: "Tree nuts" }],
+    });
+    await adminGuestAction(deps, event, {
+      action: "upload",
+      csv: "Family,Name,Allergies\nNguyen,Khai,Peanuts",
+    });
+    const again = await adminGuestAction(deps, event, {
+      action: "upload",
+      csv: "Family,Name,Allergies\nNguyen,Khai,Peanuts & tree nuts",
+    });
+    expect(again.guests[0]).toMatchObject({ name: "Khai", allergies: "Peanuts & tree nuts" });
   });
 });

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import { guestsApi, MAX_EXTRA, type GuestAdminAct, type GuestsView } from "@/lib/guests";
-import { Highlight, stillToCome } from "@/components/guests/highlight";
+import { AllergyBadge, Highlight, stillToCome } from "@/components/guests/highlight";
 import { AdminButton, Card, field } from "./ui";
 
 /**
@@ -223,6 +223,11 @@ export function GuestsCard({ slug }: { slug: string }) {
                         <span className="text-gm-text-muted">
                           {" · "}
                           <Highlight text={g.family} query={query} />
+                        </span>
+                      )}
+                      {g.allergies && (
+                        <span className="ml-2 align-middle">
+                          <AllergyBadge text={g.allergies} />
                         </span>
                       )}
                     </span>

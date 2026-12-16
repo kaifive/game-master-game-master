@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { AdminRoot } from "@/components/theme";
-import { LinkCard, shareLinks } from "./link-card";
+import { shareLinks } from "@/lib/admin";
+import { LinkCard } from "./link-card";
 
 const links = shareLinks("https://party.app", "holiday-2026", "WUSH7");
 const by = (id: string) => links.find((l) => l.id === id)!;

@@ -7,7 +7,7 @@ import { useSlots } from "@/components/slots/registry";
 import { Skeleton } from "@/components/ui/skeleton";
 import { guestsApi, type CheckinAct, type GuestRow, type GuestsView } from "@/lib/guests";
 import { cx } from "@/lib/ui";
-import { Highlight, stillToCome } from "./highlight";
+import { AllergyBadge, Highlight, sharedAllergies, stillToCome } from "./highlight";
 
 /**
  * The door's check-in page (spec 32): opened with the event's join code (Khai,
@@ -119,11 +119,14 @@ function Person({
   busy,
   query,
   onToggle,
+  showAllergies = true,
 }: {
   guest: GuestRow;
   busy: boolean;
   query: string;
   onToggle: () => void;
+  /** Off when the family's row shows the allergies they all share. */
+  showAllergies?: boolean;
 }) {
   return (
     <li>
@@ -146,8 +149,11 @@ function Person({
         >
           {guest.checkedIn && <CheckIcon />}
         </span>
-        <span className="min-w-0 flex-1 truncate">
-          <Highlight text={guest.name} query={query} />
+        <span className="grid min-w-0 flex-1 justify-items-start gap-0.5">
+          <span className="max-w-full truncate">
+            <Highlight text={guest.name} query={query} />
+          </span>
+          {showAllergies && guest.allergies && <AllergyBadge text={guest.allergies} />}
         </span>
         {guest.source === "door" && (
           <span className="shrink-0 text-xs text-gm-text-muted">Added at the door</span>
@@ -360,6 +366,10 @@ export function CheckinPage({ slug }: { slug: string }) {
         <ul aria-label="Guests" className="m-0 grid list-none gap-2 p-0">
           {groups.map((g) => {
             const allIn = g.guests.every((x) => x.checkedIn);
+            // Judged on the whole family, not just who's showing (S33-AC14).
+            const shared = sharedAllergies(
+              view.guests.filter((x) => g.family && x.family === g.family),
+            );
             return (
               <li
                 key={g.key}
@@ -367,9 +377,12 @@ export function CheckinPage({ slug }: { slug: string }) {
               >
                 {g.family && (
                   <div className="flex items-center justify-between gap-2 px-2">
-                    <h2 className="m-0 min-w-0 truncate font-gm-display text-xl font-bold">
-                      <Highlight text={g.family} query={query} />
-                    </h2>
+                    <div className="grid min-w-0 justify-items-start gap-0.5">
+                      <h2 className="m-0 max-w-full truncate font-gm-display text-xl font-bold">
+                        <Highlight text={g.family} query={query} />
+                      </h2>
+                      {shared && <AllergyBadge text={shared} />}
+                    </div>
                     <Button
                       tone="secondary"
                       disabled={busy || allIn}
@@ -392,6 +405,7 @@ export function CheckinPage({ slug }: { slug: string }) {
                       guest={x}
                       busy={busy}
                       query={query}
+                      showAllergies={!shared}
                       onToggle={() => {
                         void act({ action: "checkIn", ids: [x.id], checkedIn: !x.checkedIn });
                       }}
