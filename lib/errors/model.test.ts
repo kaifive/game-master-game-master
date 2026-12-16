@@ -37,3 +37,17 @@ describe("AppError", () => {
     expect(isAppError("x")).toBe(false);
   });
 });
+
+describe("an AppError from another copy of this module", () => {
+  test("is still recognised by its shape, so routes answer it properly (S02-AC4)", () => {
+    const copy = Object.assign(new Error("That name is taken."), {
+      name: "AppError",
+      code: "CONFLICT",
+    });
+    expect(isAppError(copy)).toBe(true);
+    expect(isAppError(Object.assign(new Error("x"), { name: "AppError", code: "NOPE" }))).toBe(
+      false,
+    );
+    expect(isAppError(new Error("plain"))).toBe(false);
+  });
+});

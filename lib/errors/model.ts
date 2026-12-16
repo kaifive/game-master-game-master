@@ -38,4 +38,14 @@ export class AppError extends Error {
   }
 }
 
-export const isAppError = (value: unknown): value is AppError => value instanceof AppError;
+/**
+ * Whether something is an AppError, by its shape as well as its class: the
+ * server can hold two copies of this module (a page's and a route's), and an
+ * in-memory store made by one throws errors the other's `instanceof` misses.
+ */
+export const isAppError = (value: unknown): value is AppError =>
+  value instanceof AppError ||
+  (value instanceof Error &&
+    value.name === "AppError" &&
+    typeof (value as { code?: unknown }).code === "string" &&
+    String((value as { code?: unknown }).code) in STATUS);
