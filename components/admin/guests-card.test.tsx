@@ -57,3 +57,25 @@ describe("Controls' Guests card (spec 32)", () => {
     expect(screen.getByText("In the raffle: 1 person, 2 tickets")).toBeInTheDocument();
   });
 });
+
+describe("Controls' Check-in section (spec 33)", () => {
+  test("S33-AC12 S33-AC9: the host adds a guest there, and can hide who's checked in", async () => {
+    const user = userEvent.setup();
+    render(
+      <AdminRoot>
+        <GuestsCard slug={holiday2026.slug} />
+      </AdminRoot>,
+    );
+    const form = within(await screen.findByRole("form", { name: "Add someone" }));
+    await user.type(form.getByLabelText(/name/), "Walk In");
+    await user.click(form.getByRole("button", { name: "Add" }));
+    expect(await screen.findByRole("checkbox", { name: /Walk In/ })).toBeChecked();
+    await user.type(form.getByLabelText(/name/), "Not Yet");
+    await user.click(form.getByRole("button", { name: "Add" }));
+    await screen.findByRole("checkbox", { name: /Not Yet/ });
+    await user.click(screen.getByRole("checkbox", { name: /Not Yet/ }));
+    await user.click(screen.getByRole("checkbox", { name: "Hide checked in" }));
+    expect(screen.queryByRole("checkbox", { name: /Walk In/ })).toBeNull();
+    expect(await screen.findByRole("checkbox", { name: /Not Yet/ })).not.toBeChecked();
+  });
+});

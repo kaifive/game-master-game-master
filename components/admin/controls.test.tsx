@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AdminRoot } from "@/components/theme";
 import { Controls } from "./controls";
+import { shareLinks } from "./link-card";
 import type { SectionId } from "@/lib/admin";
 import { EventLibrary } from "./library";
 import { AdminSignIn, SignOutButton } from "./sign-in";
@@ -65,6 +66,60 @@ describe("Controls", () => {
     expect(screen.queryByRole("button", { name: /Start the event/ })).toBeNull();
     expect(screen.queryByText(/upcoming/i)).toBeNull();
     expect(screen.getByText("live")).toBeInTheDocument();
+  });
+
+  test("S33-AC4 S33-AC5: the dashboard shows tonight's numbers and every link; sections show their own links", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          Response.json(
+            url.includes("/guests")
+              ? { guests: [], here: 12, total: 75, people: 12, tickets: 12 }
+              : { status: "live", players },
+          ),
+        ),
+      ),
+    );
+    const links = shareLinks("https://party.app", "holiday-2026", "WUSH7");
+    const page = (section: SectionId) =>
+      render(
+        <AdminRoot>
+          <Controls
+            slug="holiday-2026"
+            name="Nova Wushu Holiday Party"
+            section={section}
+            links={links}
+            games={[]}
+            initial={{ status: "live", players, teams: null }}
+          />
+        </AdminRoot>,
+      );
+    const dash = page("dashboard");
+    expect(screen.getByText("Players").nextElementSibling).toHaveTextContent("2");
+    expect(await screen.findByText("12 of 75")).toBeInTheDocument();
+    expect(screen.getByText("Individual")).toBeInTheDocument();
+    for (const l of [
+      "Join (for guests)",
+      "TV display",
+      "Check-in (for door helpers)",
+      "Leaderboard (phones)",
+    ])
+      expect(screen.getByText(l)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "End the night" })).toBeInTheDocument();
+    dash.unmount();
+    const labels = () =>
+      screen
+        .queryAllByText(/^(Join \(|TV display|Check-in \(|Leaderboard \()/)
+        .map((e) => e.textContent);
+    const raffle = page("raffle");
+    expect(labels()).toEqual(["TV display"]);
+    raffle.unmount();
+    const people = page("players");
+    expect(labels()).toEqual(["Join (for guests)", "Leaderboard (phones)"]);
+    people.unmount();
+    page("showdowns");
+    expect(labels()).toEqual(["TV display"]);
   });
 
   test("S07-AC2: End the night and Reopen ask first", async () => {

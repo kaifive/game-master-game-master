@@ -106,3 +106,37 @@ describe("the check-in page (spec 32)", () => {
     });
   });
 });
+
+describe("check-in improvements (spec 33)", () => {
+  test("S33-AC9: Hide checked in leaves only who's still to come, drops families all here, and is remembered", async () => {
+    const user = await openWithCode();
+    const nguyen = screen.getByRole("list", { name: "Nguyen" }).parentElement as HTMLElement;
+    await user.click(within(nguyen).getByRole("button", { name: "Check in all" }));
+    await screen.findByText("2 of 4 here");
+    await user.click(screen.getByRole("checkbox", { name: "Hide checked in" }));
+    expect(screen.queryByRole("list", { name: "Nguyen" })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: /Bao/ })).toBeInTheDocument();
+    expect(localStorage.getItem("gm-checkin-hide")).toBe("1");
+  });
+
+  test("S33-AC10: search highlights the part of names and families that matched, ignoring case", async () => {
+    const user = await openWithCode();
+    await user.type(screen.getByRole("searchbox"), "GUY");
+    const marks = screen.getAllByText("guy", { selector: "mark" });
+    expect(marks.length).toBeGreaterThan(0);
+  });
+
+  test("S33-AC11: after a tap the page shows the server's whole list, other helpers' changes too", async () => {
+    const user = await openWithCode();
+    // Another helper checks Bao in on their phone.
+    const bao = (await deps.guests.read(holiday2026.slug)).guests.find((g) => g.name === "Bao");
+    await checkinAction(deps, holiday2026, {
+      action: "checkIn",
+      ids: [bao?.id ?? ""],
+      checkedIn: true,
+    });
+    await user.click(screen.getByRole("checkbox", { name: /Khai/ }));
+    await screen.findByText("2 of 4 here");
+    expect(screen.getByRole("checkbox", { name: /Bao/ })).toHaveAttribute("aria-checked", "true");
+  });
+});

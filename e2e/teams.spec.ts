@@ -32,18 +32,23 @@ test("S03-AC1 S03-AC2 S03-AC3 S03-AC6 S03-AC8 S29-AC1 S31-AC1: teams from captai
   await page.getByLabel("Passphrase").fill(PASS);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("link", { name: /Nova Wushu Holiday Party/ }).click();
+  await page.goto("/admin/holiday-2026/teams");
   // A retry starts from wherever the last attempt stopped.
   if (await page.getByRole("button", { name: "Back to individual" }).isVisible()) {
     await page.getByRole("button", { name: "Back to individual" }).click();
     await page.getByRole("button", { name: "Yes, go back" }).click();
     await expect(page.getByText("Phase: Individual")).toBeVisible();
   }
+  // Making a captain is in Players; the teams and the phase are in Teams (spec 33).
+  await page.goto("/admin/holiday-2026/players");
   await page.getByPlaceholder("Find a player").fill(captain);
   await page
     .getByRole("list", { name: "Players" })
     .getByRole("button", { name: new RegExp(captain) })
     .click();
   await page.getByRole("button", { name: "Make captain" }).click();
+  await expect(page.getByText(new RegExp(`Captain of .*${captain}`))).toBeVisible();
+  await page.goto("/admin/holiday-2026/teams");
   await expect(page.getByRole("list", { name: "Teams" })).toContainText(`Team ${captain}`);
 
   // The games list nudges a new captain to the Team tab.

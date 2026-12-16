@@ -154,6 +154,8 @@ test("S17-AC6: Guessing Jar is scored from Controls, and the points reach the ph
   await admin.getByLabel("Passphrase").fill("e2e-host-pass");
   await admin.getByRole("button", { name: "Sign in" }).click();
   await admin.getByRole("link", { name: /Nova Wushu Holiday Party/ }).click();
+  // Solo games' host cards are in their own section (spec 33).
+  await admin.goto("/admin/holiday-2026/games");
   await admin.getByRole("button", { name: "Show guesses" }).click();
   await admin.getByLabel("Real count").fill("300");
   await admin.getByRole("button", { name: /Release (the scores|them again)/ }).click();
@@ -212,6 +214,8 @@ test("S18-AC5: Quick Draw", async ({ page, browser }) => {
   await admin.getByLabel("Passphrase").fill("e2e-host-pass");
   await admin.getByRole("button", { name: "Sign in" }).click();
   await admin.getByRole("link", { name: /Nova Wushu Holiday Party/ }).click();
+  // Solo games' host cards are in their own section (spec 33).
+  await admin.goto("/admin/holiday-2026/games");
   await admin.getByRole("button", { name: "Show drawings" }).click();
   await expect(
     admin
@@ -277,6 +281,8 @@ test("S20-AC5: Spot and Snipe: send a photo, the host rates it, the points reach
   await admin.getByLabel("Passphrase").fill("e2e-host-pass");
   await admin.getByRole("button", { name: "Sign in" }).click();
   await admin.getByRole("link", { name: /Nova Wushu Holiday Party/ }).click();
+  // Solo games' host cards are in their own section (spec 33).
+  await admin.goto("/admin/holiday-2026/games");
   await admin.getByRole("button", { name: "Show photos" }).click();
   const photo = admin
     .getByRole("listitem")

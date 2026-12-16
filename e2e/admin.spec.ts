@@ -43,6 +43,7 @@ test("S07-AC3 S07-AC4 S07-AC6 S07-AC7: find a player, change their points, reset
 
   await signIn(page);
   await page.getByRole("link", { name: /Nova Wushu Holiday Party/ }).click();
+  await page.goto("/admin/holiday-2026/players");
   await page.getByPlaceholder("Find a player").fill(name);
   const row = page
     .getByRole("list", { name: "Players" })
