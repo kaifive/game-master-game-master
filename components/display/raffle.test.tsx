@@ -43,6 +43,8 @@ describe("the TV raffle (spec 32)", () => {
     const landing = raffle({ status: "landing", landsAt: 20_000, winner: "Lan" });
     expect(["Mai", "Bao", "Lan"]).toContain(nameAt(landing, 20_000 - LAND_MS / 2));
     expect(nameAt(landing, 20_000)).toBe("Lan");
+    // The last change is the winner: it stops there, not one name later.
+    expect(nameAt(landing, 20_000 - 300)).toBe("Lan");
     expect(nameAt(raffle({ status: "landed", winner: "Bao" }), 0)).toBe("Bao");
   });
 
