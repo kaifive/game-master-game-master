@@ -367,7 +367,7 @@ A select and the button that acts on it are drawn joined, one control under one 
 
 ### TV slideshow (spec 35)
 
-Dinner's screen: the event banner, then one photo at a time in a frame like a print on a wall: a gold (`tile-correct`) border, a white (`tile-present`) mat, a thin gold line around the photo, a big soft shadow, and a slight tilt that changes photo to photo. The frame hugs the photo, never crops it. Each framed photo settles in over the last (fade, a little blur, a slight scale down; at once under reduced motion). On the right, a narrow column with the top 5 players and a smaller join card, so the photos lead. Empty, the frame holds "Photos coming soon" in Oswald on the mat. Core tokens only.
+Dinner's screen: the event banner, then one photo at a time in a frame like a print on a wall: a thick candy-cane border (red and white stripes, 2.2vh wide), a white mat, a thin red line around the photo, wrapped peppermints on the top-left and bottom-right corners, turned 45° so both twists stick out past the frame (inline SVG, the stickers' fixed palette), and a big soft shadow. Photos hang straight. The frame hugs the photo, never crops it. Each framed photo settles in over the last (fade, a little blur, a slight scale down; at once under reduced motion). On the right, a narrow column with the top 5 players and a smaller join card, so the photos lead. Empty, the frame holds "Photos coming soon" in Oswald on the mat. Core tokens only, apart from the candy props.
 
 In Controls the TV section is a 2-column grid of screen tiles (1 column on a phone): name, one muted line, Show on the TV (secondary) and a text link to the section that runs that screen; the screen that's on gets an indigo ring and an "On the TV" check instead of a button.
 
