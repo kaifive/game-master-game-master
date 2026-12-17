@@ -304,6 +304,31 @@ describe("live service (spec 11)", () => {
     });
     expect((await points.entries(event.slug)).length).toBe(1);
   });
+
+  it("S24-AC5: running a showdown again adds its points on top; nothing from the first run is taken away", async () => {
+    // Each start gets a fresh session id, as on the server (randomUUID).
+    let n = 0;
+    deps.id = () => `run${String(++n)}`;
+    const playTapOff = async () => {
+      await adminLiveAction(deps, event, { action: "start", gameId: "tap-off" });
+      await adminLiveAction(deps, event, { action: "next" });
+      clock += START_LEAD_MS + 50;
+      await playerLiveAction(deps, event, "dev-c2", {
+        action: "move",
+        playerId: "c2",
+        round: 1,
+        move: "tap",
+      });
+      await adminLiveAction(deps, event, { action: "next" });
+      await adminLiveAction(deps, event, { action: "end" });
+    };
+    await playTapOff();
+    await playTapOff();
+    const ledger = (await points.entries(event.slug)).filter((e) => e.to.id === "t2");
+    // Two runs, two payouts (Khai, 2026-12-17: team scores are additive).
+    expect(ledger.map((e) => e.points)).toEqual([20, 20]);
+    expect(new Set(ledger.map((e) => e.id)).size).toBe(2);
+  });
 });
 
 describe("showdown screen and Who's played (spec 24)", () => {

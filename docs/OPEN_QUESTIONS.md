@@ -118,3 +118,4 @@ Move answered ones to the bottom with the answer.
 | A92 | Someone deleted from the Sheet? (spec 36) | Khai (2026-12-16): they drop off check-in, unless they're already checked in. |
 | A93 | Fewer earned raffle entries? (spec 34, changes A85) | Khai (2026-12-17): one per 500 points, no explicit cap; the games total under 1,500, so 2 at most. |
 | A94 | The same raffle winner twice in a row? (spec 32) | Khai (2026-12-17): no; the last prize's winner sits out the next draw. |
+| A95 | Playing a team game again? (spec 24) | Khai (2026-12-17): every run adds to the team's score and nothing is removed; only the host starts showdowns, so they can't be farmed. |
