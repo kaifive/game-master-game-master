@@ -20,7 +20,12 @@ export type Guest = {
   allergies?: string | null;
 };
 
-export type GuestList = { guests: Guest[]; updatedAt: number };
+export type GuestList = {
+  guests: Guest[];
+  updatedAt: number;
+  /** The hash of the last Google Sheet merged in (spec 36); missing until one is. */
+  sheetHash?: string;
+};
 
 export const EMPTY_GUESTS: GuestList = { guests: [], updatedAt: 0 };
 
@@ -80,5 +85,6 @@ export function normalizeGuests(raw: unknown): GuestList {
       allergies: typeof g.allergies === "string" && g.allergies ? g.allergies : null,
     })),
     updatedAt: typeof v.updatedAt === "number" ? v.updatedAt : 0,
+    ...(typeof v.sheetHash === "string" ? { sheetHash: v.sheetHash } : {}),
   };
 }

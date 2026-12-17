@@ -71,6 +71,7 @@ A feature item needs its spec at `Ready` before it starts.
 - [x] Spec 33, Controls in sections: sidebar by the night, dashboard with links and QR codes, no Upcoming, check-in filter and highlight
 - [x] Spec 34, raffle entries from games: 300 points = 1 entry, up to 4; giving points removed
 - [x] Spec 35, TV section and slideshow: switch the TV in one place; photos from a Drive folder in a frame, leaderboard to the side
+- [x] Spec 36, guest list from a Google Sheet: check-in follows the Sheet within a minute; no upload, no names in the repo
 - [x] QA round D (Khai, 2026-11-24): TV crash fixes, removals (ADR-044), results as soon as a round is over, no Lock in on showdown phones, 150 points a game scored on how close, short demos
 - [x] QA round E (Khai, 2026-11-24): per-game fixes (Snow Sum, Blind Stop, Auction, Stocking Stuffer, Memory Path, Present Shuffle, Snowball to 21, Staff Angle)
 - [ ] Load test: 60 simulated players, display and controls; check free-tier usage

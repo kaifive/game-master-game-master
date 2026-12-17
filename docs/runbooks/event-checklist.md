@@ -26,7 +26,7 @@ list whenever a new event file is added.
 - [ ] Every showdown played through with every round: `npx playwright test --project showdowns-play --no-deps` passes (`conventions/testing.md`).
 - [ ] Slideshow photos in the event's Drive folder (`photosFolder`), shared as "anyone with the link can view"; Controls → TV shows the photo count (spec 35).
 - [ ] Name filter reviewed for this crowd (add club or local words).
-- [ ] RSVP list uploaded in Controls → Guests (a `.csv`: names, or family then name). Door helpers have `/[slug]/checkin` and the party code (spec 32).
+- [ ] Guest list in the event's Google Sheet (Family, Name, Allergies), shared as "anyone with the link can view", with its link set in Vercel as `GUEST_SHEET_<SLUG>` (never in the repo); Controls → Check-in shows the right count. Events without a Sheet upload the RSVP `.csv` there instead. Door helpers have `/[slug]/checkin` and the party code (specs 32, 36).
 - [ ] The event's `replayable` and each game's `alwaysOpen` decided. Games left
       `alwaysOpen` for testing let people play (and score) before the start.
 - [ ] Test players and plays from before the party cleared with **Clear test

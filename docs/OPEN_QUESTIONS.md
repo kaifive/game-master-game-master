@@ -114,3 +114,5 @@ Move answered ones to the bottom with the answer.
 | A88 | Allergies at check-in? (spec 33) | Khai (2026-12-16): show an indicator; the RSVP file can carry an Allergies column. |
 | A89 | How does the slideshow get its photos? (spec 35) | Khai (2026-12-16): from the shared "Tv photos" Drive folder, read without a key (ADR-051). |
 | A90 | What's beside the slideshow, and how fast? (spec 35) | Khai (2026-12-16): the individual leaderboard only; 8 seconds a photo. |
+| A91 | Where does the guest list live instead of a CSV? (spec 36) | Khai (2026-12-16): a Google Sheet in Khai's Drive. Keeping it in code was ruled out: the repository is public, so names and allergies can't go in it (ADR-052). |
+| A92 | Someone deleted from the Sheet? (spec 36) | Khai (2026-12-16): they drop off check-in, unless they're already checked in. |

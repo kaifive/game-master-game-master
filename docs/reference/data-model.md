@@ -189,8 +189,9 @@ leaderboard/{slug}           written only by the server after each ledger entry,
 guests/{slug}                spec 32, ADR-047/048: the guest list as one JSON value, changed in
                              transactions by the server; read only by the API
   { guests: [{ id, name, family: string | null, key, checkedIn, checkedInAt: number | null,
-               source: "list" | "door", extra: number, won: number }], updatedAt }
+               source: "list" | "door", extra: number, won: number }], updatedAt, sheetHash? }
   key = normalized "family|name", for merging uploads
+  sheetHash = spec 36: hash of the guest Sheet's CSV at the last merge; an unchanged Sheet writes nothing
 
 live/{slug}.screen           "leaderboard" | "slideshow" | "showdown" | "raffle" (spec 32 adds raffle, spec 35 slideshow)
 live/{slug}.raffle           spec 32: { drawId, raffleId, status: "idle" | "flipping" | "landing"

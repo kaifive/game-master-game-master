@@ -11,6 +11,7 @@ import {
   type GuestList,
 } from "./model";
 import type { GuestRepo } from "./repo";
+import { hashText, syncSheet } from "./sheet";
 import {
   cleanField,
   guestKey,
@@ -193,3 +194,39 @@ export const spendTicket = (repo: GuestRepo, slug: string, guestId: string, now:
     guests: cur.guests.map((g) => (g.id === guestId ? { ...g, won: g.won + 1 } : g)),
     updatedAt: now,
   }));
+
+/**
+ * Merges the event's Google Sheet into the guest list before it's shown
+ * (S36-AC5). An unchanged Sheet writes nothing (S36-AC3); one that can't be
+ * read, or isn't a guest list, changes nothing and is logged (S36-AC4).
+ */
+export async function syncGuestSheet(
+  deps: GuestDeps,
+  event: EventConfig,
+  readSheet: () => Promise<string>,
+  warn: (message: string, data: Record<string, unknown>) => void = () => undefined,
+): Promise<GuestList> {
+  let csv: string;
+  try {
+    csv = await readSheet();
+  } catch (err) {
+    warn("guest sheet read failed", { slug: event.slug, err: String(err) });
+    return deps.guests.read(event.slug);
+  }
+  const hash = hashText(csv);
+  const list = await deps.guests.read(event.slug);
+  if (list.sheetHash === hash) return list;
+  const box: { failed?: string } = {};
+  const now = deps.now();
+  const next = await deps.guests.update(event.slug, (cur) => {
+    if (cur.sheetHash === hash) return null;
+    const out = syncSheet(cur, csv, now, deps.id);
+    if (!out.ok) {
+      box.failed = out.message;
+      return null;
+    }
+    return out.list;
+  });
+  if (box.failed) warn("guest sheet not merged", { slug: event.slug, why: box.failed });
+  return next;
+}

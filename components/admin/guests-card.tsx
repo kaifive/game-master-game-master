@@ -11,10 +11,11 @@ const stepper =
   "grid h-11 w-11 place-items-center text-lg font-bold text-gm-text hover:bg-gm-bg disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
- * Controls' Guests card (spec 32): upload the RSVP list, see who's here,
- * check people in, give extra raffle tickets, and remove guests.
+ * Controls' Guests card (spec 32): upload the RSVP list (or link to the
+ * event's guest Sheet, spec 36), see who's here, check people in, give extra
+ * raffle tickets, and remove guests.
  */
-export function GuestsCard({ slug }: { slug: string }) {
+export function GuestsCard({ slug, sheetUrl = null }: { slug: string; sheetUrl?: string | null }) {
   const id = useId();
   const [view, setView] = useState<GuestsView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +67,23 @@ export function GuestsCard({ slug }: { slug: string }) {
     view?.guests.some((g) => g.id === m.id),
   );
 
-  const upload = (
+  // With a guest Sheet the list is kept there, so there's nothing to upload (S36-AC6).
+  const upload = sheetUrl ? (
+    <div className="grid gap-1">
+      <p className="m-0 text-sm font-bold">Guest list: Google Sheet</p>
+      <a
+        href={sheetUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex min-h-11 items-center justify-self-start text-sm font-bold text-gm-accent-ink"
+      >
+        Open the Sheet ↗
+      </a>
+      <p className="m-0 text-sm text-pretty text-gm-text-muted">
+        Changes show here within a minute.
+      </p>
+    </div>
+  ) : (
     <div className="grid gap-1">
       <label htmlFor={`${id}-csv`} className="text-sm font-bold">
         Upload the RSVP list (.csv: names, or family then name)
@@ -143,7 +160,9 @@ export function GuestsCard({ slug }: { slug: string }) {
         {view?.total === 0 && (
           <>
             <p className="m-0 text-sm text-gm-text-muted">
-              No guests yet. Upload the RSVP list, or add someone below.
+              {sheetUrl
+                ? "No guests yet. Add names to the Sheet, or add someone below."
+                : "No guests yet. Upload the RSVP list, or add someone below."}
             </p>
             {upload}
           </>

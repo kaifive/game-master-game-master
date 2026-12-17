@@ -5,6 +5,7 @@ import type { SectionId } from "@/lib/admin";
 import { getEvent } from "@/lib/events/server";
 import { Controls } from "./controls";
 import { shareLinks } from "@/lib/admin";
+import { guestSheetUrlOf } from "@/lib/guests/server";
 import { photosUrlOf } from "@/lib/slideshow/server";
 
 /** The address this page was served on, for links and QR codes that work from any phone. */
@@ -27,6 +28,7 @@ export async function ControlsPage({ slug, section }: { slug: string; section: S
       section={section}
       links={shareLinks(await origin(), event.slug, event.joinCode)}
       photosUrl={photosUrlOf(event.slug)}
+      guestSheetUrl={guestSheetUrlOf(event.slug)}
       games={event.games
         .filter((g) => g.mode === "solo")
         .map((g) => ({
