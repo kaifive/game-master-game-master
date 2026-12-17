@@ -116,3 +116,6 @@ Move answered ones to the bottom with the answer.
 | A90 | What's beside the slideshow, and how fast? (spec 35) | Khai (2026-12-16): the individual leaderboard only; 8 seconds a photo. |
 | A91 | Where does the guest list live instead of a CSV? (spec 36) | Khai (2026-12-16): a Google Sheet in Khai's Drive. Keeping it in code was ruled out: the repository is public, so names and allergies can't go in it (ADR-052). |
 | A92 | Someone deleted from the Sheet? (spec 36) | Khai (2026-12-16): they drop off check-in, unless they're already checked in. |
+| A93 | Fewer earned raffle entries? (spec 34, changes A85) | Khai (2026-12-17): one per 500 points, no explicit cap; the games total under 1,500, so 2 at most. |
+| A94 | The same raffle winner twice in a row? (spec 32) | Khai (2026-12-17): no; the last prize's winner sits out the next draw. |
+| A95 | Playing a team game again? (spec 24) | Khai (2026-12-17): every run adds to the team's score and nothing is removed; only the host starts showdowns, so they can't be farmed. |

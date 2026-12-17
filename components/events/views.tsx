@@ -18,7 +18,7 @@ import { useSlots } from "@/components/slots/registry";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gameOpen, type EventStatus, type FinalStandings, type PublicEvent } from "@/lib/events";
 import type { HubPlays, Instructions, Seat } from "@/lib/games";
-import { earnedEntries, ENTRY_POINTS, MAX_EARNED } from "@/lib/guests";
+import { earnedEntries, ENTRY_POINTS } from "@/lib/guests";
 
 type Game = PublicEvent["games"][number];
 
@@ -211,7 +211,7 @@ function GameRow({ row, loading = false }: { row: Row; loading?: boolean }) {
  */
 export function RaffleEntries({ total }: { total: number }) {
   const earned = earnedEntries(total);
-  const toNext = earned >= MAX_EARNED ? null : ENTRY_POINTS - (total % ENTRY_POINTS);
+  const toNext = ENTRY_POINTS - (total % ENTRY_POINTS);
   return (
     <section
       aria-label="Raffle entries"
@@ -222,9 +222,7 @@ export function RaffleEntries({ total }: { total: number }) {
       </p>
       <p className="m-0 text-right">
         <span className="block text-lg font-bold">Raffle entries: {1 + earned}</span>
-        {toNext !== null && (
-          <span className="block text-sm text-gm-text-muted">{toNext} pts to the next</span>
-        )}
+        <span className="block text-sm text-gm-text-muted">{toNext} pts to the next</span>
       </p>
     </section>
   );

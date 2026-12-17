@@ -8,8 +8,12 @@ import { LAND_MS, type RaffleView } from "@/lib/guests";
 import { setReducedMotion } from "@/tests/motion";
 import { DisplayView, SCREEN_POLL_MS } from "./display-view";
 import { nameAt, RaffleScreen } from "./raffle-screen";
+import { fireRaffleConfetti } from "@/components/motion/confetti";
 
-vi.mock("@/components/motion/confetti", () => ({ fireConfetti: vi.fn() }));
+vi.mock("@/components/motion/confetti", () => ({
+  fireConfetti: vi.fn(),
+  fireRaffleConfetti: vi.fn(),
+}));
 
 const raffle = (over: Partial<RaffleView> = {}): RaffleView => ({
   status: "flipping",
@@ -188,5 +192,50 @@ describe("the TV raffle (spec 32)", () => {
     fireEvent.keyDown(window, { key: " ", code: "Space" });
     expect(posts).toEqual([]);
     expect(screen.queryByRole("navigation", { name: "Host controls" })).toBeNull();
+  });
+});
+
+describe("the TV raffle's celebration (spec 32)", () => {
+  test("S32-AC15: while landing the title builds up; once landed the card is gold, Winner! shows, and confetti fires once for that draw", () => {
+    vi.mocked(fireRaffleConfetti).mockClear();
+    const { rerender } = wrap(
+      <RaffleScreen
+        raffle={raffle({ status: "landing", landsAt: 99_999, winner: "Bao" })}
+        serverNow={() => 0}
+      />,
+    );
+    expect(screen.getByText("And the winner is…")).toBeInTheDocument();
+    expect(fireRaffleConfetti).not.toHaveBeenCalled();
+    const landed = (drawId: string) => (
+      <PackRoot styleRef={holiday2026.style}>
+        <MomentsProvider surface="display">
+          <RaffleScreen
+            raffle={raffle({ status: "landed", drawId, winner: "Bao" })}
+            serverNow={() => 0}
+          />
+        </MomentsProvider>
+      </PackRoot>
+    );
+    rerender(landed("d1"));
+    expect(screen.getByText("Winner!")).toBeInTheDocument();
+    expect(document.querySelector('[data-raffle-card="winner"]')).toHaveTextContent("Bao");
+    expect(fireRaffleConfetti).toHaveBeenCalledTimes(1);
+    rerender(landed("d1"));
+    expect(fireRaffleConfetti).toHaveBeenCalledTimes(1);
+    rerender(landed("d2"));
+    expect(fireRaffleConfetti).toHaveBeenCalledTimes(2);
+  });
+
+  test("S32-AC15: idle shows the card's back; reduced motion lands on the gold card with no confetti", () => {
+    vi.mocked(fireRaffleConfetti).mockClear();
+    const { unmount } = wrap(
+      <RaffleScreen raffle={raffle({ status: "idle" })} serverNow={() => 0} />,
+    );
+    expect(document.querySelector('[data-raffle-card="back"]')).toHaveTextContent("???");
+    unmount();
+    setReducedMotion(true);
+    wrap(<RaffleScreen raffle={raffle({ status: "landed", winner: "Bao" })} serverNow={() => 0} />);
+    expect(document.querySelector('[data-raffle-card="winner"]')).toHaveTextContent("Bao");
+    expect(fireRaffleConfetti).not.toHaveBeenCalled();
   });
 });

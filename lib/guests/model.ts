@@ -33,13 +33,14 @@ export const MAX_GUESTS = 1000;
 export const GUEST_NAME_MAX = 60;
 export const MAX_EXTRA = 99;
 
-/** Points for each raffle entry earned from games, and the most a player can earn (spec 34). */
-export const ENTRY_POINTS = 300;
-export const MAX_EARNED = 4;
+/**
+ * Points for each raffle entry earned from games (spec 34). No cap of its own:
+ * the games add up to under 1,500, so 2 is the most anyone earns (Khai, 2026-12-17).
+ */
+export const ENTRY_POINTS = 500;
 
-/** A player's earned raffle entries: one per 300 points, up to 4 (S34-AC1). */
-export const earnedEntries = (points: number) =>
-  Math.min(MAX_EARNED, Math.max(0, Math.floor(points / ENTRY_POINTS)));
+/** A player's earned raffle entries: one per 500 points (S34-AC1). */
+export const earnedEntries = (points: number) => Math.max(0, Math.floor(points / ENTRY_POINTS));
 export const ALLERGIES_MAX = 120;
 
 /** A checked-in guest holds 1 + extra − won tickets, never below 0; anyone else none (S32-AC7). */
