@@ -68,6 +68,7 @@ Then the next raffle can start.
     - Each ticket has an equal chance: a guest with 3 tickets is 3 times as likely as one with 1.
     - It uses a cryptographically secure random number (`crypto.randomInt`).
     - The flipping names are decoration only: what's showing when Stop is pressed doesn't affect the pick.
+    - **No winner twice in a row (Khai, 2026-12-17).** Whoever claimed the last prize sits out the next raffle: they aren't flipped and can't be drawn. They're back in for the raffle after. If they're the only one with tickets left, they can win. (A guest and a player nickname aren't linked, so the same person on both lists isn't caught.)
 13. **Steps**, by the host from Controls or a signed-in TV:
     - **Start** (only when nobody is being drawn): the names start flipping on the TV. Refused with "Nobody left to draw." when no tickets remain, and with "End the showdown first." while a showdown runs.
     - **Stop** (while flipping): the server draws the winner and records when the names land, 3.5 s later. Until then every screen eases the names to a stop on the winner.
@@ -196,6 +197,7 @@ The name is held up on a big score card, the way every result is at this party (
 - [x] AC-13: The TV's flip names never include skipped guests or guests with no tickets, and phones never see the raffle.
 - [x] AC-14: The check-in page, the Guests card and the TV raffle screen pass the layout sweep (375 px phone, tablet, 1920 and 1280 TV) with no page-level sideways scroll.
 - [x] AC-15: The TV raffle holds the name on a score card: "And the winner is…" while landing; once landed the card is gold, "Winner!" shows, and confetti fires once for that draw; never under reduced motion.
+- [x] AC-16: The last prize's winner isn't flipped and can't win the next raffle, unless nobody else holds a ticket.
 
 ## Tests
 
@@ -204,7 +206,7 @@ The name is held up on a big score card, the way every result is at this party (
   - Merge and keys (AC-2).
   - Tickets (AC-7).
   - The draw with a seeded random source, as a weighted-fairness check over 30,000 draws (AC-8).
-  - The raffle step machine, with stale `drawId`s (AC-10, AC-11).
+  - The raffle step machine, with stale `drawId`s (AC-10, AC-11), and no winner twice in a row (AC-16).
   - Guest service with the memory repo: check in, add, concurrent ticks, roles (AC-3 to AC-6).
 - **Component:**
   - Check-in page: family Check in all, tick, search, add (AC-3, AC-4).

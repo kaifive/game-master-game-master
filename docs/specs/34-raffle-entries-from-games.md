@@ -7,7 +7,7 @@
 ## Summary
 
 Playing solo games earns extra raffle entries, automatically (Khai,
-2026-12-16, changed 2026-12-17): every 500 points is one more entry, up to 2. Nobody buys
+2026-12-16, changed 2026-12-17): every 500 points is one more entry. There's no cap of its own: the games add up to under 1,500 points, so 2 is the most anyone earns. Nobody buys
 anything. Earned entries go into the raffle under the player's nickname,
 beside the one ticket every guest gets for checking in. Phones keep it super
 simple (Khai): "500 pts = 1 raffle entry" and "Raffle entries: 2".
@@ -24,10 +24,10 @@ points"). It was already switched off for the party.
 
 ### Earning
 
-1. A player earns `min(2, floor(points / 500))` entries (Khai, 2026-12-17; was 300 points, up to 4).
+1. A player earns `floor(points / 500)` entries (Khai, 2026-12-17; was 300 points, up to 4). No explicit cap (Khai: "it's just the games don't have 1500 total points").
    - `points` is the player's total on the leaderboard (spec 04).
    - With giving gone, that total is solo game points, the best run on each game, plus any host bonus.
-   - The most a player can score is 1,400 (14 games × 100), so 2 entries takes 1,000 points, a strong night.
+   - The most a player can score is 1,400 (14 games × 100), so 2 entries (1,000 points, a strong night) is the most in practice.
 2. Entries are worked out whenever they're needed, from the leaderboard summary (one RTDB read). Nothing is stored per player except entries used up (Behavior 5).
 3. A player who's removed or banned (spec 07) has no entries.
 
@@ -46,7 +46,7 @@ points"). It was already switched off for the party.
 ### On the phone
 
 8. Super simple (Khai, 2026-12-16). The games list (hub) shows one short line under the banner: **"500 pts = 1 raffle entry"**.
-9. Beside it, **"Raffle entries: N"**, where N is 1 (for checking in) plus those earned. Under it, in small text, "120 pts to the next", or nothing once both are earned. It updates when the points do (S08-AC15).
+9. Beside it, **"Raffle entries: N"**, where N is 1 (for checking in) plus those earned. Under it, in small text, "120 pts to the next". It updates when the points do (S08-AC15).
 10. The phone can't tell whether its player is checked in (guests and players aren't linked), so the 1 is assumed.
 
 ### No more giving points
@@ -85,11 +85,11 @@ points"). It was already switched off for the party.
 
 ## Acceptance criteria
 
-- [x] AC-1: A player's earned entries are min(2, floor(points / 500)) from the leaderboard summary; a removed player has none.
+- [x] AC-1: A player's earned entries are floor(points / 500), with no cap from the leaderboard summary; a removed player has none.
 - [x] AC-2: The raffle draws over guests' tickets and players' earned entries, each equally likely; over many seeded draws a player with 2 entries wins about twice as often as a guest with 1 ticket.
 - [x] AC-3: Claimed on an earned entry uses up one of that player's entries; Not here skips the player for this prize only; a new raffle skips no one.
 - [x] AC-4: The TV's flip names and counts include players with entries left, and say "entries".
-- [x] AC-5: The phone's games list says "500 pts = 1 raffle entry" and "Raffle entries: N" (1 plus earned), with "X pts to the next" until both are earned.
+- [x] AC-5: The phone's games list says "500 pts = 1 raffle entry" and "Raffle entries: N" (1 plus earned), with "X pts to the next".
 - [x] AC-6: Controls' Raffle section lists players with entries left, with their points and entries.
 - [x] AC-7: Giving points is gone: there's no give-points panel, no Donations card, no donation toast; a `donate` request is refused; past donation entries still count when points are rebuilt.
 

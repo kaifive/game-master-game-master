@@ -24,7 +24,7 @@ describe("raffle entries from games (spec 34)", () => {
       </PackRoot>,
     );
     expect(screen.getByText("Raffle entries: 3")).toBeInTheDocument();
-    expect(screen.queryByText(/to the next/)).toBeNull();
+    expect(screen.getByText("200 pts to the next")).toBeInTheDocument();
   });
 
   test("S34-AC6: Controls' Raffle section lists the players with earned entries left", () => {

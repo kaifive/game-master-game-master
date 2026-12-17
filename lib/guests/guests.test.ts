@@ -10,6 +10,7 @@ import {
   raffleStep,
   raffleView,
   type RaffleCtx,
+  type RaffleState,
 } from "./raffle";
 import { MemoryGuestRepo } from "./repo.memory";
 import { guestKey, mergeUpload, parseGuestCsv } from "./rules";
@@ -353,6 +354,42 @@ describe("the raffle (spec 32)", () => {
     );
     expect(away.ok && away.raffle.names).toEqual(["a"]);
   });
+
+  it("S32-AC16: the last prize's winner can't win the next one, unless nobody else is left", () => {
+    const run = (r: RaffleState | null, guests: Guest[], at: number) => {
+      const start = raffleStep(r, guestEntrants(guests), "start", undefined, ctx(at));
+      if (!start.ok) throw new Error(start.message);
+      // randomInt 0 always picks the first entrant still in the draw.
+      const stop = raffleStep(
+        start.raffle,
+        guestEntrants(guests),
+        "stop",
+        start.raffle.drawId,
+        ctx(at + 1, () => 0),
+      );
+      if (!stop.ok) throw new Error(stop.message);
+      return { start: start.raffle, stop: stop.raffle };
+    };
+    const guests = [guest("a", { extra: 3 }), guest("b")];
+    const first = run(null, guests, 0);
+    expect(first.stop.winner?.guestId).toBe("a");
+    const claimed = raffleStep(
+      first.stop,
+      guestEntrants(guests),
+      "claim",
+      first.stop.drawId,
+      ctx(LAND_MS + 10),
+    );
+    if (!claimed.ok) throw new Error(claimed.message);
+    // a still holds tickets, but sits out the next prize: it isn't flipped and can't win.
+    const second = run(claimed.raffle, guests, LAND_MS + 20);
+    expect(second.start.names).toEqual(["b"]);
+    expect(second.stop.winner?.guestId).toBe("b");
+    // Only a left in the draw: a can win again rather than nobody.
+    const onlyA = [guest("a", { extra: 3 })];
+    const alone = run(claimed.raffle, onlyA, LAND_MS + 30);
+    expect(alone.stop.winner?.guestId).toBe("a");
+  });
 });
 
 describe("allergies (spec 33)", () => {
@@ -392,8 +429,8 @@ describe("raffle entries from games (spec 34)", () => {
     };
   };
 
-  it("S34-AC1: one entry per 500 points, never more than 2", () => {
-    expect([0, 499, 500, 999, 1000, 1400, 5000].map(earnedEntries)).toEqual([0, 0, 1, 1, 2, 2, 2]);
+  it("S34-AC1: one entry per 500 points, with no cap of its own", () => {
+    expect([0, 499, 500, 999, 1000, 1400, 1500].map(earnedEntries)).toEqual([0, 0, 1, 1, 2, 2, 3]);
     expect(playerEntrants([{ id: "m", nickname: "Mai", points: 1100 }], { m: 1 })[0]).toEqual({
       id: "p:m",
       name: "Mai",
