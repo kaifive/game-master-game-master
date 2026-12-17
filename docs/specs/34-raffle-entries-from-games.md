@@ -7,10 +7,10 @@
 ## Summary
 
 Playing solo games earns extra raffle entries, automatically (Khai,
-2026-12-16): every 300 points is one more entry, up to 4. Nobody buys
+2026-12-16, changed 2026-12-17): every 500 points is one more entry, up to 2. Nobody buys
 anything. Earned entries go into the raffle under the player's nickname,
 beside the one ticket every guest gets for checking in. Phones keep it super
-simple (Khai): "300 pts = 1 raffle entry" and "Raffle entries: 3".
+simple (Khai): "500 pts = 1 raffle entry" and "Raffle entries: 2".
 
 Giving points to a team goes away for good (Khai: "no more concept of donating
 points"). It was already switched off for the party.
@@ -24,10 +24,10 @@ points"). It was already switched off for the party.
 
 ### Earning
 
-1. A player earns `min(4, floor(points / 300))` entries (Khai, 2026-12-16).
+1. A player earns `min(2, floor(points / 500))` entries (Khai, 2026-12-17; was 300 points, up to 4).
    - `points` is the player's total on the leaderboard (spec 04).
    - With giving gone, that total is solo game points, the best run on each game, plus any host bonus.
-   - The most a player can score is 1,400 (14 games × 100), so 4 entries means a near-perfect night.
+   - The most a player can score is 1,400 (14 games × 100), so 2 entries takes 1,000 points, a strong night.
 2. Entries are worked out whenever they're needed, from the leaderboard summary (one RTDB read). Nothing is stored per player except entries used up (Behavior 5).
 3. A player who's removed or banned (spec 07) has no entries.
 
@@ -45,8 +45,8 @@ points"). It was already switched off for the party.
 
 ### On the phone
 
-8. Super simple (Khai, 2026-12-16). The games list (hub) shows one short line under the banner: **"300 pts = 1 raffle entry"**.
-9. Beside it, **"Raffle entries: N"**, where N is 1 (for checking in) plus those earned. Under it, in small text, "120 pts to the next", or nothing once all 4 are earned. It updates when the points do (S08-AC15).
+8. Super simple (Khai, 2026-12-16). The games list (hub) shows one short line under the banner: **"500 pts = 1 raffle entry"**.
+9. Beside it, **"Raffle entries: N"**, where N is 1 (for checking in) plus those earned. Under it, in small text, "120 pts to the next", or nothing once both are earned. It updates when the points do (S08-AC15).
 10. The phone can't tell whether its player is checked in (guests and players aren't linked), so the 1 is assumed.
 
 ### No more giving points
@@ -85,11 +85,11 @@ points"). It was already switched off for the party.
 
 ## Acceptance criteria
 
-- [x] AC-1: A player's earned entries are min(4, floor(points / 300)) from the leaderboard summary; a removed player has none.
+- [x] AC-1: A player's earned entries are min(2, floor(points / 500)) from the leaderboard summary; a removed player has none.
 - [x] AC-2: The raffle draws over guests' tickets and players' earned entries, each equally likely; over many seeded draws a player with 2 entries wins about twice as often as a guest with 1 ticket.
 - [x] AC-3: Claimed on an earned entry uses up one of that player's entries; Not here skips the player for this prize only; a new raffle skips no one.
 - [x] AC-4: The TV's flip names and counts include players with entries left, and say "entries".
-- [x] AC-5: The phone's games list says "300 pts = 1 raffle entry" and "Raffle entries: N" (1 plus earned), with "X pts to the next" until all 4 are earned.
+- [x] AC-5: The phone's games list says "500 pts = 1 raffle entry" and "Raffle entries: N" (1 plus earned), with "X pts to the next" until both are earned.
 - [x] AC-6: Controls' Raffle section lists players with entries left, with their points and entries.
 - [x] AC-7: Giving points is gone: there's no give-points panel, no Donations card, no donation toast; a `donate` request is refused; past donation entries still count when points are rebuilt.
 
@@ -105,7 +105,7 @@ points"). It was already switched off for the party.
   - The TV counts (AC-4).
   - Controls' earned list (AC-6).
   - No give-points panel (AC-7).
-- **E2E:** extend `raffle.spec.ts`. A player scores a game to 300+ (via a host bonus), sees "1 earned" on the phone, and the TV's count goes up by one (AC-1, AC-4, AC-5).
+- **E2E:** extend `raffle.spec.ts`. A player scores a game to 500+ (via a host bonus), sees "1 earned" on the phone, and the TV's count goes up by one (AC-1, AC-4, AC-5).
 
 ## Out of scope
 

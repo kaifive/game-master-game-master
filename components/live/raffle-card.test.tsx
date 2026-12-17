@@ -8,22 +8,22 @@ import type { AdminLiveView } from "@/lib/live";
 import { RaffleCard } from "./live-controls";
 
 describe("raffle entries from games (spec 34)", () => {
-  test("S34-AC5: the phone says 300 pts = 1 raffle entry, its entries, and the points to the next", () => {
+  test("S34-AC5: the phone says 500 pts = 1 raffle entry, its entries, and the points to the next", () => {
     const { rerender } = render(
       <PackRoot styleRef={holiday2026.style}>
         <RaffleEntries total={680} />
       </PackRoot>,
     );
     const box = within(screen.getByRole("region", { name: "Raffle entries" }));
-    expect(box.getByText("300 pts = 1 raffle entry")).toBeInTheDocument();
-    expect(box.getByText("Raffle entries: 3")).toBeInTheDocument();
-    expect(box.getByText("220 pts to the next")).toBeInTheDocument();
+    expect(box.getByText("500 pts = 1 raffle entry")).toBeInTheDocument();
+    expect(box.getByText("Raffle entries: 2")).toBeInTheDocument();
+    expect(box.getByText("320 pts to the next")).toBeInTheDocument();
     rerender(
       <PackRoot styleRef={holiday2026.style}>
         <RaffleEntries total={1300} />
       </PackRoot>,
     );
-    expect(screen.getByText("Raffle entries: 5")).toBeInTheDocument();
+    expect(screen.getByText("Raffle entries: 3")).toBeInTheDocument();
     expect(screen.queryByText(/to the next/)).toBeNull();
   });
 

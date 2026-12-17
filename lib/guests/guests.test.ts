@@ -392,11 +392,9 @@ describe("raffle entries from games (spec 34)", () => {
     };
   };
 
-  it("S34-AC1: one entry per 300 points, never more than 4", () => {
-    expect([0, 299, 300, 599, 600, 1199, 1200, 1400, 5000].map(earnedEntries)).toEqual([
-      0, 0, 1, 1, 2, 3, 4, 4, 4,
-    ]);
-    expect(playerEntrants([{ id: "m", nickname: "Mai", points: 650 }], { m: 1 })[0]).toEqual({
+  it("S34-AC1: one entry per 500 points, never more than 2", () => {
+    expect([0, 499, 500, 999, 1000, 1400, 5000].map(earnedEntries)).toEqual([0, 0, 1, 1, 2, 2, 2]);
+    expect(playerEntrants([{ id: "m", nickname: "Mai", points: 1100 }], { m: 1 })[0]).toEqual({
       id: "p:m",
       name: "Mai",
       tickets: 1,
@@ -406,7 +404,7 @@ describe("raffle entries from games (spec 34)", () => {
   it("S34-AC2: guests' tickets and players' entries are drawn alike: 2 entries win about twice as often as 1 ticket", () => {
     const all = [
       ...guestEntrants([guest("lan")]),
-      ...playerEntrants([{ id: "m", nickname: "Mai", points: 600 }]),
+      ...playerEntrants([{ id: "m", nickname: "Mai", points: 1000 }]),
     ];
     const wins: Record<string, number> = {};
     const rand = seeded(5);
@@ -420,7 +418,7 @@ describe("raffle entries from games (spec 34)", () => {
   });
 
   it("S34-AC3: Claimed on an earned entry uses one up; Not here skips the player for this prize only", () => {
-    const players = [{ id: "m", nickname: "Mai", points: 650 }];
+    const players = [{ id: "m", nickname: "Mai", points: 1100 }];
     const ctx = (now: number): RaffleCtx => ({
       now,
       id: () => `d${String(now)}`,

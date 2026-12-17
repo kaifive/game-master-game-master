@@ -34,10 +34,10 @@ export const GUEST_NAME_MAX = 60;
 export const MAX_EXTRA = 99;
 
 /** Points for each raffle entry earned from games, and the most a player can earn (spec 34). */
-export const ENTRY_POINTS = 300;
-export const MAX_EARNED = 4;
+export const ENTRY_POINTS = 500;
+export const MAX_EARNED = 2;
 
-/** A player's earned raffle entries: one per 300 points, up to 4 (S34-AC1). */
+/** A player's earned raffle entries: one per 500 points, up to 2 (S34-AC1). */
 export const earnedEntries = (points: number) =>
   Math.min(MAX_EARNED, Math.max(0, Math.floor(points / ENTRY_POINTS)));
 export const ALLERGIES_MAX = 120;
