@@ -26,6 +26,9 @@ export const holiday2026: EventConfig = {
   soloGamePoints: 100,
   // The TV's slideshow: Khai's "Tv photos" folder, shared as anyone with the link (spec 35).
   photosFolder: "https://drive.google.com/drive/folders/1Ux3XNSEtZWCzxilh48e4On-m6mppwrXT",
+  // The guest list (spec 36). Public on purpose (Khai, 2026-12-17): anyone with this link can read it.
+  guestSheet:
+    "https://docs.google.com/spreadsheets/d/1PoRvCEPeOumSOG-4nOY_7eqLdLPHaFHnKEcZCzHQ8b0/edit",
   // Games can be played again; each player's best run counts. Decide before the party.
   replayable: true,
   games: [

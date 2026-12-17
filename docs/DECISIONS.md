@@ -1011,3 +1011,19 @@ the Realtime Database (ADR-048); nothing is written back to the Sheet.
 by anyone with its link, so the link is handled like a secret. Google is asked at most once a minute. Events without a
 Sheet keep the CSV upload.
 
+## ADR-053: The guest Sheet's link may be in the event file
+
+**Status:** accepted (Khai, 2026-12-17). Supersedes ADR-052's rule that the link lives only in the server's environment.
+
+Setting an environment variable in Vercel was one more step before the party,
+and Khai doesn't mind the guest list being readable by anyone who finds the
+link ("idc about the security").
+
+**Decision:** the event file names the Sheet (`guestSheet`). `GUEST_SHEET_<SLUG>`
+in the server's environment still overrides it, for an event that wants the link
+kept private. End-to-end runs set `GM_GUEST_SHEET=off` so CI never reads real guests.
+
+**Consequences:** the repository is public, so the guest list, allergies
+included, can be read by anyone who finds the link in it. Moving the link back
+out means making a new Sheet (or turning link sharing off), since the old link
+stays in the repository's history.
