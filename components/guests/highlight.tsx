@@ -24,7 +24,8 @@ export function AllergyBadge({ text }: { text: string }) {
       title={`Allergies: ${text}`}
       className="inline-flex max-w-full items-center gap-1 rounded-gm bg-gm-warning px-2 py-0.5 text-sm font-bold text-gm-bg"
     >
-      <span aria-hidden="true">⚠</span>
+      {/* U+FE0F asks for the color emoji, not the plain text sign. */}
+      <span aria-hidden="true">{"\u26A0\uFE0F"}</span>
       <span className="sr-only">Allergies: </span>
       <span className="min-w-0 truncate">{text}</span>
     </span>
