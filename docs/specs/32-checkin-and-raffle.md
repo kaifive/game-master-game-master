@@ -29,7 +29,7 @@ Then the next raffle can start.
 ### The guest list
 
 1. Each event has one guest list. A **guest** has a name, an optional family, whether they're checked in, how they got on the list (`list` from the CSV, `door` by hand), extra tickets (0 or more) and tickets won (0 or more).
-2. **Upload (Controls, admin only).** Khai picks a `.csv` file.
+2. **Upload (Controls, admin only).** Khai picks a `.csv` file. (An event with a guest Sheet reads it from there instead and has no upload: spec 36.)
    - One column: each row is a guest's name, with no family.
    - Two or more columns: the first is the family, the second the name; later columns are ignored. An empty family means no family.
    - A first row reading `name`, `family`, `family,name` or `name,family` (any case) is a header and skipped. With `name,family` the columns swap.

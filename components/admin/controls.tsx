@@ -920,6 +920,7 @@ export function Controls({
   section = "dashboard",
   links = [],
   photosUrl = null,
+  guestSheetUrl = null,
 }: {
   slug: string;
   name: string;
@@ -931,6 +932,8 @@ export function Controls({
   links?: ShareLink[];
   /** The slideshow's Drive folder, for the TV section (spec 35); null when the event names none. */
   photosUrl?: string | null;
+  /** The event's guest Sheet, for the Check-in section (spec 36); null when it has none. */
+  guestSheetUrl?: string | null;
   /** Whether the event has teams or live games: shows the Showdown card and Who's played (S11-AC1, S24-AC2). */
   live?: boolean;
 }) {
@@ -1087,7 +1090,7 @@ export function Controls({
       {section === "checkin" && (
         <>
           <Links links={link("checkin")} />
-          <GuestsCard slug={slug} />
+          <GuestsCard slug={slug} sheetUrl={guestSheetUrl} />
         </>
       )}
 

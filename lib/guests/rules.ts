@@ -65,6 +65,10 @@ export const cleanAllergies = (raw: string): string | null => {
   return NOTHING.has(v.toLowerCase().replace(/\.$/, "")) ? null : v;
 };
 
+/** Whether the first row is a header naming a Name column (a Sheet must have one, S36-AC4). */
+export const hasNameHeader = (text: string) =>
+  (csvRows(text)[0] ?? []).some((f) => COLUMNS[cleanField(f).toLowerCase()] === "name");
+
 /**
  * The RSVP file (S32-AC1, S33-AC14): one column of names, or family, name and
  * allergies. A header row names the columns in any order and is skipped.

@@ -79,3 +79,30 @@ describe("Controls' Check-in section (spec 33)", () => {
     expect(await screen.findByRole("checkbox", { name: /Not Yet/ })).not.toBeChecked();
   });
 });
+
+describe("Controls' Guests card with a guest Sheet (spec 36)", () => {
+  const sheet = "https://docs.google.com/spreadsheets/d/abc123/edit";
+
+  test("S36-AC6: with a Sheet the card links to it and has no upload", async () => {
+    render(
+      <AdminRoot>
+        <GuestsCard slug={holiday2026.slug} sheetUrl={sheet} />
+      </AdminRoot>,
+    );
+    const open = await screen.findByRole("link", { name: /Open the Sheet/ });
+    expect(open).toHaveAttribute("href", sheet);
+    expect(open).toHaveAttribute("target", "_blank");
+    expect(screen.getByText("Changes show here within a minute.")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Upload the RSVP list/)).not.toBeInTheDocument();
+  });
+
+  test("S36-AC6: without a Sheet the card keeps the upload", async () => {
+    render(
+      <AdminRoot>
+        <GuestsCard slug={holiday2026.slug} />
+      </AdminRoot>,
+    );
+    expect(await screen.findByLabelText(/Upload the RSVP list/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Open the Sheet/ })).not.toBeInTheDocument();
+  });
+});

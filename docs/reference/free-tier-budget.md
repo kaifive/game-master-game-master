@@ -32,6 +32,10 @@ The TV slideshow (spec 35) shows photos straight from Google Drive, so it uses
 none of Blob, Vercel or Firebase transfer. Its photo list is one Drive read a
 minute (cached), and a TV showing it asks our server once every 2 minutes.
 
+The guest Sheet (spec 36) is read from Google at most once a minute (cached),
+only while someone has check-in or Controls open. The guest list is written
+only when the Sheet changed, so it adds no Realtime Database writes in a loop.
+
 Kept drawings (ADR-032) are SVGs of a few KB, one upload per finished run
 of a game with `keepDrawings`: 50 players × 3 Quick Draw runs is ~150
 uploads and under 10 MB.

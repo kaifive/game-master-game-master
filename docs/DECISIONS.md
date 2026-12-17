@@ -989,3 +989,25 @@ it, the server keeps the last list it read and logs the failure, and the fix is
 the parser or a switch to the Drive API with a key. Anyone with the folder link
 can see the photos, which is the same as anyone in the room.
 
+## ADR-052: The guest list is kept in a Google Sheet, merged on read
+
+**Status:** accepted (Khai, 2026-12-16). Changes spec 32's upload for events that name a Sheet.
+
+Khai wants the RSVP list kept without passing CSV files around, and Claude to
+be able to keep it for him. The repository is public, so guests' names and
+allergies (children's included) can't be committed to it.
+
+**Decision:** each event's guest list is a Google Sheet shared as "anyone with
+the link". Because that link opens the list, it lives only in the server's
+environment (`GUEST_SHEET_<SLUG>`, set in Vercel), never in the event file or
+anywhere in the repository. Each load of the guest list reads the Sheet's CSV export (cached 60
+seconds) and, if it changed since the last merge (a hash kept on the list),
+merges it in one transaction: new rows added, matches kept with their check-in
+and tickets, list guests gone from the Sheet removed unless checked in, door
+guests untouched. A Sheet that can't be read changes nothing. Check-ins stay in
+the Realtime Database (ADR-048); nothing is written back to the Sheet.
+
+**Consequences:** the Sheet, and so the guest list with allergies, can be read
+by anyone with its link, so the link is handled like a secret. Google is asked at most once a minute. Events without a
+Sheet keep the CSV upload.
+
