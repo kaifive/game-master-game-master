@@ -43,6 +43,16 @@ export const StatusBadge = ({ status }: { status: EventStatus }) => (
   </span>
 );
 
+/** A number on a dashboard: a small label over the value. Goes in a <dl>. */
+export function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid gap-0.5 rounded-gm bg-gm-bg p-3">
+      <dt className="text-xs font-bold text-gm-text-muted">{label}</dt>
+      <dd className="m-0 text-2xl font-bold tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
 export const field =
   "min-h-11 w-full min-w-0 rounded-gm border border-gm-border bg-gm-surface px-3 text-base text-gm-text placeholder:text-gm-text-muted";
 

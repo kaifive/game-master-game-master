@@ -261,7 +261,10 @@ export function WordGame({ view: raw, onMove, busy }: GameRendererProps) {
       >
         {LEGEND.map(({ mark, swatch, label }) => (
           <li key={mark} className="flex items-center gap-1">
-            <span aria-hidden="true" className={cx("size-3 rounded-sm", swatch)} />
+            <span
+              aria-hidden="true"
+              className={cx("size-3 rounded-sm ring-1 ring-gm-text-muted", swatch)}
+            />
             {label}
           </li>
         ))}

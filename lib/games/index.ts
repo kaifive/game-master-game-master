@@ -17,6 +17,7 @@ export type { CacheView } from "./cache/logic";
 export {
   colorDistance,
   colorShare,
+  COLOR_WHEEL,
   FULL_AT as COLOR_FULL_AT,
   ZERO_AT as COLOR_ZERO_AT,
   hsvToRgb,

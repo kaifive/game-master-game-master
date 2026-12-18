@@ -74,6 +74,10 @@ export function wheelPoint(hex: string): { x: number; y: number } {
   return { x: Math.sin(rad) * s, y: -Math.cos(rad) * s };
 }
 
+/** The color wheel as a CSS background: red at the top, white in the middle. Players' wheel and the host's heatmap share it. */
+export const COLOR_WHEEL =
+  "radial-gradient(closest-side, #fff, rgba(255,255,255,0)), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)";
+
 /** The target's brightness, to two places: the wheel is drawn at it. */
 const brightnessOf = (hex: string) => Math.round(toHsv(fromHex(hex)).v * 100) / 100;
 

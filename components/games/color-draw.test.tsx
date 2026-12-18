@@ -36,6 +36,10 @@ describe("Color Matcher and Quick Draw screens (spec 18)", () => {
       .previousElementSibling as HTMLElement;
     wheel.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 }) as DOMRect;
     fireEvent.pointerDown(wheel, { clientX: 50, clientY: 0 }); // the top edge: red
+    // A drag the browser takes back ends: moving after a cancel changes nothing.
+    fireEvent.pointerCancel(wheel);
+    fireEvent.pointerMove(wheel, { clientX: 100, clientY: 50 });
+    expect(screen.getByRole("img", { name: "Your color: #FF0000" })).toBeInTheDocument();
     fireEvent.pointerUp(wheel);
     expect(screen.getByRole("img", { name: "Your color: #FF0000" })).toBeInTheDocument();
     // The same choices by keyboard: the logo's purple.

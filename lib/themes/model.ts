@@ -90,6 +90,9 @@ export const CONTRAST_PAIRS: ContrastPair[] = [
   { fg: "tile-present-ink", bg: "tile-present", min: LARGE },
   { fg: "tile-absent-ink", bg: "tile-absent", min: LARGE },
   { fg: "buzzer-ink", bg: "buzzer", min: LARGE },
+  // Secret Word's marks: a letter in the page's background color on green and on yellow (QA F13).
+  { fg: "bg", bg: "success", min: NORMAL },
+  { fg: "bg", bg: "warning", min: NORMAL },
 ];
 
 /** A variant only changes tokens, icons and decorations (S09-AC5). */

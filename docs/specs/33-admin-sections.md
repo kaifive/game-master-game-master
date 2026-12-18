@@ -79,7 +79,7 @@ search matched; the admin Guests section can add guests too.
 
 ### Solo games dashboard (QA F14, 2026-12-18)
 
-Solo games opens on **How the games are going**: tiles for players playing (of all players), games played (runs, replays count), scores in and games per player; then **Most played**, every solo game ranked by how many players started it, each with a bar, its runs, scores, the average and best score against what it's worth; then each Color Matcher's heatmap (spec 18). It costs one read per play, so it loads when the section opens and on **Refresh**, never on a timer (about 750 reads for 50 players and 15 games; see the free-tier budget). It loads on its own, without holding up the section's other buttons.
+Solo games opens on **How the games are going**: tiles for players playing (of all players), games played (runs, replays count), scores in and games per player; then **Most played**, every solo game ranked by how many players started it, each with a bar, its runs, scores, the average and best score against what it's worth; then each Color Matcher's heatmap (spec 18). It costs one read per play, so it loads when the section opens and on **Refresh**, never on a timer (about 750 reads for 50 players and 15 games; see the free-tier budget). It loads on its own, without holding up the section's other buttons; if it doesn't come back it says so ("The numbers didn't load…") and Refresh tries again.
 
 ### No more "Upcoming" (ADR-049)
 
