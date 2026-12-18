@@ -488,7 +488,7 @@ describe("Controls teams", () => {
     ]);
   });
 
-  test("S33-AC18 S18-AC10: Solo games opens on a dashboard: who's playing, the most played games, and Color Matcher's heatmap", async () => {
+  test("S33-AC18: Solo games opens on a dashboard: who's playing and the most played games", async () => {
     server((body) => ({
       status: 200,
       json: {
@@ -534,14 +534,6 @@ describe("Controls teams", () => {
                     worth: 100,
                   },
                 ],
-                colors: [
-                  {
-                    gameId: "color-matcher",
-                    title: "Color Matcher",
-                    target: "#882E7E",
-                    picks: ["#882E7E", "#8A307F", "#22AA44"],
-                  },
-                ],
               },
             }
           : {}),
@@ -573,13 +565,8 @@ describe("Controls teams", () => {
     ]);
     // Games no one has played fold into one line.
     expect(card).toHaveTextContent("Not played yet: Tap Masher");
-    const heat = within(card).getByRole("region", { name: "Color Matcher heatmap" });
-    expect(heat).toHaveTextContent(
-      "Color Matcher: 3 picks · average match 67% · 2 got full points",
-    );
-    expect(
-      within(heat).getByRole("img", { name: /around the target #882E7E/ }),
-    ).toBeInTheDocument();
+    // The heatmap was a one-off check of the scoring, not a Controls feature.
+    expect(within(card).queryByRole("region", { name: /heatmap/ })).toBeNull();
     // It loads once on opening, then only on Refresh: a read per play, never on a timer.
     expect(sent).toEqual([{ action: "stats" }]);
     await userEvent.setup().click(within(card).getByRole("button", { name: "Refresh" }));
@@ -597,7 +584,7 @@ describe("Controls teams", () => {
               status: "live",
               players,
               teams: null,
-              stats: { players: 2, playing: 0, runs: 0, scored: 0, games: [], colors: [] },
+              stats: { players: 2, playing: 0, runs: 0, scored: 0, games: [] },
             },
           },
     );

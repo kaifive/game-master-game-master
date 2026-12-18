@@ -79,7 +79,7 @@ search matched; the admin Guests section can add guests too.
 
 ### Solo games dashboard (QA F14, 2026-12-18)
 
-Solo games opens on **How the games are going**: tiles for players playing (of all players), games played (runs, replays count), scores in and games per player; then **Most played**, every solo game ranked by how many players started it, each with a bar, its runs, scores, the average and best score against what it's worth; then each Color Matcher's heatmap (spec 18). It costs one read per play, so it loads when the section opens and on **Refresh**, never on a timer (about 750 reads for 50 players and 15 games; see the free-tier budget). It loads on its own, without holding up the section's other buttons; if it doesn't come back it says so ("The numbers didn't load…") and Refresh tries again.
+Solo games opens on **How the games are going**: tiles for players playing (of all players), games played (runs, replays count), scores in and games per player; then **Most played**, every solo game ranked by how many players started it, each with a bar, its runs, scores, the average and best score against what it's worth. It costs one read per play, so it loads when the section opens and on **Refresh**, never on a timer (about 750 reads for 50 players and 15 games; see the free-tier budget). It loads on its own, without holding up the section's other buttons; if it doesn't come back it says so ("The numbers didn't load…") and Refresh tries again.
 
 ### No more "Upcoming" (ADR-049)
 
@@ -187,7 +187,7 @@ hard to set up, and the showdown dropdown hard to use. So:
 - [x] AC-13: Every admin section, the dashboard and the drawer pass the layout sweep at 375 px and 1024 px with no page-level sideways scroll.
 - [x] AC-15: Showdowns lists every showdown with its own Start, marks the ones played tonight, and says how many have been played.
 - [x] AC-16: Teams sets up in order (choose captains, captains create their teams, open teams; QA round F, spec 03 AC-11 and AC-12), and makes a captain straight from the list of players without a team.
-- [x] AC-18: Solo games opens on a dashboard: players playing, games played, scores in, games per player, every solo game ranked by players with runs, scores, average and best, and each Color Matcher's heatmap; it loads on opening and on Refresh only (QA F14).
+- [x] AC-18: Solo games opens on a dashboard: players playing, games played, scores in, games per player, every solo game ranked by players with runs, scores, average and best, it loads on opening and on Refresh only (QA F14).
 - [x] AC-17: A player's tools are grouped (Points, Team, Games) with restart, remove and ban folded under More; a select and its button are one control under one label.
 
 ## Tests

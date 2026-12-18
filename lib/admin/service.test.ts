@@ -187,7 +187,7 @@ describe("controls", () => {
     expect(await total(mai.id)).toBe(0);
   });
 
-  it("S33-AC18: the solo games dashboard counts players and runs, ranks games by players, and gathers color picks", async () => {
+  it("S33-AC18: the solo games dashboard counts players and runs, and ranks games by players", async () => {
     const put = (id: string, gameId: string, over: Partial<PlayRecord>) =>
       deps.plays.update(SLUG, gameId, id, () => ({ ...play(id, 0), gameId, ...over }));
     await put(mai.id, "trivia", { best: 80, runs: 3 });
@@ -215,9 +215,6 @@ describe("controls", () => {
     ]);
     // Every solo game is listed, played or not; nothing is read unless asked.
     expect(stats?.games.length).toBe(event.games.filter((g) => g.mode === "solo").length);
-    expect(stats?.colors).toEqual([
-      { gameId: "color-matcher", title: "Color Matcher", target: "#882E7E", picks: ["#8A307F"] },
-    ]);
     expect((await controlsView(deps, event)).stats).toBeUndefined();
   });
 
