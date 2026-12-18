@@ -9,6 +9,7 @@ export {
   rank,
   rankTeams,
   standingsFor,
+  PHONE_TOP,
   TOP,
   type Donation,
   type Ranked,

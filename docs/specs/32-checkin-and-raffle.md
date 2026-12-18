@@ -69,12 +69,15 @@ Then the next raffle can start.
     - It uses a cryptographically secure random number (`crypto.randomInt`).
     - The flipping names are decoration only: what's showing when Stop is pressed doesn't affect the pick.
     - **No winner twice in a row (Khai, 2026-12-17).** Whoever claimed the last prize sits out the next raffle: they aren't flipped and can't be drawn. They're back in for the raffle after. If they're the only one with tickets left, they can win. (A guest and a player nickname aren't linked, so the same person on both lists isn't caught.)
+    - **Nobody wins more than twice in a night (Khai, 2026-12-18),** however many tickets or entries they hold: after a second Claimed they're out of every later draw. The same caveat applies: a guest and a nickname are counted apart.
+    - Entries are counted at Stop, not ahead of time: points earned between raffles count in the next draw. Controls' Raffle section explains this under "How the draw is fair".
 13. **Steps**, by the host from Controls or a signed-in TV:
     - **Start** (only when nobody is being drawn): the names start flipping on the TV. Refused with "Nobody left to draw." when no tickets remain, and with "End the showdown first." while a showdown runs.
     - **Stop** (while flipping): the server draws the winner and records when the names land, 3.5 s later. Until then every screen eases the names to a stop on the winner.
     - **Claimed** (once a winner has landed): that guest's `won` goes up by 1, using up one ticket. The raffle ends; the next Start begins a new raffle.
     - **Not here** (once a winner has landed): that guest is skipped for the rest of this raffle (Khai, 2026-11-25), keeps their tickets for later raffles, and the names start flipping again at once.
-14. **The raffle screen.** The host switches the TV to Raffle from Controls or the TV host bar, as with Leaderboard and Showdown (S24-AC9). Starting a raffle switches it there.
+14. **The raffle screen.** The host switches the TV to Raffle from Controls or the TV's views menu (spec 35). Starting a raffle switches it there. There are several raffles through the night, so **leaving the raffle screen starts the next one afresh** (Khai, 2026-12-18): a winner already landed on screen counts as Claimed (they were handed the prize); a draw still flipping or landing is dropped and uses nothing up. Coming back always shows "Get ready…".
+    - On the TV each name flips over on its card, about 6 a second, the same motion as after Stop (Khai, 2026-12-18: "i like after click").
 15. **Space or click on a signed-in TV.** On the raffle screen:
     - While idle, space or a click starts.
     - While flipping, space or a click stops.
@@ -198,6 +201,9 @@ The name is held up on a big score card, the way every result is at this party (
 - [x] AC-14: The check-in page, the Guests card and the TV raffle screen pass the layout sweep (375 px phone, tablet, 1920 and 1280 TV) with no page-level sideways scroll.
 - [x] AC-15: The TV raffle holds the name on a score card: "And the winner is…" while landing; once landed the card is gold, "Winner!" shows, and confetti fires once for that draw; never under reduced motion.
 - [x] AC-16: The last prize's winner isn't flipped and can't win the next raffle, unless nobody else holds a ticket.
+- [x] AC-17: Nobody can win more than twice in a night, however many entries they hold; with only such people left, Start says "Nobody left to draw.".
+- [x] AC-18: Leaving the raffle screen claims a winner already landed and drops a draw still flipping or landing; coming back shows a fresh raffle.
+- [x] AC-19: Controls' Raffle section says how the draw is fair: drawn at Stop from the entries at that moment, one equal chance per entry, no winner twice in a row or more than twice a night.
 
 ## Tests
 

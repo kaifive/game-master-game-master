@@ -262,7 +262,7 @@ export async function rebuild(
 export const TEAM_PHASE_TOP = 5;
 
 /**
- * The phone's leaderboard: top 10 and the player's own place (S05-AC2), and
+ * The phone's leaderboard: top 5 and the player's own place (S05-AC2), and
  * in the team phase the teams and the player's team's place (S03-AC8).
  */
 export async function phoneStandings(

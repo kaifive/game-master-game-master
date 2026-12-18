@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BoardRow, RecentAward } from "./model";
-import { leadChange, newAwards, rank, standingsFor, TOP } from "./rules";
+import { leadChange, newAwards, PHONE_TOP, rank, standingsFor } from "./rules";
 
 const row = (id: string, nickname: string, points: number): BoardRow => ({
   id,
@@ -35,9 +35,9 @@ describe("standingsFor", () => {
   const rows = Array.from({ length: 15 }, (_, i) =>
     row(`p${String(i)}`, `P${String(i).padStart(2, "0")}`, 150 - i * 10),
   );
-  it("S05-AC2: the top 10, and the player's own place even outside it", () => {
+  it("S05-AC2: the top 5, and the player's own place even outside it", () => {
     const s = standingsFor(rows, "p12");
-    expect(s.top).toHaveLength(TOP);
+    expect(s.top).toHaveLength(PHONE_TOP);
     expect(s.top[0]?.nickname).toBe("P00");
     expect(s.me).toEqual({ rank: 13, points: 30 });
     expect(standingsFor(rows, "p1").me).toEqual({ rank: 2, points: 140 });

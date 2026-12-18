@@ -6,6 +6,8 @@ import {
   drawTicket,
   guestEntrants,
   LAND_MS,
+  leaveRaffle,
+  MAX_WINS,
   playerEntrants,
   raffleStep,
   raffleView,
@@ -389,6 +391,78 @@ describe("the raffle (spec 32)", () => {
     const onlyA = [guest("a", { extra: 3 })];
     const alone = run(claimed.raffle, onlyA, LAND_MS + 30);
     expect(alone.stop.winner?.guestId).toBe("a");
+  });
+
+  it("S32-AC17: nobody wins more than twice in a night, however many entries", () => {
+    const guests = [guest("a", { extra: 9 }), guest("b"), guest("c")];
+    let r: RaffleState | null = null;
+    let at = 0;
+    const winners: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const start = raffleStep(r, guestEntrants(guests), "start", undefined, ctx(at));
+      if (!start.ok) throw new Error(start.message);
+      const stop = raffleStep(
+        start.raffle,
+        guestEntrants(guests),
+        "stop",
+        start.raffle.drawId,
+        ctx(at + 1, () => 0),
+      );
+      if (!stop.ok) throw new Error(stop.message);
+      winners.push(stop.raffle.winner?.guestId ?? "");
+      const claim = raffleStep(
+        stop.raffle,
+        guestEntrants(guests),
+        "claim",
+        stop.raffle.drawId,
+        ctx(at + LAND_MS + 10),
+      );
+      if (!claim.ok) throw new Error(claim.message);
+      r = claim.raffle;
+      at += LAND_MS + 100;
+    }
+    // a, then b (a sat out), a again, then a is out for the night: b, c... b and c.
+    expect(winners.filter((w) => w === "a")).toHaveLength(MAX_WINS);
+    expect(r?.wins).toMatchObject({ a: 2 });
+    // With only a left, maxed out, nobody is left to draw.
+    const onlyA = raffleStep(
+      r,
+      guestEntrants([guest("a", { extra: 9 })]),
+      "start",
+      undefined,
+      ctx(at),
+    );
+    expect(onlyA).toEqual({ ok: false, message: "Nobody left to draw." });
+  });
+
+  it("S32-AC18: leaving the raffle screen starts the next raffle afresh; a winner on screen counts as claimed", () => {
+    const guests = [guest("a"), guest("b")];
+    const start = raffleStep(null, guestEntrants(guests), "start", undefined, ctx(0));
+    if (!start.ok) throw new Error(start.message);
+    // Still flipping: dropped, nothing used up.
+    expect(leaveRaffle(start.raffle, ctx(10))).toMatchObject({
+      ok: true,
+      raffle: { status: "idle" },
+    });
+    expect(leaveRaffle(start.raffle, ctx(10))).not.toHaveProperty("claim");
+    const stop = raffleStep(
+      start.raffle,
+      guestEntrants(guests),
+      "stop",
+      start.raffle.drawId,
+      ctx(1, () => 0),
+    );
+    if (!stop.ok) throw new Error(stop.message);
+    // Still landing: dropped too.
+    expect(leaveRaffle(stop.raffle, ctx(100))).not.toHaveProperty("claim");
+    // Landed: the winner was handed the prize.
+    const left = leaveRaffle(stop.raffle, ctx(LAND_MS + 10));
+    expect(left).toMatchObject({
+      ok: true,
+      claim: "a",
+      raffle: { status: "idle", lastWinner: "a" },
+    });
+    expect(leaveRaffle(null, ctx(0))).toBeNull();
   });
 });
 

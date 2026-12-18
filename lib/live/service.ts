@@ -6,10 +6,10 @@ import {
   entrantPool,
   guestEntrants,
   playerEntrants,
+  leaveRaffle,
   raffleStep,
   raffleView,
   type Entrant,
-  type RaffleState,
   spendTicket,
   type GuestRepo,
   type RaffleOutcome,
@@ -45,7 +45,7 @@ import {
   resetTeam,
   roster,
 } from "./played";
-import { withFinished, type LiveRepo, type LiveState } from "./repo";
+import { withFinished, type KeptEntry, type LiveRepo, type LiveState } from "./repo";
 import { controlsView, liveView, type LiveView } from "./view";
 
 /** Everything the live service needs (spec 11). */
@@ -235,26 +235,44 @@ function teamsProblem(
 async function entrantsFor(deps: LiveDeps, slug: string) {
   const [list, board] = await Promise.all([deps.guests.read(slug), deps.points.board.read(slug)]);
   const guests = guestEntrants(list.guests);
+  // Players on the board, plus those who started over with entries earned (S34-AC8).
+  const players = (state: Pick<LiveState, "kept">) => {
+    const on = new Set(board.players.map((p) => p.id));
+    return [...board.players, ...(state.kept ?? []).filter((k) => !on.has(k.id))];
+  };
   return {
-    board,
-    with: (r: RaffleState | null): Entrant[] => [
+    players,
+    with: (state: Pick<LiveState, "raffle" | "kept">): Entrant[] => [
       ...guests,
-      ...playerEntrants(board.players, r?.playerWins),
+      ...playerEntrants(players(state), state.raffle?.playerWins),
     ],
   };
 }
 
+/**
+ * A player started over (S34-AC8): what they earned stays theirs, so their
+ * earned raffle entries stay in the draw under the old nickname. Nothing is
+ * kept for a player with no entries.
+ */
+export async function keepEarned(live: LiveRepo, slug: string, player: KeptEntry): Promise<void> {
+  if (earnedEntries(player.points) === 0) return;
+  await live.update(slug, (cur) => ({
+    ...cur,
+    kept: [...(cur.kept ?? []).filter((k) => k.id !== player.id), player],
+  }));
+}
+
 /** The raffle as the TV and Controls see it (spec 32). */
 async function raffleFor(deps: LiveDeps, slug: string, state: LiveState): Promise<RaffleView> {
-  const all = (await entrantsFor(deps, slug)).with(state.raffle);
+  const all = (await entrantsFor(deps, slug)).with(state);
   return raffleView(state.raffle, entrantPool(all, state.raffle?.skipped ?? []), deps.now());
 }
 
 /** Players with earned entries left, for Controls' Raffle section (S34-AC6). */
 async function earnedFor(deps: LiveDeps, slug: string, state: LiveState) {
-  const { board } = await entrantsFor(deps, slug);
+  const { players } = await entrantsFor(deps, slug);
   const wins = state.raffle?.playerWins ?? {};
-  return board.players
+  return players(state)
     .map((p) => ({
       name: p.nickname,
       points: p.points,
@@ -307,7 +325,7 @@ async function runRaffle(
       box.showdown = true;
       return null;
     }
-    const out = raffleStep(cur.raffle, entrants.with(cur.raffle), step, drawId, {
+    const out = raffleStep(cur.raffle, entrants.with(cur), step, drawId, {
       now,
       id: deps.id,
       randomInt: deps.randomInt,
@@ -436,16 +454,27 @@ export async function adminLiveAction(
     }));
   } else if (body.action === "screen") {
     const screen = body.screen;
-    const box: { playing?: true } = {};
+    const now = deps.now();
+    const box: { playing?: true; claim?: string } = {};
     await deps.live.update(event.slug, (cur) => {
       // A round being played can't vanish from the room (S35-AC2).
       if (cur.screen === "showdown" && screen !== "showdown" && cur.session?.step === "play") {
         box.playing = true;
         return null;
       }
+      // Leaving the raffle: coming back starts the next raffle afresh (S32-AC18).
+      const left =
+        cur.screen === "raffle" && screen !== "raffle"
+          ? leaveRaffle(cur.raffle, { now, id: deps.id, randomInt: deps.randomInt })
+          : null;
+      if (left?.ok) {
+        if (left.claim) box.claim = left.claim;
+        return { ...cur, screen, raffle: left.raffle };
+      }
       return { ...cur, screen };
     });
     if (box.playing) throw new AppError("CONFLICT", "Wait for this round to finish.");
+    if (box.claim) await spendTicket(deps.guests, event.slug, box.claim, now);
   } else if (body.action === "raffle") {
     return adminLiveView(deps, event, await runRaffle(deps, event, body.step, body.drawId));
   } else {

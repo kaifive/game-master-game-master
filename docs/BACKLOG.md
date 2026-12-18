@@ -79,10 +79,10 @@ A feature item needs its spec at `Ready` before it starts.
   - [x] F2 Slideshow is the main screen: bigger frame filling most of the page; Scan to join above the top players; the QR's link carries the party code so the code isn't shown; latest-points toasts appear here
   - [x] F3 TV leaderboard is the end-of-night reveal: no QR, no latest points; switching to it animates the top players, then 3rd, 2nd and 1st team, announcement style
   - [x] F4 Controls' TV section: tap a view's card to show it on the TV (no separate button)
-  - [ ] F5 Raffle: the flipping looks like the after-Stop flip (card flips over); coming back to the raffle shows the start, not the last winner; nobody wins more than twice in a night, however many entries; explain the fairness (drawn at Stop from the entries at that moment)
-  - [ ] F6 Raffle names: winners from game entries show their nickname; "Not you" and Start over keep earned entries with the player who earned them
-  - [ ] F7 Phone: the raffle entries card goes under the games list, "Raffle entries: N" on the left and "500 pts = 1 raffle entry" on the right; check-in's Hide checked in is a toggle switch
-  - [ ] F8 Phone leaderboard: top 5 players and yourself with your rank if you're not in the top 5; every team; no need to join to see it
+  - [x] F5 Raffle: the flipping looks like the after-Stop flip (card flips over); coming back to the raffle shows the start, not the last winner; nobody wins more than twice in a night, however many entries; explain the fairness (drawn at Stop from the entries at that moment)
+  - [x] F6 Raffle names: winners from game entries show their nickname; "Not you" and Start over keep earned entries with the player who earned them
+  - [x] F7 Phone: the raffle entries card goes under the games list, "Raffle entries: N" on the left and "500 pts = 1 raffle entry" on the right; check-in's Hide checked in is a toggle switch
+  - [x] F8 Phone leaderboard: top 5 players and yourself with your rank if you're not in the top 5; every team; no need to join to see it
   - [ ] F9 Teams without joining: no phases, just teams open or closed; the host picks captains; a captain gets a Team tab (without a refresh) to create the team (name, color, picture; button "Create team"); nobody else joins teams; Controls shows when every captain has created their team; new teams show without a refresh
   - [ ] F10 Showdown start: the screen first introduces every team, animated, without scores; Controls shows which captains' phones are on the controller before Next
   - [ ] F11 Showdown rounds: submissions revealed between rounds in a fun way, all teams together rather than instantly

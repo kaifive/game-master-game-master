@@ -12,6 +12,7 @@ import {
   adminLiveView,
   finishLive,
   followCaptain,
+  keepEarned,
   phaseChangeProblem,
   phoneLiveView,
   playerLiveAction,
@@ -599,5 +600,36 @@ describe("raffle entries from games on the live screen (spec 34)", () => {
     expect(view.earned).toEqual([{ name: "Mai", points: 1000, entries: 2 }]);
     const tv = await phoneLiveView(deps, event, null, null, true);
     expect(tv.raffle?.names).toEqual(["Mai"]);
+  });
+
+  it("S34-AC8: a player who starts over keeps their earned entries in the draw under the old nickname", async () => {
+    await keepEarned(deps.live, event.slug, { id: "m1", nickname: "Mai", points: 1000 });
+    // Under 500 points: nothing to keep.
+    await keepEarned(deps.live, event.slug, { id: "m2", nickname: "Bao", points: 450 });
+    const view = await adminLiveAction(deps, event, { action: "raffle", step: "start" });
+    expect(view.raffle).toMatchObject({ people: 1, tickets: 2 });
+    expect(view.earned).toEqual([{ name: "Mai", points: 1000, entries: 2 }]);
+  });
+
+  it("S32-AC18: switching the TV away from a landed raffle claims it; coming back shows a fresh raffle", async () => {
+    await deps.points.board.upsert(event.slug, {
+      id: "m1",
+      nickname: "Mai",
+      teamId: null,
+      points: 1000,
+    });
+    const start = await adminLiveAction(deps, event, { action: "raffle", step: "start" });
+    const drawId = start.raffle.drawId ?? undefined;
+    await adminLiveAction(deps, event, {
+      action: "raffle",
+      step: "stop",
+      ...(drawId ? { drawId } : {}),
+    });
+    clock += 1_000_000;
+    await adminLiveAction(deps, event, { action: "screen", screen: "slideshow" });
+    const back = await adminLiveAction(deps, event, { action: "screen", screen: "raffle" });
+    expect(back.raffle.status).toBe("idle");
+    // The win used up one of Mai's two earned entries.
+    expect(back.earned).toEqual([{ name: "Mai", points: 1000, entries: 1 }]);
   });
 });

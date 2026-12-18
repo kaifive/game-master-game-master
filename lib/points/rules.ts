@@ -33,11 +33,17 @@ export const rank = (rows: BoardRow[]): Ranked[] =>
 export const rankTeams = (rows: TeamRow[]): RankedTeam[] =>
   places(rows, (r) => r.name).map(({ row, rank }) => ({ ...row, rank }));
 
-/** The phone's view: the top 10, and the player's own place wherever it is (S05-AC2). */
+/** Players on a phone's leaderboard (Khai, 2026-12-18: "only show top 5 and yourself"). */
+export const PHONE_TOP = 5;
+
+/** The phone's view: the top 5, and the player's own place wherever it is (S05-AC2). */
 export function standingsFor(rows: BoardRow[], playerId: string | null) {
   const ranked = rank(rows);
   const mine = playerId ? ranked.find((r) => r.id === playerId) : undefined;
-  return { top: ranked.slice(0, TOP), me: mine ? { rank: mine.rank, points: mine.points } : null };
+  return {
+    top: ranked.slice(0, PHONE_TOP),
+    me: mine ? { rank: mine.rank, points: mine.points } : null,
+  };
 }
 
 /** Awards that weren't in the last update. The first update has none to announce (S05-AC5). */

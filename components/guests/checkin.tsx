@@ -1,5 +1,6 @@
 "use client";
 
+import { Toggle } from "@/components/ui/toggle";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { CheckIcon } from "@/components/icons/game";
 import { useHydrated } from "@/components/motion";
@@ -340,17 +341,7 @@ export function CheckinPage({ slug }: { slug: string }) {
             className={field}
           />
         </label>
-        <label className="flex min-h-11 items-center gap-3 text-lg">
-          <input
-            type="checkbox"
-            checked={hide}
-            onChange={(e) => {
-              setHide(e.target.checked);
-            }}
-            className="size-6 accent-gm-accent"
-          />
-          Hide checked in
-        </label>
+        <Toggle label="Hide checked in" checked={hide} onChange={setHide} className="text-lg" />
       </div>
       {notice && (
         <p role="status" className="m-0 font-bold text-gm-success">

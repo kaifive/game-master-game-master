@@ -217,12 +217,13 @@ export function RaffleEntries({ total }: { total: number }) {
       aria-label="Raffle entries"
       className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-gm bg-gm-surface px-4 py-3 ring-1 ring-gm-border"
     >
-      <p className="m-0 text-sm font-bold text-gm-text-muted">
-        {String(ENTRY_POINTS)} pts = 1 raffle entry
-      </p>
-      <p className="m-0 text-right">
+      {/* Entries on the left, the rule on the right (Khai, 2026-12-18). */}
+      <p className="m-0">
         <span className="block text-lg font-bold">Raffle entries: {1 + earned}</span>
         <span className="block text-sm text-gm-text-muted">{toNext} pts to the next</span>
+      </p>
+      <p className="m-0 text-right text-sm font-bold text-gm-text-muted">
+        {String(ENTRY_POINTS)} pts = 1 raffle entry
       </p>
     </section>
   );
@@ -246,7 +247,6 @@ function GameList({ event, status }: { event: PublicEvent; status: EventStatus }
   return (
     <section aria-label="Tonight's games" className="grid gap-4">
       {loading && <Skeleton label="Loading your scores" className="h-10 w-full" />}
-      {device?.active && !loading && <RaffleEntries total={device.total} />}
       {device?.active && !loading && scorable.length > 0 && (
         <Progress
           done={scorable.filter((r) => r.group === "scored").length}
@@ -259,6 +259,8 @@ function GameList({ event, status }: { event: PublicEvent; status: EventStatus }
           <GameRow key={r.game.id} row={r} loading={loading} />
         ))}
       </ul>
+      {/* Under the games, so the games come first (Khai, 2026-12-18). */}
+      {device?.active && !loading && <RaffleEntries total={device.total} />}
     </section>
   );
 }
@@ -289,15 +291,16 @@ export function LiveView({ event }: { event: PublicEvent }) {
   );
 }
 
-/** The Leaderboard tab: teams in the team phase, then players (S05-AC2, S03-AC8). */
+/**
+ * The Leaderboard tab: teams in the team phase, then players (S05-AC2,
+ * S03-AC8). Open without joining (Khai, 2026-12-18).
+ */
 export function LeaderboardView({ event }: { event: PublicEvent }) {
   return (
     <>
       <EventBanner event={event} title="Leaderboard" />
       <Body>
-        <JoinGate>
-          <PhoneLeaderboard slug={event.slug} />
-        </JoinGate>
+        <PhoneLeaderboard slug={event.slug} />
       </Body>
     </>
   );

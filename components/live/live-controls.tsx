@@ -483,6 +483,27 @@ export function RaffleCard({ view, act, busy }: { view: AdminLiveView; act: Act;
             </ul>
           </details>
         )}
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">
+            How the draw is fair
+          </summary>
+          {/* Khai, 2026-12-18: "idk how the raffle fairness is working" (S32-AC19). */}
+          <ul className="m-0 grid gap-1 pl-5 text-sm text-pretty text-gm-text-muted">
+            <li>
+              Nothing is picked ahead of time: the winner is drawn on the server the moment you
+              press Stop, from everyone&apos;s entries at that moment.
+            </li>
+            <li>
+              Every entry is one equal chance: a checked-in guest&apos;s tickets, plus 1 entry per
+              500 game points under the player&apos;s nickname. Points earned between raffles count
+              in the next draw.
+            </li>
+            <li>
+              Claimed uses up that entry. Nobody wins twice in a row, or more than twice in a night.
+            </li>
+            <li>Not here skips them for this prize only. The flipping names are just for show.</li>
+          </ul>
+        </details>
       </div>
     </Card>
   );

@@ -9,13 +9,16 @@ import { LAND_MS, type RaffleView } from "@/lib/guests";
 import { cx } from "@/lib/ui";
 
 /**
- * The TV's Raffle screen (spec 32): names flip fast; after Stop they slow over
+ * The TV's Raffle screen (spec 32): names flip over one by one; after Stop they slow over
  * LAND_MS and land on the winner at `landsAt`, the same moment on every TV.
  * The flipping is decoration: the server drew the winner when Stop was pressed.
  */
 
-/** Names a second while flipping. */
-const FLIPS_PER_S = 15;
+/**
+ * Names a second while flipping: slow enough that each name flips over on its
+ * card, the same motion as after Stop (Khai, 2026-12-18: "i like after click").
+ */
+const FLIPS_PER_S = 6;
 /** Name changes while landing, slowing as it goes. */
 const LANDING_FLIPS = 22;
 
@@ -43,8 +46,8 @@ type CardLook = "back" | "name" | "winner";
 
 /**
  * The name held up on a score card on its handle (S32-AC15). Keyed by the name,
- * so every change replays the card's motion: a tick while flipping fast, a
- * flip over while landing, and a bouncing flip up to gold for the winner.
+ * so every change replays the card's motion: a flip over for each name, while
+ * flipping and while landing, and a bouncing flip up to gold for the winner.
  */
 function RaffleCard({
   look,
@@ -52,7 +55,7 @@ function RaffleCard({
   children,
 }: {
   look: CardLook;
-  motion: "tick" | "flip" | "land" | null;
+  motion: "flip" | "land" | null;
   children: React.ReactNode;
 }) {
   return (
@@ -65,7 +68,6 @@ function RaffleCard({
           look === "name" &&
             "bg-[var(--gm-card,var(--gm-surface-raised))] text-[var(--gm-card-ink,var(--gm-text))]",
           look === "winner" && "bg-gm-tile-correct text-gm-tile-correct-ink",
-          motion === "tick" && "motion-safe:animate-[gm-raffle-tick_70ms_linear]",
           motion === "flip" &&
             "motion-safe:origin-top motion-safe:animate-[gm-raffle-flip_220ms_var(--gm-ease-out)]",
           motion === "land" &&
@@ -157,9 +159,7 @@ export function RaffleScreen({
           <RaffleCard
             key={`${status === "landed" ? "won" : "name"}:${name ?? ""}`}
             look={status === "landed" ? "winner" : "name"}
-            motion={
-              reduced ? null : status === "landed" ? "land" : status === "landing" ? "flip" : "tick"
-            }
+            motion={reduced ? null : status === "landed" ? "land" : "flip"}
           >
             {name ?? "Drawing…"}
           </RaffleCard>

@@ -311,11 +311,15 @@ The signature. A white card with black Oswald numerals on a candy-striped handle
 
 ### Raffle card (TV)
 
-The raffle holds the name up on one big score card on a handle (spec 32, S32-AC15): the frosted card back with "???" while idle, the white card while names flip (a 70 ms tick per name), then flips over each change as they slow under "And the winner is…". The winner's card flips up with a bounce onto `tile-correct` gold with `tile-correct-ink`, "Winner!" pops in at 10vh, and canvas confetti fires from both lower corners in `accent`, gold, `text` and `team-1`, three waves over about 2 s. It's the one loud moment on the TV, so nothing else on that screen moves. Reduced motion: no ticks, flips or confetti.
+The raffle holds the name up on one big score card on a handle (spec 32, S32-AC15): the frosted card back with "???" while idle, then the white card flipping over for each name, about 6 a second while flipping (QA 2026-12-18: the same flip as after Stop) and slowing under "And the winner is…". The winner's card flips up with a bounce onto `tile-correct` gold with `tile-correct-ink`, "Winner!" pops in at 10vh, and canvas confetti fires from both lower corners in `accent`, gold, `text` and `team-1`, three waves over about 2 s. It's the one loud moment on the TV, so nothing else on that screen moves. Reduced motion: no ticks, flips or confetti.
 
 ### Podium (TV)
 
 The TV's top three stand on the judges' podium: 2 left, 1 in the middle, 3 right. Each holds up a score card that grows with its score (the leader's on `gold` with `tile-correct-ink`, the others white), their name below, then a flat `surface-raised` step carrying the place numeral in its medal ink with a 4 px medal rule along its top. Steps are 5.5rem, 4rem and 3rem tall and four-fifths of the spot wide. It is the `podium` variant of the Leaderboard Row slot, so each pack draws its own.
+
+### Toggle
+
+An on/off switch for list filters such as Hide checked in: a 48 x 28 px rounded track (`border` off, `accent` on) with a 20 px `surface` knob that slides 20 px in 200 ms, the label beside it, 44 px tall in all. A real checkbox with `role="switch"` underneath; focus shows a 4 px `focus` ring on the track.
 
 ### Team reveal (TV)
 

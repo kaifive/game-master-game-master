@@ -175,7 +175,7 @@ hard to set up, and the showdown dropdown hard to use. So:
 - [x] AC-6: Every link to the TV display in admin opens in a new tab.
 - [x] AC-7: An event with no status, or a stored `upcoming`, is live: games and joining are open, there's no Start button or Upcoming badge; End the night and Reopen each ask first and work as before.
 - [x] AC-8: Clear test data works while live (after typing CLEAR) and is refused once ended.
-- [x] AC-9: Hide checked in hides checked-in guests and fully checked-in families on the check-in page and the admin Check-in section; the check-in page remembers it.
+- [x] AC-9: Hide checked in (a toggle switch, Khai 2026-12-18) hides checked-in guests and fully checked-in families on the check-in page and the admin Check-in section; the check-in page remembers it.
 - [x] AC-10: Searching highlights the matched part of names and families, ignoring case.
 - [x] AC-11: After any check-in action, the page shows the server's whole list, including other helpers' changes.
 - [x] AC-12: The admin Check-in section can add a guest (name, optional family).

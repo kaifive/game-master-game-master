@@ -89,8 +89,9 @@ points"). It was already switched off for the party.
 - [x] AC-2: The raffle draws over guests' tickets and players' earned entries, each equally likely; over many seeded draws a player with 2 entries wins about twice as often as a guest with 1 ticket.
 - [x] AC-3: Claimed on an earned entry uses up one of that player's entries; Not here skips the player for this prize only; a new raffle skips no one.
 - [x] AC-4: The TV's flip names and counts include players with entries left, and say "entries".
-- [x] AC-5: The phone's games list says "500 pts = 1 raffle entry" and "Raffle entries: N" (1 plus earned), with "X pts to the next".
+- [x] AC-5: Under the phone's games list, a card says "Raffle entries: N" (1 plus earned) with "X pts to the next" on the left, and "500 pts = 1 raffle entry" on the right (Khai, 2026-12-18).
 - [x] AC-6: Controls' Raffle section lists players with entries left, with their points and entries.
+- [x] AC-8: A player who starts over ("Not you? Start over") keeps their earned entries in the draw under their old nickname; the new player starts from 0 (Khai, 2026-12-18).
 - [x] AC-7: Giving points is gone: there's no give-points panel, no Donations card, no donation toast; a `donate` request is refused; past donation entries still count when points are rebuilt.
 
 ## Tests

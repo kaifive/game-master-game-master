@@ -27,7 +27,7 @@ describe("raffle entries from games (spec 34)", () => {
     expect(screen.getByText("200 pts to the next")).toBeInTheDocument();
   });
 
-  test("S34-AC6: Controls' Raffle section lists the players with earned entries left", () => {
+  test("S34-AC6 S32-AC19: Controls' Raffle section lists the players with earned entries left, and says how the draw is fair", () => {
     const view = {
       active: false,
       serverNow: 0,
@@ -59,5 +59,9 @@ describe("raffle entries from games (spec 34)", () => {
         "900 pts · 3 entries",
       ),
     ).toBeInTheDocument();
+    // S32-AC19: how the draw is fair, in plain words.
+    expect(screen.getByText("How the draw is fair")).toBeInTheDocument();
+    expect(screen.getByText(/drawn on the server the moment you press Stop/)).toBeInTheDocument();
+    expect(screen.getByText(/more than twice in a night/)).toBeInTheDocument();
   });
 });

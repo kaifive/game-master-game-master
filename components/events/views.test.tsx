@@ -268,6 +268,40 @@ describe("S02-AC14: before joining, the join form is the whole page", () => {
     expect(await screen.findByRole("region", { name: "Join the party" })).toBeInTheDocument();
     expect(screen.queryByText("Holiday Trivia")).toBeNull();
     expect(screen.queryByRole("region", { name: "Tonight's games" })).toBeNull();
+    // S05-AC7: just looking? The leaderboard is a tap away, no join needed.
+    expect(screen.getByRole("link", { name: "Just looking? See the leaderboard" })).toHaveAttribute(
+      "href",
+      `/${event.slug}/leaderboard`,
+    );
+    vi.unstubAllGlobals();
+  });
+
+  test("S05-AC7: the leaderboard shows without joining", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          Response.json(
+            url.includes("/leaderboard")
+              ? {
+                  top: [{ id: "p1", rank: 1, nickname: "Mai", points: 90 }],
+                  me: null,
+                  phase: "individual",
+                  teams: [],
+                  myTeam: null,
+                }
+              : { banned: false, player: null, restartsLeft: 1 },
+          ),
+        ),
+      ),
+    );
+    inPack(
+      <DeviceProvider slug={event.slug} identity="dev">
+        <LeaderboardView event={event} />
+      </DeviceProvider>,
+    );
+    expect(await screen.findByRole("list", { name: "Leaderboard" })).toHaveTextContent("Mai");
+    expect(screen.queryByRole("region", { name: "Join the party" })).toBeNull();
     vi.unstubAllGlobals();
   });
 });

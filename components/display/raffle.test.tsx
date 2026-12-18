@@ -42,7 +42,7 @@ afterEach(() => {
 describe("the TV raffle (spec 32)", () => {
   test("S32-AC9: names flip, slow after Stop, and land on the winner at landsAt, whatever was showing", () => {
     const r = raffle();
-    const seen = new Set([0, 70, 140, 210].map((t) => nameAt(r, 10_000 + t)));
+    const seen = new Set([0, 170, 340, 510].map((t) => nameAt(r, 10_000 + t)));
     expect(seen.size).toBeGreaterThan(1);
     const landing = raffle({ status: "landing", landsAt: 20_000, winner: "Lan" });
     expect(["Mai", "Bao", "Lan"]).toContain(nameAt(landing, 20_000 - LAND_MS / 2));
