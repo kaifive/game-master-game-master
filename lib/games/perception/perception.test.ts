@@ -16,26 +16,26 @@ describe("perception cores (spec 28)", () => {
       }
   });
 
-  it("S28-AC1: Staff Angle goes up to 180°, then 360°, then 540°, finer each round; full marks within 2°, falling fast to nothing at 27° off", () => {
+  it("S28-AC1: Staff Angle goes up to 180°, then a full turn that wraps past 360°, finer each round; full marks within 2°, falling fast to nothing at 27° off", () => {
     let wide2 = false;
-    let wide3 = false;
     for (const s of seeds) {
       const t1 = staffangleCore.deal(s, 1).target;
       expect(t1 % 15 === 0 && t1 >= 10 && t1 <= 170).toBe(true);
       const t2 = staffangleCore.deal(s, 2).target;
       expect(t2 % 5 === 0 && t2 >= 10 && t2 <= 350).toBe(true);
       const t3 = staffangleCore.deal(s, 3).target;
-      expect(t3 >= 10 && t3 <= 530).toBe(true);
+      expect(t3 >= 10 && t3 <= 350).toBe(true);
       wide2 ||= t2 > 180;
-      wide3 ||= t3 > 360;
     }
-    expect(wide2 && wide3).toBe(true);
-    expect(staffangleCore.scene({ level: 3, target: 450 }, "answer")).toEqual({
-      target: 450,
-      max: 540,
+    expect(wide2).toBe(true);
+    expect(staffangleCore.scene({ level: 3, target: 300 }, "answer")).toEqual({
+      target: 300,
+      max: 360,
     });
     expect(staffangleCore.valid({ level: 1, target: 35 }, 200)).toBe(false);
-    expect(staffangleCore.valid({ level: 3, target: 450 }, 540)).toBe(true);
+    expect(staffangleCore.valid({ level: 3, target: 300 }, 400)).toBe(false);
+    // Round the dial the short way: 359° is 3° off 2°.
+    expect(staffangleCore.closeness({ level: 2, target: 2 }, 359)).toBeCloseTo((24 / 25) ** 2);
     const t = { level: 1 as const, target: 35 };
     expect(staffangleCore.closeness(t, 37)).toBe(1);
     // A few degrees off still scores well; a rough guess barely scores.
@@ -47,9 +47,12 @@ describe("perception cores (spec 28)", () => {
   it("S28-AC1: Cut the Ribbon goes from halves and thirds to fifths and eighths to percentages; full marks within 1%, falling fast to nothing at 12% off", () => {
     for (const s of seeds) {
       expect([1 / 2, 1 / 3, 2 / 3, 1 / 4, 3 / 4]).toContain(ribbonCore.deal(s, 1).at);
+      // Written as numbers, like 3/8 (QA, 2026-12-18).
+      expect(ribbonCore.deal(s, 1).label).toMatch(/^\d\/\d of the way$/);
+      expect(ribbonCore.deal(s, 2).label).toMatch(/^\d\/[58] of the way$/);
       expect(ribbonCore.deal(s, 3).label).toMatch(/^\d0% of the way$/);
     }
-    const t = { level: 1 as const, at: 1 / 3, label: "one third of the way" };
+    const t = { level: 1 as const, at: 1 / 3, label: "1/3 of the way" };
     expect(ribbonCore.closeness(t, 1 / 3)).toBe(1);
     expect(ribbonCore.closeness(t, 1 / 3 + 0.01)).toBe(1);
     expect(ribbonCore.closeness(t, 1 / 3 + 0.065)).toBeCloseTo(0.25);

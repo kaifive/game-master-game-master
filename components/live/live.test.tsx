@@ -9,7 +9,8 @@ import { DemoFrame } from "./demo-frame";
 import { GameMenu, TvHostBar, TvViewMenu } from "./game-menu";
 import { LiveCard, WhosPlayed } from "./live-controls";
 import { LivePanel } from "./live-phone";
-import { ShowdownScreen, standingsRows } from "./live-tv";
+import { LiveTv, ShowdownScreen, standingsRows, TEAM_IN_MS, TEAMS_HOLD_MS } from "./live-tv";
+import { REVEAL_WAIT_MS, Reveal, RevealWait } from "./games/shared";
 import { STANDINGS_HOLD_MS, StandingsUpdate } from "./standings-update";
 import type { ActiveLiveView, LiveRenderer } from "./types";
 import { IDLE_POLL_MS, LIVE_POLL_MS, useLive } from "./use-live";
@@ -192,6 +193,56 @@ describe("the TV (spec 24)", () => {
   afterEach(() => {
     setReducedMotion(false);
     vi.useRealTimers();
+  });
+
+  test("S24-AC12: a showdown opens on its teams, one at a time and without scores, then the demo", () => {
+    vi.useFakeTimers();
+    const intro = active({ session: { ...active().session, step: "intro", round: 0 } });
+    wrap(<LiveTv view={intro} serverNow={() => 0} renderers={{ tap: stand }} />);
+    const teams = screen.getByRole("list", { name: "Teams in this showdown" });
+    expect(within(teams).getByText("Reds")).toBeInTheDocument();
+    expect(within(teams).getByText("Blues")).toBeInTheDocument();
+    expect(teams).not.toHaveTextContent(/40|10/);
+    expect(screen.queryByText("moving demo")).not.toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(2 * TEAM_IN_MS + TEAMS_HOLD_MS);
+    });
+    expect(screen.queryByRole("list", { name: "Teams in this showdown" })).not.toBeInTheDocument();
+    expect(screen.getByText("moving demo")).toBeInTheDocument();
+  });
+
+  test("S24-AC14: between rounds every team's answer waits face down, then they all flip together", () => {
+    vi.useFakeTimers();
+    const results = active({
+      session: { ...active().session, step: "results" },
+      teams: [
+        { id: "t1", name: "Reds", color: 1, score: 40, roundPoints: 30 },
+        { id: "t2", name: "Blues", color: 2, score: 10, roundPoints: 10 },
+      ],
+    });
+    const answers = (
+      <RevealWait.Provider value={REVEAL_WAIT_MS}>
+        <Reveal view={results} answer={(id) => (id === "t1" ? "12" : "9")} />
+      </RevealWait.Provider>
+    );
+    const { unmount } = wrap(answers);
+    expect(screen.getByText("Every answer is in…")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Answers coming up" })).not.toHaveTextContent(/12|9/);
+    act(() => {
+      vi.advanceTimersByTime(REVEAL_WAIT_MS);
+    });
+    const shown = screen.getByRole("list", { name: "Answers" });
+    expect(shown).toHaveTextContent("12");
+    expect(shown).toHaveTextContent("9");
+    unmount();
+    // Under reduced motion, and on a renderer alone, the answers are there at once.
+    setReducedMotion(true);
+    const { unmount: gone } = wrap(answers);
+    expect(screen.getByRole("list", { name: "Answers" })).toHaveTextContent("12");
+    gone();
+    setReducedMotion(false);
+    wrap(<Reveal view={results} answer={() => "1"} />);
+    expect(screen.getByRole("list", { name: "Answers" })).toBeInTheDocument();
   });
 
   test("S24-AC4: the intro plays the game's demo with its one line, and holds a still frame under reduced motion", () => {
@@ -389,9 +440,15 @@ describe("the TV (spec 24)", () => {
     vi.useRealTimers();
   });
 
-  test("S24-AC4: the demo shows the room in front of the TV, someone calling out an answer", () => {
-    wrap(<DemoFrame renderer={{ ...stand, say: "7!" }} line="Count them." />);
+  test("S24-AC4: the demo shows the room in front of the TV, someone calling out an answer, and says it goes in on the captain's phone", () => {
+    wrap(
+      <DemoFrame
+        renderer={{ ...stand, say: "7!", how: "Your captain puts it in on their phone." }}
+        line="Count them."
+      />,
+    );
     expect(screen.getByText("7!")).toBeInTheDocument();
+    expect(screen.getByText("Your captain puts it in on their phone.")).toBeInTheDocument();
   });
 
   const rows = standingsRows(
@@ -475,6 +532,30 @@ describe("Controls (spec 11, spec 24)", () => {
     expect(act).not.toHaveBeenLastCalledWith({ action: "end" });
     await user.click(screen.getByRole("button", { name: "Yes, end it" }));
     expect(act).toHaveBeenLastCalledWith({ action: "end" });
+  });
+
+  test("S24-AC13: before round 1 Controls shows whose captain's phone is on the controller", () => {
+    const intro = {
+      ...adminView(),
+      ...active({ session: { ...active().session, step: "intro", round: 0 } }),
+      next: "Start round 1",
+      controllers: ["t1"],
+    } as AdminLiveView;
+    const { rerender } = wrap(<LiveCard view={intro} act={vi.fn()} busy={false} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "1 of 2 captains' phones are on the controller. Waiting for Blues.",
+    );
+    const teams = screen.getByRole("list", { name: "Teams in the showdown" });
+    expect(within(teams).getByText("Phone on")).toBeInTheDocument();
+    expect(within(teams).getByText("No phone yet")).toBeInTheDocument();
+    rerender(
+      <PackRoot styleRef={holiday2026.style}>
+        <LiveCard view={{ ...intro, controllers: ["t1", "t2"] }} act={vi.fn()} busy={false} />
+      </PackRoot>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Every captain's phone is on the controller.",
+    );
   });
 
   test("S24-AC11: a showdown that needs more teams can't be started, and says why", () => {

@@ -135,8 +135,11 @@ describe("Memory Path (spec 27)", () => {
     r.play("t1", { square: [-1, -1] }, after + 5);
     show("path", r.view(cap("t1"), after + 10), after + 10);
     expect(screen.getByText("Out at 2")).toBeInTheDocument();
+    // The next team starts after the "stepped off" beat.
+    show("path", r.view(tv, after + 10), after + 10, "tv");
+    expect(screen.getByRole("status")).toHaveTextContent("Reds stepped off the path!");
     for (const [i, sq] of r.state.path.slice(1).entries())
-      r.play("t2", { square: sq }, after + 20 + i);
+      r.play("t2", { square: sq }, after + 3000 + i);
     show("path", r.view(tv, after + 100, true), after + 100, "tv");
     expect(screen.getByText("Blues made it across!")).toBeInTheDocument();
   });

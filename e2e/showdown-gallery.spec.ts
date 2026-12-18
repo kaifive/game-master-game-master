@@ -22,7 +22,7 @@ const GAMES = [
   "staffangle",
   "ribbon",
 ];
-const MOMENTS = ["intro", "ready", "show", "answer", "results", "final"];
+const MOMENTS = ["teams", "intro", "ready", "show", "answer", "results", "final"];
 
 for (const game of GAMES)
   test(`S24-AC9: ${game} lays out cleanly at every moment on the TV and phones`, async ({

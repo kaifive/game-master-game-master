@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { lapRounds, leadCounts } from "../fairness";
 import type { AnyShowdown, MoveResult, Role } from "../model";
 import { PLAYTEST_TEAM_COUNTS, playtest, type Bot, type BotContext } from "../playtest";
-import { dealPath, path, type PathState, type Square } from "./path";
-import { afterSwaps, shuffle, type ShuffleState } from "./shuffle";
+import { dealPath, OUT_MS, PATH_HOLD_MS, path, type PathState, type Square } from "./path";
+import { afterSwaps, shuffle, TIMEUP_MS, type ShuffleState } from "./shuffle";
 import { to21, type To21State } from "./to21";
 
 const T0 = 1_000_000;
@@ -70,16 +70,21 @@ describe("Snowball to 21", () => {
 });
 
 describe("Memory Path", () => {
-  it("S27-AC1: each round is harder: a longer path and less time to learn it", () => {
+  it("S27-AC1: each round is harder: a clearly longer path, lit a square at a time, then held whole", () => {
     const g = rig<PathState>(path);
     const rounds = [1, 2, 3, 4, 5, 6].map((r) => g.deal(r, 7, teams));
-    for (let i = 1; i < rounds.length; i++) {
-      const [a, b] = [rounds[i - 1], rounds[i]];
-      if (!a || !b) throw new Error("no round");
-      expect(b.path.length).toBeGreaterThan(a.path.length - 1);
-      expect(b.showEndsAt - b.startsAt).toBeLessThan(a.showEndsAt - a.startsAt);
+    const len = rounds.map((r) => r.path.length);
+    // Rounds 1 to 3 grow by at least three squares each (Khai, 2026-12-18).
+    expect((len[1] ?? 0) - (len[0] ?? 0)).toBeGreaterThanOrEqual(3);
+    expect((len[2] ?? 0) - (len[1] ?? 0)).toBeGreaterThanOrEqual(3);
+    for (let i = 1; i < rounds.length; i++)
+      expect(len[i] ?? 0).toBeGreaterThanOrEqual(len[i - 1] ?? 0);
+    for (const r of rounds) {
+      // Under half a second a square, then the whole path stays up for PATH_HOLD_MS.
+      expect((r.revealEndsAt - r.startsAt) / r.path.length).toBeLessThan(560);
+      expect(r.showEndsAt - r.revealEndsAt).toBe(PATH_HOLD_MS);
     }
-    expect(rounds[5]?.path.length).toBeGreaterThanOrEqual(18);
+    expect(len[5]).toBeGreaterThanOrEqual(18);
   });
 
   it("S27-AC1: deals a path from the seed, bottom to top, up/left/right, never doubling back, in length", () => {
@@ -134,12 +139,24 @@ describe("Memory Path", () => {
     s = g.step(s, "t1", { dir: wrong }, after + 10);
     expect(s.results.t1).toEqual({ reached: 4, crossed: false });
     expect((g.view(s, cap("t2"), after + 20).lit as Square[]).length).toBe(4);
-    // t2 is too slow on its first step.
-    s = g.tick(s, after + 10 + 5001);
+    // A beat to say who went out before the next team starts (Khai, 2026-12-18).
+    expect(g.view(s, tv, after + 20)).toMatchObject({
+      out: { teamId: "t1", why: "miss" },
+      crossing: null,
+    });
+    expect(g.move(s, "t2", { dir: "up" }, after + 20)).toMatchObject({ ok: false });
+    expect(g.view(s, cap("t2"), after + 10 + OUT_MS)).toMatchObject({
+      out: null,
+      crossing: "t2",
+      myTurn: true,
+    });
+    // t2 is too slow on its first step: time's up.
+    s = g.tick(s, after + 10 + OUT_MS + 5001);
     expect(s.results.t2).toEqual({ reached: 1, crossed: false });
+    expect(g.view(s, tv, after + 10 + OUT_MS + 5100).out).toEqual({ teamId: "t2", why: "time" });
     // t3 crosses.
     for (let i = 1; i < s.path.length; i++)
-      s = g.step(s, "t3", { dir: dirTo(i) }, after + 6000 + i);
+      s = g.step(s, "t3", { dir: dirTo(i) }, after + 2 * OUT_MS + 6000 + i);
     expect(s.winner).toBe("t3");
     // Of three rounds' 50: across 50, some squares right 40, none 25 (Khai, 2026-11-24).
     // Crossing pays the round's 50; going out pays 10% plus up to 60% by squares got right.
@@ -163,9 +180,10 @@ describe("Present Shuffle", () => {
     ).toEqual([1, 2, 0]);
     const g = rig<ShuffleState>(shuffle);
     const s = g.deal();
-    // One more present to follow each round (Khai, 2026-11-24), the best worth the round's 50.
-    expect([1, 2, 3].map((r) => g.deal(r).values.length)).toEqual([5, 6, 7]);
-    expect(new Set(s.values).size).toBe(5);
+    // 6, 9, then 16 presents to follow (Khai, 2026-12-18), the best worth the round's 50.
+    expect([1, 2, 3, 4].map((r) => g.deal(r).values.length)).toEqual([6, 9, 16, 16]);
+    expect(new Set(g.deal(3).values).size).toBe(16);
+    expect(new Set(s.values).size).toBe(6);
     expect(Math.max(...g.deal(3).values)).toBeLessThanOrEqual(50);
     expect(g.view(s, tv, T0 + 1000).shown).toEqual(s.values);
     expect(g.view(s, cap("t1"), T0 + 1000)).toMatchObject({ shown: null, swaps: null });
@@ -189,8 +207,15 @@ describe("Present Shuffle", () => {
     });
     s = g.tick(s, at + 15_001);
     expect(s.picks.t2).toBeNull();
-    s = g.step(s, "t3", { slot: 0 }, at + 15_100);
-    expect(g.over(s, at + 15_200)).toBe(true);
+    // "Time's up" shows for a beat before t3's turn starts (Khai, 2026-12-18).
+    expect(g.view(s, tv, at + 15_100)).toMatchObject({ timeUp: "t2", turn: null });
+    expect(g.move(s, "t3", { slot: 0 }, at + 15_100)).toMatchObject({ ok: false });
+    expect(g.view(s, cap("t3"), at + 15_000 + TIMEUP_MS)).toMatchObject({
+      timeUp: null,
+      myTurn: true,
+    });
+    s = g.step(s, "t3", { slot: 0 }, at + 15_000 + TIMEUP_MS + 100);
+    expect(g.over(s, at + 20_000)).toBe(true);
     const value = (slot: number) => s.values[s.slots[slot] ?? 0];
     expect(g.score(s)).toEqual({ t1: value(4), t2: 0, t3: value(0) });
   });

@@ -2,7 +2,7 @@
 
 import { CrossIcon } from "@/components/icons/game";
 import { Present } from "./flyby";
-import type { PathView, ShuffleView, Square, To21View } from "@/lib/live";
+import { litCount, type PathView, type ShuffleView, type Square, type To21View } from "@/lib/live";
 import { cx } from "@/lib/ui";
 import type { ActiveLiveView, LiveControllerProps, LiveRenderer, LiveTvProps } from "../types";
 import {
@@ -97,7 +97,9 @@ function To21Tv({ view, game, serverNow, revealed }: LiveTvProps) {
           doing="is up"
         />
       )}
-      <div className="flex items-center justify-center gap-[4vw]">
+      {/* The snowball holds the middle; the last turns fill in beside it, so nothing shifts (QA, 2026-12-18). */}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-[4vw]">
+        <span aria-hidden="true" />
         <div
           aria-label={`The snowball is at ${String(g.count)}`}
           className={cx(
@@ -110,7 +112,10 @@ function To21Tv({ view, game, serverNow, revealed }: LiveTvProps) {
           {g.count}
         </div>
         {!revealed && (
-          <ol aria-label="Last turns" className="m-0 grid list-none gap-[0.8vh] p-0">
+          <ol
+            aria-label="Last turns"
+            className="m-0 grid list-none content-center gap-[0.8vh] justify-self-start p-0"
+          >
             {g.history.slice(-6).map((h, i) => (
               <li
                 key={i}
@@ -228,18 +233,26 @@ function PathGrid({
   g,
   onTap,
   size,
+  lighting,
+  here,
 }: {
   g: PathView;
   onTap?: (square: Square) => void;
   size: "tv" | "small" | "phone";
+  /** While the path shows: how many of its squares are lit so far. */
+  lighting?: number;
+  /** The crossing team's color: its square right now is filled with it (Khai, 2026-12-18). */
+  here?: number | null;
 }) {
+  const shownSquares = lighting === undefined ? g.shown : g.shown.slice(0, lighting);
+  const last = g.crossing !== null ? g.progress[g.progress.length - 1] : undefined;
   return (
     <div
       role={onTap ? "group" : "img"}
       aria-label={onTap ? "The path grid" : `The path: ${String(g.lit.length)} squares lit`}
       className={cx(
         "mx-auto grid gap-[3px]",
-        size === "tv" ? "h-[72vh]" : size === "small" ? "h-[22vh]" : "w-full",
+        size === "tv" ? "h-[50vh]" : size === "small" ? "h-[22vh]" : "w-full",
       )}
       style={{
         gridTemplateColumns: `repeat(${String(g.cols)}, 1fr)`,
@@ -248,11 +261,17 @@ function PathGrid({
     >
       {Array.from({ length: g.rows }, (_, r) =>
         Array.from({ length: g.cols }, (_, c) => {
-          const shown = has(g.shown, c, r);
-          // The crossing team's right squares, in its color; once the round is over, the path is all gold.
+          const shown = has(shownSquares, c, r);
+          // The crossing team's right squares; once the round is over, the path is all gold.
           const mine = g.crossing !== null && has(g.progress, c, r);
           const lit = has(g.lit, c, r);
           const miss = g.lastMiss && g.lastMiss.square[0] === c && g.lastMiss.square[1] === r;
+          const isHere =
+            here !== undefined &&
+            here !== null &&
+            last !== undefined &&
+            last[0] === c &&
+            last[1] === r;
           const look = cx(
             "relative grid place-items-center rounded-[4px] font-gm-display font-bold",
             mine
@@ -261,9 +280,9 @@ function PathGrid({
                 ? "bg-gm-tile-correct text-gm-tile-correct-ink"
                 : "bg-gm-tile-absent",
             miss && "bg-gm-accent text-gm-text-on-accent",
+            isHere && "ring-4 ring-gm-tile-present",
           );
-          // Right so far: white with a check, never a team color that could pass for the gold path.
-          const style = undefined;
+          const style = isHere ? { background: team(here) } : undefined;
 
           return onTap ? (
             <button
@@ -292,6 +311,11 @@ function PathGrid({
   );
 }
 
+/** One line over the board, the same height whatever it says, so the board never jumps. */
+const Headline = ({ children }: { children: React.ReactNode }) => (
+  <div className="grid min-h-[12vh] content-center">{children}</div>
+);
+
 function PathTv({ view, game, serverNow, revealed }: LiveTvProps) {
   const g = game as PathView | null;
   const now = useServerTime(serverNow, !revealed);
@@ -318,35 +342,50 @@ function PathTv({ view, game, serverNow, revealed }: LiveTvProps) {
         />
       </div>
     );
-  // The grid in the middle of the TV, what's happening on the left, the order on the right (Khai, 2026-11-24).
+  // What's happening above the board, the board in the middle, the teams under it (Khai, 2026-12-18).
+  const lighting = showing ? litCount(g, now) : undefined;
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-[3vw]">
-      <div className="grid content-center gap-[2.4vh]">
+    <div className="grid justify-items-center gap-[1.6vh]">
+      <Headline>
         {showing ? (
           <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
-            Remember the path…
+            {lighting !== undefined && lighting < g.length
+              ? "Remember the path…"
+              : "Take a good look!"}
+          </p>
+        ) : g.out ? (
+          <p
+            role="status"
+            className="m-0 flex items-center justify-center gap-[0.4em] text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold"
+          >
+            <Swatch color={colorOf(view, g.out.teamId)} />
+            {g.out.why === "time"
+              ? `Time's up for ${nameOf(view, g.out.teamId)}!`
+              : `${nameOf(view, g.out.teamId)} stepped off the path!`}
           </p>
         ) : (
-          <>
+          <div className="grid w-[min(70vw,60rem)] gap-[0.6vh]">
             <TurnBanner
               view={view}
               team={g.crossing}
               endsAt={g.stepEndsAt}
               total={g.stepMs}
               now={now}
-              doing="is crossing"
+              doing={`is crossing · ${String(g.progress.length)} of ${String(g.length)}`}
             />
-            <p className="m-0 text-center font-gm-display text-[clamp(1.4rem,4vh,3rem)] font-bold text-gm-text-muted">
-              {g.progress.length} of {g.length} squares
-            </p>
-          </>
+          </div>
         )}
-      </div>
-      <PathGrid g={g} size="tv" />
+      </Headline>
+      <PathGrid
+        g={g}
+        size="tv"
+        {...(lighting !== undefined ? { lighting } : {})}
+        here={g.crossing !== null ? colorOf(view, g.crossing) : null}
+      />
       <Order
         view={view}
         order={g.order}
-        current={showing ? null : g.crossing}
+        current={showing || g.out ? null : g.crossing}
         note={(id) => {
           const res = g.results[id];
           return res ? (res.crossed ? "across" : `out at ${String(res.reached)}`) : null;
@@ -376,6 +415,20 @@ function PathController({ view, game, serverNow, revealed, send, busy }: LiveCon
     return (
       <PhoneNote title={res.crossed ? "You made it!" : `Out at ${String(res.reached)}`}>
         Watch the others.
+      </PhoneNote>
+    );
+  if (g.out)
+    return (
+      <PhoneNote
+        title={
+          g.out.why === "time"
+            ? `Time's up for ${nameOf(view, g.out.teamId)}`
+            : `${nameOf(view, g.out.teamId)} stepped off`
+        }
+      >
+        {g.order.indexOf(me) === g.order.indexOf(g.out.teamId) + 1
+          ? "You're next: get ready!"
+          : "Watch the TV."}
       </PhoneNote>
     );
   if (!g.myTurn)
@@ -598,58 +651,57 @@ function ShuffleTv({ view, game, serverNow, revealed }: LiveTvProps) {
   if (!g) return null;
   if (now < g.startsAt && !revealed)
     return <GetReady startsAt={g.startsAt} now={now} line="Find the biggest present!" />;
-  return (
-    <div
-      // The board beside the results, so neither is cut off (Khai, 2026-11-24); with
-      // more than three teams the result cards need the width, so they go under it.
-      className={cx(
-        "grid items-center gap-[3vh_3vw]",
-        revealed && view.teams.length > 3 ? "grid-cols-1" : "grid-cols-[auto_minmax(0,1fr)]",
-      )}
-    >
-      <PresentBoard
-        g={g}
-        view={view}
-        now={now}
-        small={revealed}
-        tight={revealed && view.teams.length > 3}
-      />
-      <div className="grid content-center gap-[2.4vh]">
-        {revealed ? (
+  if (revealed)
+    return (
+      <div className="grid justify-items-center gap-[2.4vh]">
+        <PresentBoard g={g} view={view} now={now} small tight />
+        <div className="w-full">
           <Reveal view={view} note={(t) => (g.picks[t] === null ? "Too slow" : null)} />
-        ) : now < g.showEndsAt ? (
-          <p className="m-0 font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
+        </div>
+      </div>
+    );
+  // Like the other games: what's happening above, the presents in the middle, the teams under them (Khai, 2026-12-18).
+  return (
+    <div className="grid justify-items-center gap-[1.6vh]">
+      <Headline>
+        {now < g.showEndsAt ? (
+          <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
             Find the biggest present…
           </p>
         ) : now < g.shuffleEndsAt ? (
-          <p className="m-0 font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
+          <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
             Follow them!
           </p>
+        ) : g.timeUp ? (
+          <p
+            role="status"
+            className="m-0 flex items-center justify-center gap-[0.4em] text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold"
+          >
+            <Swatch color={colorOf(view, g.timeUp)} />
+            Time&apos;s up for {nameOf(view, g.timeUp)}!
+          </p>
         ) : (
-          <TurnBanner
-            view={view}
-            team={g.turn}
-            endsAt={g.turnEndsAt}
-            total={g.pickMs}
-            now={now}
-            doing="picks"
-          />
+          <div className="grid w-[min(70vw,60rem)]">
+            <TurnBanner
+              view={view}
+              team={g.turn}
+              endsAt={g.turnEndsAt}
+              total={g.pickMs}
+              now={now}
+              doing="picks"
+            />
+          </div>
         )}
-        {!revealed && (
-          <Order
-            view={view}
-            order={g.order}
-            current={g.turn}
-            note={(id) =>
-              g.picks[id]
-                ? `+${String(g.picks[id].value)}`
-                : g.picks[id] === null
-                  ? "too slow"
-                  : null
-            }
-          />
-        )}
-      </div>
+      </Headline>
+      <PresentBoard g={g} view={view} now={now} small />
+      <Order
+        view={view}
+        order={g.order}
+        current={g.turn}
+        note={(id) =>
+          g.picks[id] ? `+${String(g.picks[id].value)}` : g.picks[id] === null ? "too slow" : null
+        }
+      />
     </div>
   );
 }
@@ -664,8 +716,16 @@ function ShuffleController({ view, game, serverNow, revealed, send, busy }: Live
     return <PhoneNote title="Watch the TV!">Follow the big presents as they shuffle.</PhoneNote>;
   if (me in g.picks)
     return (
-      <PhoneNote title={g.picks[me] ? `You got ${String(g.picks[me].value)}` : "Too slow"}>
+      <PhoneNote title={g.picks[me] ? `You got ${String(g.picks[me].value)}` : "Time's up"}>
         Watch the others pick.
+      </PhoneNote>
+    );
+  if (g.timeUp)
+    return (
+      <PhoneNote title={`Time's up for ${nameOf(view, g.timeUp)}`}>
+        {g.order.indexOf(me) === g.order.indexOf(g.timeUp) + 1
+          ? "You're next: get ready!"
+          : "Watch the TV."}
       </PhoneNote>
     );
   if (!g.myTurn)

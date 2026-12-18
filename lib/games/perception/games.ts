@@ -11,8 +11,18 @@ const between = (random: () => number, lo: number, hi: number) =>
 
 export type AngleTask = { level: Level; target: number };
 
-/** How far the staff can turn, by level: half a turn, a full turn, then one and a half (Khai, 2026-11-25). */
-export const STAFF_MAX: Record<Level, number> = { 1: 180, 2: 360, 3: 540 };
+/**
+ * How far the staff can turn, by level: half a turn, then a full turn. Past
+ * 360° it starts again from 0°, so going all the way round is never an
+ * answer of its own (Khai, 2026-12-18, replacing round 3's 540°).
+ */
+export const STAFF_MAX: Record<Level, number> = { 1: 180, 2: 360, 3: 360 };
+
+/** Degrees between two angles the short way round on a full dial, straight across on the half one. */
+export const angleOff = (a: number, b: number, max: number) => {
+  const d = Math.abs(a - b);
+  return max >= 360 ? Math.min(d % 360, 360 - (d % 360)) : d;
+};
 
 /**
  * Closeness that rewards skill: full marks within `exact`, falling off
@@ -32,7 +42,7 @@ export const staffangleCore: PerceptionCore<AngleTask, number> = {
   instructions: [
     "The screen says an angle, like 35°.",
     "Drag the staff round until you think it's right.",
-    "Round 1 goes up to 180°, round 2 a full turn (360°), round 3 one and a half turns (540°).",
+    "Round 1 goes up to 180°, rounds 2 and 3 a full turn (360°). Past 360° it starts again from 0°.",
     "Within 2° scores full points; a few more off and they drop fast.",
   ],
   deal(seed, level) {
@@ -47,7 +57,7 @@ export const staffangleCore: PerceptionCore<AngleTask, number> = {
   answerMs: (t) => STAFF_ANSWER_MS[t.level],
   answer: z.number(),
   valid: (t, a) => a >= 0 && a <= STAFF_MAX[t.level],
-  closeness: (t, a) => sharp(Math.abs(a - t.target), 2, 27),
+  closeness: (t, a) => sharp(angleOff(a, t.target, STAFF_MAX[t.level]), 2, 27),
   scene: (t) => ({ target: t.target, max: STAFF_MAX[t.level] }),
   truth: (t) => `${String(t.target)}°`,
   said: (_t, a) => `${String(Math.round(a))}°`,
@@ -57,23 +67,24 @@ export const staffangleCore: PerceptionCore<AngleTask, number> = {
 
 export type RibbonTask = { level: Level; at: number; label: string };
 
-const FRACTIONS: Record<1 | 2, [number, number, string][]> = {
+/** Where to cut, written as numbers, like 3/8, never in words (Khai, 2026-12-18). */
+const FRACTIONS: Record<1 | 2, [number, number][]> = {
   1: [
-    [1, 2, "half"],
-    [1, 3, "one third"],
-    [2, 3, "two thirds"],
-    [1, 4, "one quarter"],
-    [3, 4, "three quarters"],
+    [1, 2],
+    [1, 3],
+    [2, 3],
+    [1, 4],
+    [3, 4],
   ],
   2: [
-    [1, 5, "one fifth"],
-    [2, 5, "two fifths"],
-    [3, 5, "three fifths"],
-    [4, 5, "four fifths"],
-    [1, 8, "one eighth"],
-    [3, 8, "three eighths"],
-    [5, 8, "five eighths"],
-    [7, 8, "seven eighths"],
+    [1, 5],
+    [2, 5],
+    [3, 5],
+    [4, 5],
+    [1, 8],
+    [3, 8],
+    [5, 8],
+    [7, 8],
   ],
 };
 
@@ -83,7 +94,7 @@ export const ribbonCore: PerceptionCore<RibbonTask, number> = {
   demo: "Cut the ribbon at the right spot!",
   timeout: "Out of time? What's on your phone goes in.",
   instructions: [
-    "The screen says how far along to cut, like one third.",
+    "The screen says how far along to cut, like 1/3.",
     "Tap the ribbon where you'd cut it; tap again to move it.",
     "Lock it in. Spot on scores full points; a little off and they drop fast. Three cuts, each trickier.",
   ],
@@ -93,8 +104,8 @@ export const ribbonCore: PerceptionCore<RibbonTask, number> = {
       const tenths = pick(random, [1, 2, 3, 4, 6, 7, 8, 9]);
       return { level, at: tenths / 10, label: `${String(tenths * 10)}% of the way` };
     }
-    const [n, d, words] = pick(random, FRACTIONS[level]);
-    return { level, at: n / d, label: words === "half" ? "halfway" : `${words} of the way` };
+    const [n, d] = pick(random, FRACTIONS[level]);
+    return { level, at: n / d, label: `${String(n)}/${String(d)} of the way` };
   },
   showMs: () => 0,
   answerMs: () => 10_000,

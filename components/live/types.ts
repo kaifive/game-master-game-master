@@ -35,6 +35,8 @@ export type LiveRenderer = {
   Demo?: (props: { still: boolean }) => ReactNode;
   /** What a player calls out in the demo, under the drawn TV ("7!"), to show what the room does. */
   say?: string;
+  /** How the answer goes in, said under the demo: on the captain's phone (Khai, 2026-12-18). */
+  how?: string;
   /** Its own panel in Controls, for games the host steps through (spec 12). */
   Host?: (props: LiveHostProps) => ReactNode;
 };

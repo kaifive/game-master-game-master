@@ -1,7 +1,7 @@
 export { auction, auctionWinner, NUMBERS, type AuctionView } from "./auction";
 export { blindstop, exact, type BlindView } from "./blindstop";
 export { snatch, type Pair, type SnatchView } from "./snatch";
-export { path, type PathView, type Square } from "./path";
+export { litCount, path, type PathView, type Square } from "./path";
 export { shuffle, type ShuffleView } from "./shuffle";
 export { to21, type To21View } from "./to21";
 export { REVEAL_MS, stockings, type Opened, type StockingView } from "./stockings";

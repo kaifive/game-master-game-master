@@ -11,8 +11,10 @@ import { roundShare } from "./scoring";
  * Crossing scores most, getting part way less, and every team something.
  */
 /**
- * Each round is harder than the last (Khai, 2026-11-18): a longer path and
- * less time to learn it. Round n uses level n, the last level repeating.
+ * Each round is harder than the last: a clearly longer path each round
+ * (Khai, 2026-12-18). Squares light one at a time over `showMs`, a little
+ * under half a second each, and then the whole path holds for PATH_HOLD_MS.
+ * Round n uses level n, the last level repeating.
  */
 const Level = z
   .object({
@@ -23,13 +25,20 @@ const Level = z
   .refine((l) => l.minLength <= l.maxLength, "minLength must not be above maxLength");
 
 export const PATH_LEVELS = [
-  { minLength: 10, maxLength: 12, showMs: 7000 },
-  { minLength: 12, maxLength: 14, showMs: 6500 },
-  { minLength: 14, maxLength: 16, showMs: 6000 },
-  { minLength: 15, maxLength: 17, showMs: 5500 },
-  { minLength: 17, maxLength: 19, showMs: 5000 },
-  { minLength: 18, maxLength: 20, showMs: 4500 },
+  { minLength: 9, maxLength: 10, showMs: 5000 },
+  { minLength: 13, maxLength: 14, showMs: 6200 },
+  { minLength: 17, maxLength: 18, showMs: 7400 },
+  // About as long as a clean path on the 5 by 9 board gets.
+  { minLength: 18, maxLength: 19, showMs: 7600 },
+  { minLength: 19, maxLength: 20, showMs: 7800 },
+  { minLength: 19, maxLength: 20, showMs: 7800 },
 ];
+
+/** How long the whole path stays up once every square has lit (Khai, 2026-12-18). */
+export const PATH_HOLD_MS = 3000;
+
+/** How long "Time's up" or "Off the path" shows before the next team starts (Khai, 2026-12-18). */
+export const OUT_MS = 2500;
 
 const Content = z
   .object({
@@ -120,6 +129,11 @@ export type PathState = {
   results: Record<string, { reached: number; crossed: boolean }>;
   lastMiss: { teamId: string; square: Square } | null;
   winner: string | null;
+  /** When the lighting up ends; the whole path then holds until showEndsAt. */
+  revealEndsAt: number;
+  /** The team that just went out and why, shown until the next team starts at `nextAt`. */
+  lastOut: { teamId: string; why: "time" | "miss" } | null;
+  nextAt: number;
 };
 
 const crossing = (s: PathState) => (s.winner === null ? (s.order[s.at] ?? null) : null);
@@ -150,7 +164,10 @@ function out(s: PathState, now: number, miss: Square | null): PathState {
     lastMiss: miss ? { teamId, square: miss } : null,
     at: s.at + 1,
     progress: START,
-    stepEndsAt: now + s.stepMs,
+    // A beat to say who went out before the next team starts.
+    lastOut: { teamId, why: miss ? "miss" : "time" },
+    nextAt: now + OUT_MS,
+    stepEndsAt: now + OUT_MS + s.stepMs,
   };
 }
 
@@ -159,21 +176,15 @@ type ViewCtx = { role: Role; revealed: boolean; now: number };
 
 function view(s: PathState, _c: unknown, { role, revealed, now }: ViewCtx) {
   const showing = now < s.showEndsAt;
-  // While it shows, only the TV gets the path, a square at a time as it lights up.
+  // While it shows, only the TV gets the path; it lights one square at a time on
+  // the TV's own clock, every frame, so nothing jumps between polls (Khai, 2026-12-18).
   const shown = revealed
     ? s.path
-    : showing
-      ? role.kind === "tv" && now >= s.startsAt
-        ? s.path.slice(
-            0,
-            Math.min(
-              s.path.length,
-              Math.floor(((now - s.startsAt) / (s.showEndsAt - s.startsAt)) * s.path.length) + 1,
-            ),
-          )
-        : []
+    : showing && role.kind === "tv" && now >= s.startsAt
+      ? s.path
       : [];
   const team = crossing(s);
+  const between = now < s.nextAt;
   return {
     cols: s.cols,
     rows: s.rows,
@@ -181,19 +192,33 @@ function view(s: PathState, _c: unknown, { role, revealed, now }: ViewCtx) {
     order: s.order,
     startsAt: s.startsAt,
     showEndsAt: s.showEndsAt,
+    revealEndsAt: s.revealEndsAt,
     shown,
     /** Squares earlier teams got right: lit for everyone. */
     lit: s.path.slice(0, s.lit),
     /** The squares the crossing team has got right so far. */
     progress: s.path.slice(0, s.progress),
-    crossing: now >= s.showEndsAt ? team : null,
+    crossing: now >= s.showEndsAt && !between ? team : null,
+    /** Who just went out, while the room takes it in. */
+    out: between ? s.lastOut : null,
+    nextAt: s.nextAt,
     stepEndsAt: s.stepEndsAt,
     stepMs: s.stepMs,
     results: s.results,
     lastMiss: s.lastMiss,
     winner: s.winner,
-    myTurn: role.kind !== "tv" && now >= s.showEndsAt && team === role.teamId,
+    myTurn: role.kind !== "tv" && now >= s.showEndsAt && !between && team === role.teamId,
   };
+}
+
+/** How many squares are lit at `now` while the path shows: one more at a time, then all. */
+export function litCount(
+  g: { startsAt: number; revealEndsAt: number; length: number },
+  now: number,
+): number {
+  if (now < g.startsAt) return 0;
+  const each = (g.revealEndsAt - g.startsAt) / g.length;
+  return Math.min(g.length, Math.floor((now - g.startsAt) / each) + 1);
 }
 
 const game: ShowdownGame<C, PathState> = {
@@ -210,15 +235,18 @@ const game: ShowdownGame<C, PathState> = {
       // Who crosses first rotates so every team goes first once (S24-AC6).
       order: leadOrder(teams, round - 1),
       startsAt,
-      showEndsAt: startsAt + level.showMs,
+      showEndsAt: startsAt + level.showMs + PATH_HOLD_MS,
+      revealEndsAt: startsAt + level.showMs,
       stepMs: c.stepMs,
       at: 0,
       progress: START,
-      stepEndsAt: startsAt + level.showMs + c.stepMs,
+      stepEndsAt: startsAt + level.showMs + PATH_HOLD_MS + c.stepMs,
       lit: 0,
       results: {},
       lastMiss: null,
       winner: null,
+      lastOut: null,
+      nextAt: 0,
     };
   },
   move(s, _c, { teamId, move, now }) {
@@ -230,7 +258,8 @@ const game: ShowdownGame<C, PathState> = {
       .safeParse(move);
     if (!parsed.success) return { ok: false, message: "Pick a way to go." };
     if (now < s.showEndsAt) return { ok: false, message: "Watch the path first!" };
-    if (crossing(s) !== teamId) return { ok: false, message: "It isn't your turn." };
+    if (crossing(s) !== teamId || now < s.nextAt)
+      return { ok: false, message: "It isn't your turn." };
     const here = s.path[s.progress - 1] ?? s.path[0] ?? [0, 0];
     const [col, row] = "dir" in parsed.data ? stepFrom(here, parsed.data.dir) : parsed.data.square;
     const want = s.path[s.progress];
@@ -273,7 +302,7 @@ const game: ShowdownGame<C, PathState> = {
   },
   turn: (s, _c, now): TurnInfo => {
     const team = crossing(s);
-    return team && now >= s.showEndsAt ? { teamId: team, turnNo: s.at } : null;
+    return team && now >= s.showEndsAt && now >= s.nextAt ? { teamId: team, turnNo: s.at } : null;
   },
   view,
 };

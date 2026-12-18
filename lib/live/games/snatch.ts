@@ -139,7 +139,7 @@ function view(s: SnatchState, _c: unknown, { role, revealed }: ViewCtx) {
 
 const game: ShowdownGame<C, SnatchState> = {
   content: Content,
-  demo: "Share the pot, or snatch it all?",
+  demo: "Both Share: split the pot. One Snatches: takes it all!",
   timeout: "Out of time? You Share.",
   minTeams: 2,
   rounds: (c, teams) => (teams % 2 === 1 ? teams : c.evenRounds),

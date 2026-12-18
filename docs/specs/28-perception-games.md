@@ -45,12 +45,12 @@ TV; the event file chooses per game (ADR-040).
    be counted out (Khai, 2026-11-24), and no number on screen to read off while
    turning, only a flat floor line to judge from. Solo locks it in; a showdown phone
    sends where the staff is as the time runs out.
-2. Levels (Khai, 2026-11-25): round 1 goes up to 180° in multiples of 15°, with the
-   staff standing on the floor; round 2 up to 360° in multiples of 5°, and round 3 up
-   to 540° in whole degrees, both on a full dial that turns from a line pointing right.
-   The staff winds round past a whole turn, and a spiral drawn from the hub shows how
-   far it has gone, so 450° doesn't look like 90°. A tap picks the turn nearest where
-   the staff is; a drag follows the hand and stops at 0 or the round's limit. At the
+2. Levels (Khai, 2026-11-25 and 2026-12-18): round 1 goes up to 180° in multiples of
+   15°, with the staff standing on the floor; round 2 up to 360° in multiples of 5°,
+   and round 3 up to 360° in whole degrees with less time, both on a full dial that
+   turns from a line pointing right. Past 360° the staff is back at 0° (it was round 3
+   to 540°; going all the way round was never an answer of its own). Closeness on the
+   full dial is the short way round, so 359° is 3° off 2°. At the
    reveal each team's sweep is drawn beside the right one. 15 s to answer, then 12,
    then 9 (Khai, 2026-11-24).
 3. Closeness rewards skill (Khai, 2026-11-25): within 2° is full marks, then it falls
@@ -60,9 +60,9 @@ TV; the event file chooses per game (ADR-040).
 ### Cut the Ribbon (`ribbon`)
 
 1. A ribbon stretches across the screen with no marks on it. The screen says a fraction
-   ("Cut it one third of the way along"). The player taps where to cut and can move it.
+   as numbers ("Cut it 1/3 of the way along"; Khai, 2026-12-18: never in words). The player taps where to cut and can move it.
    Solo locks it in; a showdown phone sends the cut after each tap, and the last one before time's up counts.
-2. Levels: halves, thirds and quarters; fifths and eighths; any fraction in tenths, said
+2. Levels: 1/2, 1/3, 2/3, 1/4 and 3/4; fifths and eighths (like 3/8); any fraction in tenths, said
    as a percentage ("Cut it 70% of the way along"). 10 s to answer.
 3. Closeness rewards skill (Khai, 2026-11-25): within 1% of the ribbon is full marks,
    then the square of what's left of the miss up to 12% (5% off is 0.40, 12% or more 0).

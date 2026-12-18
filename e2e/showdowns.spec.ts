@@ -28,7 +28,11 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
   // Start: the TV switches to the Showdown screen and plays the demo (S24-AC9, S24-AC4).
   await page.getByRole("button", { name: "Start Fly-by Count" }).click();
   await expect(tv.getByRole("heading", { name: "Fly-by Count" })).toBeVisible();
-  await expect(tv.getByText(/Count the presents as they fly past/)).toBeVisible();
+  // The teams come on first, without scores, then the demo (S24-AC12).
+  await expect(tv.getByRole("list", { name: "Teams in this showdown" })).toBeVisible();
+  await expect(tv.getByText(/Count the presents as they fly past/)).toBeVisible({
+    timeout: 15_000,
+  });
 
   // Phones go to the showdown on their own; a captain's phone is the controller (S24-AC3).
   const [capA, capB] = phones;
@@ -37,6 +41,13 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
   await expect(capA.getByText("You're the controller")).toBeVisible();
   await capB.goto("/holiday-2026/live");
   await expect(capB.getByText("You're the controller")).toBeVisible();
+  // Controls sees both captains' phones on the controller (S24-AC13). Per team: another
+  // spec running alongside may have added a team of its own to the showdown.
+  const onShow = page.getByRole("list", { name: "Teams in the showdown" });
+  for (const n of names)
+    await expect(onShow.getByRole("listitem").filter({ hasText: n })).toContainText("Phone on", {
+      timeout: 15_000,
+    });
 
   // Round 1: the presents fly, then each phone gets the number pad (S25-AC1).
   await page.getByRole("button", { name: "Start round 1" }).click();
@@ -54,7 +65,8 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
   await expect(page.getByRole("button", { name: "Show results" })).toBeVisible();
   await page.getByRole("button", { name: "Show results" }).click();
   await expect(tv.getByText(/There were \d+ presents/)).toBeVisible();
-  await expect(tv.getByRole("list", { name: "Answers" })).toContainText("7");
+  // Every card waits face down, then they all flip together (S24-AC14).
+  await expect(tv.getByRole("list", { name: "Answers" })).toContainText("7", { timeout: 15_000 });
   await expect(capA.getByText("Look at the TV!")).toBeVisible();
 
   // End early: the TV shows the standings between showdowns (S11-AC1, S24-AC9).

@@ -106,14 +106,21 @@ function BlindController({ view, game, serverNow, revealed, send }: LiveControll
   );
 }
 
-/** The clock runs, turns into a "?", and a tap stops it at 10.00 (S24-AC4). */
+/**
+ * The goal over the clock ("Stop at 10.00"), the clock running and then
+ * hiding behind a "?", and a line saying to count in your head (S24-AC4;
+ * Khai, 2026-12-18: "2.71" and "?" on their own were unclear).
+ */
 function BlindDemo({ still }: { still: boolean }) {
   return (
-    <div className="grid h-full w-full place-items-center text-[clamp(2rem,10vh,6rem)]">
-      <div className="grid place-items-center rounded-gm bg-gm-tile-present px-[0.5em] font-gm-display leading-tight font-bold text-gm-tile-present-ink tabular-nums shadow-md">
+    <div className="grid h-full w-full content-center justify-items-center gap-[0.25em] text-[clamp(0.9rem,3.6vh,2.2rem)]">
+      <span className="font-gm-display font-bold">
+        Stop at <span className="text-gm-tile-correct">10.00</span>
+      </span>
+      <div className="grid place-items-center rounded-gm bg-gm-tile-present px-[0.5em] font-gm-display text-[2.4em] leading-tight font-bold text-gm-tile-present-ink tabular-nums shadow-md">
         <span className="col-start-1 row-start-1">
           <span className={cx(!still && "motion-safe:animate-[gm-demo-show_5s_linear_infinite]")}>
-            {still ? "10.00" : "2.71"}
+            {still ? "?" : "2.71"}
           </span>
         </span>
         {!still && (
@@ -122,6 +129,7 @@ function BlindDemo({ still }: { still: boolean }) {
           </span>
         )}
       </div>
+      <span className="font-bold text-gm-text-muted">The clock hides: count in your head!</span>
     </div>
   );
 }

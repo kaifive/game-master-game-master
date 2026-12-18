@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useState, type ReactNode } from "react";
 import type { LiveView } from "@/lib/live";
 import { cx } from "@/lib/ui";
+import { REVEAL_WAIT_MS, RevealWait, Swatch } from "./games/shared";
 import { DemoFrame } from "./demo-frame";
 import { GameMenu, type MenuGame, type TvHost } from "./game-menu";
 import { LIVE_RENDERERS } from "./renderers";
@@ -25,6 +27,59 @@ export function standingsRows(view: ActiveLiveView, totals: readonly TeamTotal[]
   return rows;
 }
 
+/** How long each team takes to come on, and how long they all stay before the demo. */
+export const TEAM_IN_MS = 600;
+export const TEAMS_HOLD_MS = 2500;
+
+/**
+ * The showdown's opening (QA, 2026-12-18): every team comes on one at a time,
+ * no scores, then the demo. Under reduced motion they are simply there.
+ */
+function TeamsIntro({
+  view,
+  skip,
+  children,
+}: {
+  view: ActiveLiveView;
+  skip: boolean;
+  children: ReactNode;
+}) {
+  const total = view.teams.length * TEAM_IN_MS + TEAMS_HOLD_MS;
+  const [done, setDone] = useState(skip);
+  useEffect(() => {
+    if (skip) return;
+    const id = setTimeout(() => {
+      setDone(true);
+    }, total);
+    return () => {
+      clearTimeout(id);
+    };
+  }, [total, skip]);
+  if (done) return <>{children}</>;
+  return (
+    <div className="grid justify-items-center gap-[4vh] py-[4vh]">
+      <p className="m-0 font-gm-display text-[clamp(1.8rem,5vh,4rem)] font-bold">Meet the teams</p>
+      <ul
+        aria-label="Teams in this showdown"
+        className="m-0 flex list-none flex-wrap justify-center gap-[3vh] p-0"
+      >
+        {view.teams.map((t, i) => (
+          <li
+            key={t.id}
+            style={{ animationDelay: `${String(i * TEAM_IN_MS)}ms` }}
+            className="grid min-w-[22vh] justify-items-center gap-[1.5vh] rounded-gm bg-gm-surface px-[3vh] py-[3vh] ring-[0.6vh] ring-gm-border motion-safe:animate-[gm-team-in_700ms_var(--gm-ease-out)_both]"
+          >
+            <Swatch color={t.color} size="8vh" />
+            <span className="max-w-[30vh] truncate font-gm-display text-[clamp(1.6rem,4.4vh,3.4rem)] font-bold">
+              {t.name}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * A live game on the TV (specs 11, 24): the demo, the game itself, results
  * and the standings update, each step as the host moves it on.
@@ -34,11 +89,17 @@ export function LiveTv({
   serverNow,
   totals = [],
   renderers = LIVE_RENDERERS,
+  teamsIntro = true,
+  revealWait = REVEAL_WAIT_MS,
 }: {
   view: ActiveLiveView;
   serverNow: () => number;
   totals?: readonly TeamTotal[];
   renderers?: Readonly<Record<string, LiveRenderer>>;
+  /** Whether the intro opens on the teams before the demo (the dev gallery shows each alone). */
+  teamsIntro?: boolean;
+  /** How long the answers wait face down before they all flip (0 in the dev gallery). */
+  revealWait?: number;
 }) {
   const renderer = renderers[view.session.type];
   const { step, round, rounds, title } = view.session;
@@ -72,10 +133,14 @@ export function LiveTv({
         )}
       </header>
       {step === "intro" && (
-        <DemoFrame renderer={renderer} line={view.demo} timeout={view.timeout} />
+        <TeamsIntro key={view.session.id} view={view} skip={!teamsIntro}>
+          <DemoFrame renderer={renderer} line={view.demo} timeout={view.timeout} />
+        </TeamsIntro>
       )}
       {(step === "play" || step === "results") && renderer && (
-        <renderer.Tv view={view} game={view.game} serverNow={serverNow} revealed={revealed} />
+        <RevealWait.Provider value={revealWait}>
+          <renderer.Tv view={view} game={view.game} serverNow={serverNow} revealed={revealed} />
+        </RevealWait.Provider>
       )}
       {step === "final" && (
         <>
