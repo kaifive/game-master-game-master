@@ -41,10 +41,13 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
   await expect(capA.getByText("You're the controller")).toBeVisible();
   await capB.goto("/holiday-2026/live");
   await expect(capB.getByText("You're the controller")).toBeVisible();
-  // Controls sees both captains' phones on the controller (S24-AC13).
-  await expect(page.getByText("Every captain's phone is on the controller.")).toBeVisible({
-    timeout: 15_000,
-  });
+  // Controls sees both captains' phones on the controller (S24-AC13). Per team: another
+  // spec running alongside may have added a team of its own to the showdown.
+  const onShow = page.getByRole("list", { name: "Teams in the showdown" });
+  for (const n of names)
+    await expect(onShow.getByRole("listitem").filter({ hasText: n })).toContainText("Phone on", {
+      timeout: 15_000,
+    });
 
   // Round 1: the presents fly, then each phone gets the number pad (S25-AC1).
   await page.getByRole("button", { name: "Start round 1" }).click();
