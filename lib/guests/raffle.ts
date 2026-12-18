@@ -24,6 +24,8 @@ export type RaffleState = {
   names: string[];
   /** Earned entries used up by Claimed, per player (S34-AC3). */
   playerWins?: Record<string, number>;
+  /** Who won the last prize: they sit out the next one, unless nobody else is left (S32-AC16). */
+  lastWinner?: string;
 };
 
 export type RaffleStep = "start" | "stop" | "claim" | "notHere";
@@ -119,12 +121,28 @@ export type RaffleOutcome =
 
 const NOBODY = "Nobody left to draw.";
 
+/**
+ * Who's out of this draw: those skipped as Not here, plus the last prize's
+ * winner, so nobody wins twice in a row (Khai, 2026-12-17). The last winner
+ * comes back in only when nobody else is left to draw (S32-AC16).
+ */
+function outOfDraw(
+  skipped: readonly string[],
+  lastWinner: string | undefined,
+  entrants: readonly Entrant[],
+  randomInt: RandomInt,
+): string[] {
+  if (!lastWinner) return [...skipped];
+  const out = [...skipped, lastWinner];
+  return drawTicket(entrants, out, randomInt) ? out : [...skipped];
+}
+
 function flipping(
   raffleId: string,
   skipped: string[],
   entrants: readonly Entrant[],
   ctx: RaffleCtx,
-  playerWins: Record<string, number> | undefined,
+  carry: Pick<RaffleState, "playerWins" | "lastWinner">,
 ): RaffleState {
   return {
     raffleId,
@@ -134,10 +152,20 @@ function flipping(
     landsAt: null,
     winner: null,
     skipped,
-    names: flipNames(entrants, skipped, ctx.randomInt),
-    ...(playerWins ? { playerWins } : {}),
+    names: flipNames(
+      entrants,
+      outOfDraw(skipped, carry.lastWinner, entrants, ctx.randomInt),
+      ctx.randomInt,
+    ),
+    ...(carry.playerWins ? { playerWins: carry.playerWins } : {}),
+    ...(carry.lastWinner ? { lastWinner: carry.lastWinner } : {}),
   };
 }
+
+const carried = (r: RaffleState | null) => ({
+  ...(r?.playerWins ? { playerWins: r.playerWins } : {}),
+  ...(r?.lastWinner ? { lastWinner: r.lastWinner } : {}),
+});
 
 const idle = (r: RaffleState, ctx: RaffleCtx): RaffleState => ({
   ...r,
@@ -163,12 +191,13 @@ export function raffleStep(
   if (step === "start") {
     if (r && r.status !== "idle") return { ok: true, raffle: r };
     if (!drawTicket(entrants, [], ctx.randomInt)) return { ok: false, message: NOBODY };
-    return { ok: true, raffle: flipping(ctx.id(), [], entrants, ctx, r?.playerWins) };
+    return { ok: true, raffle: flipping(ctx.id(), [], entrants, ctx, carried(r)) };
   }
   if (!r) return { ok: false, message: "Start the raffle first." };
   if (step === "stop") {
     if (r.status !== "flipping") return { ok: true, raffle: r };
-    const winner = drawTicket(entrants, r.skipped, ctx.randomInt);
+    const out = outOfDraw(r.skipped, r.lastWinner, entrants, ctx.randomInt);
+    const winner = drawTicket(entrants, out, ctx.randomInt);
     if (!winner) return { ok: true, raffle: idle(r, ctx), notice: NOBODY };
     return {
       ok: true,
@@ -189,15 +218,15 @@ export function raffleStep(
     if (id.startsWith(PLAYER)) {
       const pid = id.slice(PLAYER.length);
       const playerWins = { ...r.playerWins, [pid]: (r.playerWins?.[pid] ?? 0) + 1 };
-      return { ok: true, raffle: { ...idle(r, ctx), playerWins } };
+      return { ok: true, raffle: { ...idle(r, ctx), playerWins, lastWinner: id } };
     }
-    return { ok: true, raffle: idle(r, ctx), claim: id };
+    return { ok: true, raffle: { ...idle(r, ctx), lastWinner: id }, claim: id };
   }
   // Not here: skipped for this prize only, and the names flip again at once (Khai, 2026-11-25).
   const skipped = [...r.skipped, r.winner.guestId];
   if (!drawTicket(entrants, skipped, ctx.randomInt))
     return { ok: true, raffle: { ...idle(r, ctx), skipped }, notice: NOBODY };
-  return { ok: true, raffle: flipping(r.raffleId, skipped, entrants, ctx, r.playerWins) };
+  return { ok: true, raffle: flipping(r.raffleId, skipped, entrants, ctx, carried(r)) };
 }
 
 /** What the TV and Controls see of the raffle (S32-AC9, AC13). */

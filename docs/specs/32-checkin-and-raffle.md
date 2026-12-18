@@ -68,6 +68,7 @@ Then the next raffle can start.
     - Each ticket has an equal chance: a guest with 3 tickets is 3 times as likely as one with 1.
     - It uses a cryptographically secure random number (`crypto.randomInt`).
     - The flipping names are decoration only: what's showing when Stop is pressed doesn't affect the pick.
+    - **No winner twice in a row (Khai, 2026-12-17).** Whoever claimed the last prize sits out the next raffle: they aren't flipped and can't be drawn. They're back in for the raffle after. If they're the only one with tickets left, they can win. (A guest and a player nickname aren't linked, so the same person on both lists isn't caught.)
 13. **Steps**, by the host from Controls or a signed-in TV:
     - **Start** (only when nobody is being drawn): the names start flipping on the TV. Refused with "Nobody left to draw." when no tickets remain, and with "End the showdown first." while a showdown runs.
     - **Stop** (while flipping): the server draws the winner and records when the names land, 3.5 s later. Until then every screen eases the names to a stop on the winner.
@@ -157,11 +158,13 @@ Update `reference/security-rules.md`: `guests/{slug}` is server-only.
 
 ### TV raffle screen (`/[event]/display`, screen Raffle)
 
-- **Idle:** the title "Raffle", "54 people · 61 tickets", and "Get ready…".
-- **Flipping:** one name at a time, very large and centred, changing about 15 times a second.
-- **Landing:** the changes slow over 3.5 s and stop on the winner. This step is decided by `landsAt`, so every TV lands at the same moment.
-- **Landed:** the winner's name stays, with "Winner!" above it. No celebration on top (Khai, 2026-12-16). The last name change while landing is the winner, so it stops there and doesn't go one more.
-- **Reduced motion:** no flipping; "Drawing…", then the winner.
+The name is held up on a big score card, the way every result is at this party (Khai, 2026-12-17: "more fun and engaging, maybe confetti").
+
+- **Idle:** the title "Raffle", the card's frosted back showing "???", "Get ready…" and "54 people · 61 entries".
+- **Flipping:** one name at a time on the card, very large and centred, changing about 15 times a second; each change ticks the card.
+- **Landing:** the title changes to "And the winner is…". The changes slow over 3.5 s and stop on the winner, and as they slow each change flips the card over, so the last few flips are slow enough to read. This step is decided by `landsAt`, so every TV lands at the same moment. The last name change while landing is the winner, so it stops there and doesn't go one more.
+- **Landed:** the card flips up one last time and turns gold with the winner's name, "Winner!" pops in above it, and confetti fires from both sides of the screen in the event's colors, in three waves over about 2 s. The confetti is drawn over the screen but never covers the name for long, and there's no card or message on top (replaces "No celebration on top", Khai 2026-12-16 → 2026-12-17). It fires once per draw, when the card lands.
+- **Reduced motion:** no flipping, ticking or confetti; "Drawing…" on the card, then the winner on the gold card.
 - **Signed-in TV:** the host bar adds Start / Stop, Claimed and Not here on the raffle screen.
 
 ## Edge cases
@@ -193,6 +196,8 @@ Update `reference/security-rules.md`: `guests/{slug}` is server-only.
 - [x] AC-12: The TV switches to the Raffle screen from Controls or the host bar, and Start switches it there; on a signed-in TV space or a click starts and stops but never claims; Claimed and Not here are host-bar buttons; a TV not signed in only shows.
 - [x] AC-13: The TV's flip names never include skipped guests or guests with no tickets, and phones never see the raffle.
 - [x] AC-14: The check-in page, the Guests card and the TV raffle screen pass the layout sweep (375 px phone, tablet, 1920 and 1280 TV) with no page-level sideways scroll.
+- [x] AC-15: The TV raffle holds the name on a score card: "And the winner is…" while landing; once landed the card is gold, "Winner!" shows, and confetti fires once for that draw; never under reduced motion.
+- [x] AC-16: The last prize's winner isn't flipped and can't win the next raffle, unless nobody else holds a ticket.
 
 ## Tests
 
@@ -201,12 +206,13 @@ Update `reference/security-rules.md`: `guests/{slug}` is server-only.
   - Merge and keys (AC-2).
   - Tickets (AC-7).
   - The draw with a seeded random source, as a weighted-fairness check over 30,000 draws (AC-8).
-  - The raffle step machine, with stale `drawId`s (AC-10, AC-11).
+  - The raffle step machine, with stale `drawId`s (AC-10, AC-11), and no winner twice in a row (AC-16).
   - Guest service with the memory repo: check in, add, concurrent ticks, roles (AC-3 to AC-6).
 - **Component:**
   - Check-in page: family Check in all, tick, search, add (AC-3, AC-4).
   - Guests card: upload result, tickets (AC-2, AC-7).
   - TV raffle: flipping, landing at `landsAt`, reduced motion, keyboard and click on a signed-in TV, no keys when not signed in (AC-9, AC-12).
+  - TV raffle celebration: the landing title, the gold card, confetti once per draw and never under reduced motion (AC-15).
 - **E2E (`e2e/raffle.spec.ts`):** upload a CSV in Controls; check in a family and add a walk-in on a phone; run two raffles on the TV with space, Claimed and Not here; the second raffle doesn't draw the claimed ticket (AC-1 to AC-4, AC-9, AC-10, AC-12).
 - **Layout sweep:** add the check-in page and the raffle screen (AC-14).
 

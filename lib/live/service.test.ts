@@ -304,6 +304,31 @@ describe("live service (spec 11)", () => {
     });
     expect((await points.entries(event.slug)).length).toBe(1);
   });
+
+  it("S24-AC5: running a showdown again adds its points on top; nothing from the first run is taken away", async () => {
+    // Each start gets a fresh session id, as on the server (randomUUID).
+    let n = 0;
+    deps.id = () => `run${String(++n)}`;
+    const playTapOff = async () => {
+      await adminLiveAction(deps, event, { action: "start", gameId: "tap-off" });
+      await adminLiveAction(deps, event, { action: "next" });
+      clock += START_LEAD_MS + 50;
+      await playerLiveAction(deps, event, "dev-c2", {
+        action: "move",
+        playerId: "c2",
+        round: 1,
+        move: "tap",
+      });
+      await adminLiveAction(deps, event, { action: "next" });
+      await adminLiveAction(deps, event, { action: "end" });
+    };
+    await playTapOff();
+    await playTapOff();
+    const ledger = (await points.entries(event.slug)).filter((e) => e.to.id === "t2");
+    // Two runs, two payouts (Khai, 2026-12-17: team scores are additive).
+    expect(ledger.map((e) => e.points)).toEqual([20, 20]);
+    expect(new Set(ledger.map((e) => e.id)).size).toBe(2);
+  });
 });
 
 describe("showdown screen and Who's played (spec 24)", () => {
@@ -556,22 +581,22 @@ describe("the raffle on the live screen (spec 32)", () => {
 });
 
 describe("raffle entries from games on the live screen (spec 34)", () => {
-  it("S34-AC1 S34-AC4: a player with 600 points is in the TV's draw twice under their nickname; under 300, not at all", async () => {
+  it("S34-AC1 S34-AC4: a player with 1,000 points is in the TV's draw twice under their nickname; under 500, not at all", async () => {
     await deps.points.board.upsert(event.slug, {
       id: "m1",
       nickname: "Mai",
       teamId: null,
-      points: 600,
+      points: 1000,
     });
     await deps.points.board.upsert(event.slug, {
       id: "m2",
       nickname: "Bao",
       teamId: null,
-      points: 250,
+      points: 450,
     });
     const view = await adminLiveAction(deps, event, { action: "raffle", step: "start" });
     expect(view.raffle).toMatchObject({ people: 1, tickets: 2 });
-    expect(view.earned).toEqual([{ name: "Mai", points: 600, entries: 2 }]);
+    expect(view.earned).toEqual([{ name: "Mai", points: 1000, entries: 2 }]);
     const tv = await phoneLiveView(deps, event, null, null, true);
     expect(tv.raffle?.names).toEqual(["Mai"]);
   });

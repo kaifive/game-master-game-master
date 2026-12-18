@@ -83,6 +83,8 @@ describe("the TV slideshow (spec 35)", () => {
   test("S35-AC8: with no photos the frame says Photos coming soon; a signed-in TV says where to add them", () => {
     const { rerender } = wrap(<Slideshow photos={[]} />);
     expect(screen.getByText("Photos coming soon")).toBeInTheDocument();
+    // The holiday frame: a candy-cane border (Khai, 2026-12-17).
+    expect(document.querySelector('[data-frame="candy-cane"]')).not.toBeNull();
     expect(screen.queryByText(/Drive folder/)).toBeNull();
     rerender(
       <PackRoot styleRef={holiday2026.style}>
