@@ -11,12 +11,12 @@ export type ColorContent = z.infer<typeof ColorContent>;
 const prompt = (c: ColorContent) => c.prompt ?? "Match the color";
 
 /**
- * All the points within this distance; none at ZERO_AT. The distance is
- * measured on the game's own controls (below), so being a quarter off on
- * any one of them lands near half the points (Khai, 2026-11-13).
+ * All the points within this distance on the wheel; none at ZERO_AT. Being a
+ * quarter off on strength earns about 60%, 20° off in shade about 65%, and
+ * 45° off almost nothing (recalibrated for the wheel alone, QA F13, 2026-12-18).
  */
-export const FULL_AT = 0.04;
-export const ZERO_AT = 0.5;
+export const FULL_AT = 0.05;
+export const ZERO_AT = 0.55;
 
 type Rgb = [number, number, number];
 
@@ -51,23 +51,31 @@ export function toHsv([r, g, b]: Rgb): { h: number; s: number; v: number } {
 }
 
 /**
- * How far apart two colors are on the game's controls: the distance between
- * the two points on the color wheel (shade around it, strength out from the
- * middle, the wheel's radius being 1), together with the gap on the
- * brightness slider (0 to 1). Each control counts the same, so a too-vivid
- * magenta no longer beats a slightly-too-light purple, as it did when the
- * score used CIEDE2000 (Khai, 2026-11-13: scores still felt off).
+ * How far apart two colors are on the color wheel: the distance between the
+ * two points (shade around it, strength out from the middle, the wheel's
+ * radius being 1). Brightness isn't a control any more: the wheel is drawn at
+ * the target's brightness, so it doesn't count (QA F13, 2026-12-18; before
+ * that, the gap on a brightness slider counted the same as the wheel).
  */
 export function colorDistance(a: string, b: string): number {
   const p = toHsv(fromHex(a));
   const q = toHsv(fromHex(b));
   const rad = Math.PI / 180;
-  const wheel = Math.hypot(
+  return Math.hypot(
     p.s * Math.cos(p.h * rad) - q.s * Math.cos(q.h * rad),
     p.s * Math.sin(p.h * rad) - q.s * Math.sin(q.h * rad),
   );
-  return Math.hypot(wheel, p.v - q.v);
 }
+
+/** Where a color sits on the wheel, as x and y from -1 to 1 (0, 0 the middle; red at the top). */
+export function wheelPoint(hex: string): { x: number; y: number } {
+  const { h, s } = toHsv(fromHex(hex));
+  const rad = (h * Math.PI) / 180;
+  return { x: Math.sin(rad) * s, y: -Math.cos(rad) * s };
+}
+
+/** The target's brightness, to two places: the wheel is drawn at it. */
+const brightnessOf = (hex: string) => Math.round(toHsv(fromHex(hex)).v * 100) / 100;
 
 /** The share of points for a distance (S18-AC2). */
 export const colorShare = (d: number) =>
@@ -75,7 +83,12 @@ export const colorShare = (d: number) =>
 
 export type ColorState = { picked: string | null; target: string; step: number };
 export type ColorView =
-  | { kind: "pick"; prompt: string }
+  | {
+      kind: "pick";
+      prompt: string;
+      /** The brightness (0 to 1) the wheel is drawn at: the target's, so only shade and strength are picked. */
+      v: number;
+    }
   | {
       kind: "done";
       picked: string;
@@ -93,7 +106,7 @@ export const color: GameLogic<ColorContent, ColorState, ColorView> = {
     title: "How to play",
     lines: [
       `${prompt(c)}.`,
-      "Tap the wheel to pick a shade, set the brightness, then lock it in.",
+      "Tap or drag on the wheel to pick the shade and how strong it is, then lock it in.",
       "The closer you get, the more points.",
     ],
   }),
@@ -101,7 +114,7 @@ export const color: GameLogic<ColorContent, ColorState, ColorView> = {
   tick: (s) => s,
   view: (s, c, { replayable }) =>
     s.picked === null
-      ? { kind: "pick", prompt: prompt(c) }
+      ? { kind: "pick", prompt: prompt(c), v: brightnessOf(s.target) }
       : {
           kind: "done",
           picked: s.picked,

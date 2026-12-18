@@ -5,7 +5,8 @@ import type { Page } from "@playwright/test";
  * sideways scroll, anything off screen or cut off by a box that hides its
  * overflow, and text drawn over other text. Mark something clipped on purpose
  * (a demo's flakes falling in) with `data-allow-clip`. Anything in a box that
- * scrolls, and messages that flash over a screen (role=status), are left out.
+ * scrolls, anything visually hidden for screen readers (`.sr-only`), and
+ * messages that flash over a screen (role=status), are left out.
  */
 export async function layoutProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -42,7 +43,8 @@ export async function layoutProblems(page: Page): Promise<string[]> {
     };
     for (const el of items) {
       const r = el.getBoundingClientRect();
-      if (el.closest("[data-allow-clip]") || inScroller(el)) continue;
+      // Visually hidden on purpose (labels for screen readers) is clipped by design.
+      if (el.closest("[data-allow-clip], .sr-only") || inScroller(el)) continue;
       if (r.right > innerWidth + 2 || r.left < -2) out.push(`off screen sideways: ${name(el)}`);
       for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
         const s = getComputedStyle(p);

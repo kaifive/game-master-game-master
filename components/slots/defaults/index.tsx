@@ -144,8 +144,8 @@ export function ScoreCard({ label, value, state, size }: ScoreCardProps) {
 const TILE_NAME: Record<TileState, string> = {
   empty: "empty",
   typed: "",
-  correct: "correct",
-  present: "in the word but elsewhere",
+  correct: "in the right spot",
+  present: "in the word, wrong spot",
   absent: "not in the word",
 };
 
@@ -155,8 +155,8 @@ const tile = variants({
     state: {
       empty: "border-2 border-dashed border-gm-border bg-gm-tile-empty",
       typed: "border-2 border-gm-text bg-gm-surface text-gm-text",
-      correct: "bg-gm-tile-correct text-gm-tile-correct-ink",
-      present: "bg-gm-tile-present text-gm-tile-present-ink ring-2 ring-gm-tile-correct",
+      correct: "bg-gm-success text-gm-bg",
+      present: "bg-gm-warning text-gm-bg",
       absent: "bg-gm-tile-absent text-gm-tile-absent-ink",
     },
   },
@@ -214,8 +214,8 @@ export function Tile({ letter, state }: TileProps) {
 
 const KEY_NAME = {
   unused: "",
-  correct: "correct",
-  present: "in the word but elsewhere",
+  correct: "in the right spot",
+  present: "in the word, wrong spot",
   absent: "not in the word",
 };
 
@@ -224,8 +224,8 @@ const key = variants({
   variants: {
     state: {
       unused: "bg-gm-surface-raised text-gm-text ring-1 ring-gm-border",
-      correct: "bg-gm-tile-correct text-gm-tile-correct-ink",
-      present: "bg-gm-tile-present text-gm-tile-present-ink ring-2 ring-gm-tile-correct",
+      correct: "bg-gm-success text-gm-bg",
+      present: "bg-gm-warning text-gm-bg",
       absent: "bg-gm-tile-absent text-gm-tile-absent-ink",
     },
     width: { normal: "flex-1", wide: "flex-[1.6] text-sm" },

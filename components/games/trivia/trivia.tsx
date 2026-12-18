@@ -36,7 +36,9 @@ function ChoiceButton({
   view,
   onPick,
   disabled,
+  compact = false,
 }: {
+  compact?: boolean;
   choice: ChoiceView;
   index: number;
   view: Asked;
@@ -61,11 +63,14 @@ function ChoiceButton({
       }}
       aria-label={mark ? `${choice.text ?? choice.image?.alt ?? ""} (${mark})` : undefined}
       className={cx(
-        "grid min-h-20 w-full touch-manipulation place-items-center gap-2 rounded-gm p-4 text-center font-gm-display text-2xl font-bold ring-2 select-none disabled:cursor-default motion-safe:transition-[background-color,box-shadow,opacity,transform] motion-safe:duration-100 motion-safe:active:scale-[0.97] [&_*]:pointer-events-none",
+        "grid w-full touch-manipulation place-items-center gap-2 rounded-gm text-center font-gm-display font-bold ring-2 select-none disabled:cursor-default motion-safe:transition-[background-color,box-shadow,opacity,transform] motion-safe:duration-100 motion-safe:active:scale-[0.97] [&_*]:pointer-events-none",
+        compact ? "min-h-14 p-2 text-lg leading-tight" : "min-h-20 p-4 text-2xl",
         choiceTone(view, index, picked),
       )}
     >
-      {choice.image && <Picture image={choice.image} className="max-h-28" />}
+      {choice.image && (
+        <Picture image={choice.image} className={compact ? "max-h-16" : "max-h-28"} />
+      )}
       {(choice.text ?? mark) && (
         <span>
           {mark && (
@@ -262,12 +267,14 @@ export function TriviaGame({ view: raw, onMove, busy }: GameRendererProps) {
         />
       </div>
       <h2 className="m-0 font-gm-display text-2xl font-bold">{view.prompt}</h2>
-      {view.image && <Picture image={view.image} className="mx-auto max-h-56" />}
+      {/* With a picture, it shrinks to fit and the answers go two by two, so all of them show without scrolling (QA F13). */}
+      {view.image && <Picture image={view.image} className="mx-auto max-h-[28dvh]" />}
       <ul
         aria-label="Answers"
         className={cx(
-          "m-0 list-none gap-3 p-0",
-          view.layout === "grid" ? "grid grid-cols-2" : "grid",
+          "m-0 list-none p-0",
+          view.image ? "grid grid-cols-2 gap-2" : "gap-3",
+          !view.image && (view.layout === "grid" ? "grid grid-cols-2" : "grid"),
         )}
       >
         {view.choices.map((choice, i) => (
@@ -276,6 +283,7 @@ export function TriviaGame({ view: raw, onMove, busy }: GameRendererProps) {
               choice={choice}
               index={i}
               view={view}
+              compact={Boolean(view.image)}
               picked={picked}
               disabled={!asking || busy || picked !== null || timedOut}
               onPick={(choiceIndex) => {

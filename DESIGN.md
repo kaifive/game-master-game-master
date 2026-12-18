@@ -410,7 +410,7 @@ Showdowns use only core tokens, so any event's pack skins them.
 - **Do** use `accent-ink` for any accent-colored text, line or focus ring on `bg`, `surface` or `surface-raised`, and keep `accent` for fills under `text-on-accent`.
 - **Do** show every score on a Score Card slot, and flip it only when a score lands (a fresh result or a changed value), never on a re-render or revisit.
 - **Do** put motion only behind `motion-safe` / `prefers-reduced-motion`, animate only transform and opacity, and take durations from `--gm-motion-*` (150 / 300 / 600 / 1400 ms) and `--gm-ease-*`.
-- **Do** give every color state a second signal: a check on correct tiles, a corner flag on present ones, "–" and "???" on blank and pending cards, a mark and label on trivia answers, the team name beside its swatch, the place number beside its medal color.
+- **Do** give every color state a second signal: a check on green (right spot) tiles and a dot on yellow (in the word, wrong spot) ones, with a legend under the word board and a tap on a tile saying what it means, "–" and "???" on blank and pending cards, a mark and label on trivia answers, the team name beside its swatch, the place number beside its medal color.
 - **Do** make every tappable thing at least 44 px (tabs 56 px, main action 56 px full width, game answers 80 px).
 - **Do** ask for slots (`useSlots()`) instead of importing a pack's component, and use `--gm-*` tokens instead of colors.
 - **Do** draw icons as inline one-stroke SVG resolved by semantic name (the holly sprig is the winter `points` icon).

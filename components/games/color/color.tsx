@@ -23,25 +23,30 @@ const WHEEL =
   "radial-gradient(closest-side, #fff, rgba(255,255,255,0)), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)";
 
 /**
- * The color wheel, brightness slider and swatch, with Lock in: solo Color
- * Matcher (spec 18) and the captain's phone in its showdown (spec 30).
+ * The color wheel and swatch, with Lock in: solo Color Matcher (spec 18).
+ * The wheel is drawn at a set brightness (the target's), so only the shade
+ * and its strength are picked (QA F13: the brightness slider is gone).
  */
 export function ColorWheel({
   busy,
   onLock,
   closesIn,
+  brightness,
 }: {
   busy: boolean;
+  /** The brightness (0 to 1) the wheel is drawn at. */
+  brightness: number;
   onLock: (hex: string) => void;
   /** Time left to answer, in ms: a color that's been picked is sent as it runs out. */
   closesIn?: number;
 }) {
   const { Button } = useSlots();
   const id = useId();
-  const [hsv, setHsvNow] = useState<Hsv>({ h: 0, s: 0, v: 0.75 });
+  const [picked, setPickedNow] = useState<Omit<Hsv, "v">>({ h: 0, s: 0 });
+  const hsv: Hsv = { ...picked, v: brightness };
   const [touched, setTouched] = useState(false);
-  const setHsv = (next: Hsv | ((c: Hsv) => Hsv)) => {
-    setHsvNow(next);
+  const setHsv = (next: (c: Omit<Hsv, "v">) => Omit<Hsv, "v">) => {
+    setPickedNow(next);
     setTouched(true);
   };
   const [dragging, setDragging] = useState(false);
@@ -79,7 +84,7 @@ export function ColorWheel({
             setDragging(false);
           }}
         >
-          {/* The wheel darkens with the brightness slider, so it shows what you'll get. */}
+          {/* The wheel is drawn at the target's brightness, so it shows what you'll get. */}
           <span
             className="pointer-events-none absolute inset-0 rounded-full bg-black"
             style={{ opacity: 1 - hsv.v }}
@@ -94,22 +99,6 @@ export function ColorWheel({
           aria-label={`Your color: ${hex}`}
           className="aspect-square min-w-0 flex-1 rounded-gm shadow-lg ring-2 ring-gm-border"
           style={{ background: hex }}
-        />
-      </div>
-      <div className="grid gap-1">
-        <label htmlFor={`${id}-v`} className="text-base font-bold">
-          Brightness
-        </label>
-        <input
-          id={`${id}-v`}
-          type="range"
-          min={0}
-          max={100}
-          value={Math.round(hsv.v * 100)}
-          onChange={(e) => {
-            setHsv((c) => ({ ...c, v: Number(e.target.value) / 100 }));
-          }}
-          className="h-11 w-full accent-[var(--gm-accent-ink)]"
         />
       </div>
       {/* The wheel by keyboard or screen reader: the same two choices as sliders. */}
@@ -151,7 +140,7 @@ export function ColorWheel({
   );
 }
 
-/** Color Matcher (spec 18): a color wheel and a brightness slider; lock in the swatch. */
+/** Color Matcher (spec 18): a color wheel at the target's brightness; lock in the swatch. */
 export function ColorGame({ view: raw, onMove, busy }: GameRendererProps) {
   const view = raw as ColorView;
   if (view.kind === "done") return null;
@@ -160,6 +149,7 @@ export function ColorGame({ view: raw, onMove, busy }: GameRendererProps) {
       <p className="m-0 font-gm-display text-2xl font-bold">{view.prompt}</p>
       <ColorWheel
         busy={busy}
+        brightness={view.v}
         onLock={(hex) => {
           onMove({ type: "pick", color: hex });
         }}

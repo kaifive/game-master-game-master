@@ -26,7 +26,9 @@ Play `state`: the answer, the guesses, the last rejected guess, the phase and th
 
 Phone: six rows of five tiles (the pack's Tile slot), the row being typed shows its letters, and an on-screen keyboard (the pack's Key slot) with **Enter** and **Delete**, its middle row inset by half a key each side; a physical keyboard works too. "Not in the word list" shows above the grid without losing the typed letters.
 
-Motion (Khai, 2026-11-13; all behind reduced-motion): a typed letter pops in; a turned-away word shakes its row; a new guess flips over tile by tile (300 ms apart), each tile showing its mark halfway through its flip, and the keyboard takes the new marks only once the flips finish; a solved row bounces tile by tile. The result waits until the last row has flipped (and bounced). The game keeps its own name and the pack's tile colors: it is a word-guessing mechanic, not a copy of another game's look.
+Colors (QA F13, 2026-12-18): a letter in the right spot is green with a check, one in the word but elsewhere is yellow with a dot, and one not in the word is gray, on the tiles and the keys alike. A one-line legend under the board says so, and tapping a marked tile says what it means ("E is in the right spot") for players who don't know the game. Screen readers hear the same words in the tile and key names.
+
+Motion (Khai, 2026-11-13; all behind reduced-motion): a typed letter pops in; a turned-away word shakes its row; a new guess flips over tile by tile (300 ms apart), each tile showing its mark halfway through its flip, and the keyboard takes the new marks only once the flips finish; a solved row bounces tile by tile. The result waits until the last row has flipped (and bounced). The game keeps its own name: it is a word-guessing mechanic, not a copy of another game's look.
 
 ## Acceptance criteria
 
@@ -35,6 +37,7 @@ Motion (Khai, 2026-11-13; all behind reduced-motion): a typed letter pops in; a 
 - [x] AC-3: Each guess is marked correct, present or absent, with repeated letters handled the standard way.
 - [x] AC-4: Points by guesses: 1–2 all, 3 90%, 4 75%, 5 60%, 6 45%, unsolved 0; the word shows at the end, solved or not, since a replay deals a different word (Khai, 2026-11-25).
 - [x] AC-5: The instructions say nothing about the theme, and the party's event file has a Secret Word game with wushu answers that plays end to end on a phone.
+- [x] AC-6: Marks are green (right spot), yellow (in the word, wrong spot) and gray (not in the word); a legend under the board says so, and tapping a marked tile says what it means (QA F13).
 
 ## Tests
 

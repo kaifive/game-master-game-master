@@ -14,7 +14,16 @@ export type { RecallView } from "./recall/logic";
 export type { TrailView } from "./trail/logic";
 export { jarShare, type JarState, type JarView } from "./jar/logic";
 export type { CacheView } from "./cache/logic";
-export { colorDistance, colorShare, hsvToRgb, toHex, type ColorView } from "./color/logic";
+export {
+  colorDistance,
+  colorShare,
+  FULL_AT as COLOR_FULL_AT,
+  ZERO_AT as COLOR_ZERO_AT,
+  hsvToRgb,
+  toHex,
+  wheelPoint,
+  type ColorView,
+} from "./color/logic";
 export type { DrawView } from "./draw/logic";
 export type { Mark, WordView } from "./word/logic";
 export { isSolved, slide, type SlideView } from "./slide/logic";

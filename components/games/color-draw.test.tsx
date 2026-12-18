@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe("Color Matcher and Quick Draw screens (spec 18)", () => {
-  test("S18-AC2: the wheel and brightness mix the swatch, and Lock in sends its color", () => {
+  test("S18-AC2: the wheel, at the target's brightness, mixes the swatch, and Lock in sends its color", () => {
     // The wheel: the angle is the shade, the distance from the middle how strong it is.
     expect(wheelPick(0.5, 0.5).s).toBe(0);
     expect(wheelPick(0.5, 0)).toMatchObject({ h: 0, s: 1 });
@@ -26,25 +26,25 @@ describe("Color Matcher and Quick Draw screens (spec 18)", () => {
     const onMove = vi.fn();
     render(
       <ColorGame
-        {...props({ kind: "pick", prompt: "Pick the color of the Nova Wushu logo" }, onMove)}
+        {...props({ kind: "pick", prompt: "Pick the color of the Nova Wushu logo", v: 1 }, onMove)}
       />,
     );
     HTMLElement.prototype.setPointerCapture = () => undefined;
-    const wheel = screen.getByLabelText("Your color: #BFBFBF")
+    // No brightness slider: the wheel is drawn at the brightness the view sends (QA F13).
+    expect(screen.queryByLabelText("Brightness")).toBeNull();
+    const wheel = screen.getByLabelText("Your color: #FFFFFF")
       .previousElementSibling as HTMLElement;
     wheel.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 }) as DOMRect;
     fireEvent.pointerDown(wheel, { clientX: 50, clientY: 0 }); // the top edge: red
     fireEvent.pointerUp(wheel);
-    fireEvent.change(screen.getByLabelText("Brightness"), { target: { value: "100" } });
     expect(screen.getByRole("img", { name: "Your color: #FF0000" })).toBeInTheDocument();
     // The same choices by keyboard: the logo's purple.
     fireEvent.change(screen.getByLabelText("Shade around the wheel"), { target: { value: "307" } });
     fireEvent.change(screen.getByLabelText("Strength of the color"), { target: { value: "66" } });
-    fireEvent.change(screen.getByLabelText("Brightness"), { target: { value: "53" } });
     fireEvent.click(screen.getByRole("button", { name: "Lock in this color" }));
     expect(onMove).toHaveBeenCalledWith({
       type: "pick",
-      color: toHex(hsvToRgb({ h: 307, s: 0.66, v: 0.53 })),
+      color: toHex(hsvToRgb({ h: 307, s: 0.66, v: 1 })),
     });
     expect(colorSummary({ kind: "done", picked: "#902F80", target: "#882E7E", match: 96 })).toBe(
       "96% match · yours #902F80, the logo #882E7E",
