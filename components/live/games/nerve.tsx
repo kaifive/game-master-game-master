@@ -200,6 +200,10 @@ function AuctionController({ view, game, serverNow, revealed, send, busy }: Live
   );
 }
 
+/**
+ * Four bids; the two 7s cross out (tied), and 9, the highest left, wins. The
+ * 7s stay put and a cross comes over them, so nothing blinks (Khai, 2026-12-18).
+ */
 function AuctionDemo({ still }: { still: boolean }) {
   return (
     <div className="grid h-full w-full place-items-center gap-4 text-[clamp(1.4rem,6vh,3.4rem)]">
@@ -208,13 +212,22 @@ function AuctionDemo({ still }: { still: boolean }) {
           <span
             key={i}
             className={cx(
-              "grid size-[1.8em] place-items-center rounded-gm bg-gm-tile-present text-gm-tile-present-ink shadow-md",
-              n === 7 && !still && "motion-safe:animate-[gm-demo-hide_5s_linear_infinite]",
+              "relative grid size-[1.8em] place-items-center rounded-gm bg-gm-tile-present text-gm-tile-present-ink shadow-md",
               n === 9 && "ring-4 ring-gm-tile-correct",
             )}
-            style={n === 7 ? { opacity: still ? 0.35 : undefined } : undefined}
           >
             {n}
+            {n === 7 && (
+              <span
+                aria-hidden="true"
+                className={cx(
+                  "absolute inset-0 grid place-items-center rounded-gm bg-gm-tile-absent/70 text-[1.3em] text-gm-accent-ink",
+                  !still && "opacity-0 motion-safe:animate-[gm-demo-hide_5s_linear_infinite]",
+                )}
+              >
+                ×
+              </span>
+            )}
           </span>
         ))}
       </div>
@@ -580,22 +593,42 @@ function SnatchController({ view, game, serverNow, revealed, send, busy }: LiveC
   );
 }
 
-function SnatchDemo({ still }: { still: boolean }) {
+/** What each pair of choices pays, one line each (Khai, 2026-12-18: the rules were unclear). */
+function SnatchDemo() {
+  const rows: [string, string, string][] = [
+    ["Share", "Share", "split it"],
+    ["Snatch", "Share", "snatcher wins all"],
+    ["Snatch", "Snatch", "nobody wins"],
+  ];
   return (
-    <div className="flex h-full w-full items-center justify-center gap-[6%] font-gm-display text-[clamp(1.4rem,6vh,3.4rem)] font-bold">
-      <span className="text-gm-tile-correct">Share</span>
-      <span className="rounded-gm bg-gm-tile-correct px-[0.4em] text-gm-tile-correct-ink">100</span>
-      <span
-        className={cx(
-          "text-gm-accent-ink",
-          !still && "motion-safe:animate-[gm-demo-answer_5s_linear_infinite]",
-        )}
-      >
-        Snatch
-      </span>
+    <div className="grid h-full w-full content-center justify-items-center gap-[0.35em] font-gm-display text-[clamp(0.8rem,3vh,1.9rem)] font-bold whitespace-nowrap">
+      {rows.map(([a, b, pays]) => (
+        <span
+          key={pays}
+          className="grid grid-cols-[4.2em_auto_4.2em_9em] items-center gap-[0.4em] text-center"
+        >
+          <Choice word={a} />
+          <span className="text-gm-text-muted">+</span>
+          <Choice word={b} />
+          <span className="text-left">= {pays}</span>
+        </span>
+      ))}
     </div>
   );
 }
+
+const Choice = ({ word }: { word: string }) => (
+  <span
+    className={cx(
+      "rounded-gm px-[0.4em]",
+      word === "Share"
+        ? "bg-gm-tile-correct text-gm-tile-correct-ink"
+        : "bg-gm-accent text-gm-text-on-accent",
+    )}
+  >
+    {word}
+  </span>
+);
 
 export const snatchRenderer: LiveRenderer = {
   Tv: SnatchTv,

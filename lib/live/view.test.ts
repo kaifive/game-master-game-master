@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { wakeAt, type LiveView } from "./view";
+import { startSession } from "./machine";
+import { playtestTeams } from "./playtest";
+import { tapShowdown } from "./testing";
+import { controlsView, wakeAt, type LiveView } from "./view";
 
 const active = (game: unknown, step = "play", serverNow = 1000): LiveView =>
   ({
@@ -30,5 +33,26 @@ describe("when a live screen fetches again (spec 11)", () => {
     expect(wakeAt(active({ startsAt: 3000 }, "results"))).toBeNull();
     expect(wakeAt(active(null))).toBeNull();
     expect(wakeAt({ active: false, serverNow: 1, screen: "leaderboard" })).toBeNull();
+  });
+});
+
+describe("Controls' view of a showdown (spec 24)", () => {
+  it("S24-AC13: lists the teams whose captain's phone is on the controller", () => {
+    const m = { game: tapShowdown, content: { rounds: 2 } };
+    const teams = playtestTeams(3);
+    const s = startSession(m, {
+      id: "s",
+      gameId: "g",
+      type: "tap",
+      title: "Tap",
+      teams,
+      seed: 1,
+      now: 0,
+    });
+    const second = teams[1]?.id ?? "";
+    expect(controlsView(m, s, 0, "showdown").controllers).toEqual([]);
+    const ready = { ...s, captainDevices: { [second]: "uid-2" } };
+    expect(controlsView(m, ready, 0, "showdown").controllers).toEqual([second]);
+    expect(controlsView(null, null, 0, "showdown").controllers).toEqual([]);
   });
 });

@@ -1,6 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useReducedMotion } from "@/components/motion";
 import { NumberEntry } from "@/components/games/number-entry";
 import { CheckIcon } from "@/components/icons/game";
 import { useSlots } from "@/components/slots/registry";
@@ -118,6 +127,32 @@ export function LockedIn({ view, locked }: { view: ActiveLiveView; locked: reado
   );
 }
 
+/** How long the round's answers wait face down before they all flip together (QA, 2026-12-18). */
+export const REVEAL_WAIT_MS = 2200;
+
+/**
+ * The wait before a reveal. 0 (the default, for a renderer on its own) shows
+ * the answers at once; the TV's showdown screen sets REVEAL_WAIT_MS.
+ */
+export const RevealWait = createContext(0);
+
+/** Whether the face-down wait is over: at once under reduced motion or with no wait. */
+function useRevealed(): boolean {
+  const wait = useContext(RevealWait);
+  const still = useReducedMotion();
+  const [shown, setShown] = useState(wait <= 0);
+  useEffect(() => {
+    if (shown || still) return;
+    const id = setTimeout(() => {
+      setShown(true);
+    }, wait);
+    return () => {
+      clearTimeout(id);
+    };
+  }, [shown, still, wait]);
+  return shown || still;
+}
+
 /**
  * The reveal: every team's answer under its name, its points held up on a
  * score card, best first. `answer` is what to print for a team (or null for
@@ -134,7 +169,48 @@ export function Reveal({
   note?: (teamId: string) => string | null;
 }) {
   const { ScoreCard } = useSlots();
+  const shown = useRevealed();
   const ranked = [...view.teams].sort((a, b) => (b.roundPoints ?? 0) - (a.roundPoints ?? 0));
+  if (!shown)
+    // Every team's card face down, wobbling, in team order: the room waits for them all at once.
+    return (
+      <div className="grid gap-[2vh]">
+        <p className="m-0 text-center font-gm-display text-[clamp(1.6rem,4.5vh,3.4rem)] font-bold">
+          Every answer is in…
+        </p>
+        <ol
+          aria-label="Answers coming up"
+          className="m-0 grid list-none gap-[1.6vh] p-0"
+          style={{
+            gridTemplateColumns: `repeat(${String(Math.max(1, view.teams.length))}, minmax(0, 1fr))`,
+          }}
+        >
+          {view.teams.map((t, i) => (
+            <li
+              key={t.id}
+              className="grid min-w-0 content-start justify-items-center gap-[1.6vh] rounded-gm bg-gm-surface px-3 py-[2.4vh] text-center ring-1 ring-gm-border"
+            >
+              <span className="flex max-w-full min-w-0 items-center gap-2 text-[clamp(1rem,2.6vh,1.9rem)] font-bold">
+                <Swatch color={t.color} />
+                <span className="min-w-0 truncate" title={t.name}>
+                  {t.name}
+                </span>
+              </span>
+              <span
+                aria-hidden="true"
+                style={{
+                  borderColor: `var(--gm-team-${String(t.color)})`,
+                  animationDelay: `${String(i * 120)}ms`,
+                }}
+                className="grid aspect-[3/4] h-[16vh] place-items-center rounded-gm border-[0.8vh] bg-gm-surface-raised font-gm-display text-[clamp(3rem,10vh,7rem)] font-bold text-gm-text shadow-lg motion-safe:animate-[gm-card-wait_700ms_ease-in-out_infinite]"
+              >
+                ?
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
   return (
     <ol
       aria-label="Answers"
@@ -150,7 +226,7 @@ export function Reveal({
           <li
             key={t.id}
             // min-w-0 all the way down, so a long name ends in "…" in its own card (layout sweep).
-            className="grid min-w-0 content-start justify-items-center gap-[1.2vh] rounded-gm bg-gm-surface px-3 py-[2.4vh] text-center ring-1 ring-gm-border"
+            className="grid min-w-0 content-start justify-items-center gap-[1.2vh] rounded-gm bg-gm-surface px-3 py-[2.4vh] text-center ring-1 ring-gm-border motion-safe:animate-[gm-card-flip_600ms_var(--gm-ease-out)_both]"
           >
             <span className="flex max-w-full min-w-0 items-center gap-2 text-[clamp(1rem,2.6vh,1.9rem)] font-bold">
               <Swatch color={t.color} />

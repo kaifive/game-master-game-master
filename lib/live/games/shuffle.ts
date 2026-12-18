@@ -11,14 +11,15 @@ import { roundShare } from "./scoring";
  */
 const Content = z.object({
   /**
-   * Presents in round 1; each round adds one more to follow (Khai, 2026-11-24),
-   * and there's always one more than teams, so the last team still has a choice.
+   * Presents by round: 6, then 9, then 16, a full square each time (Khai,
+   * 2026-12-18); later rounds repeat the last. There's always one more than
+   * teams, so the last team still has a choice.
    */
-  presents: z.number().int().min(3).max(12).default(5),
+  counts: z.array(z.number().int().min(3).max(16)).min(1).max(10).default([6, 9, 16]),
   values: z
     .array(z.number().int().min(1).max(500))
     .min(MAX_TEAMS + 1)
-    .default([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]),
+    .default(Array.from({ length: 16 }, (_, i) => (i + 1) * 10)),
   showMs: z.number().int().min(1000).max(15_000).default(4000),
   shuffleMs: z.number().int().min(1000).max(20_000).default(5000),
   swaps: z.number().int().min(1).max(30).default(10),
@@ -41,7 +42,12 @@ export type ShuffleState = {
   at: number;
   turnStartedAt: number;
   picks: Record<string, { slot: number; value: number } | null>;
+  /** The team whose time just ran out, said on the TV before the next team's turn starts. */
+  timedOut: string | null;
 };
+
+/** How long "Time's up" shows before the next team picks (Khai, 2026-12-18). */
+export const TIMEUP_MS = 2500;
 
 /** The slots after each swap: slot -> present, starting with present i in slot i. */
 export function afterSwaps(count: number, swaps: readonly [number, number][]): number[] {
@@ -50,9 +56,9 @@ export function afterSwaps(count: number, swaps: readonly [number, number][]): n
   return slots;
 }
 
-/** Presents in a round: one more each round, never fewer than teams + 1, at most 12. */
-export const presentsFor = (start: number, round: number, teams: number) =>
-  Math.min(12, Math.max(teams + 1, start + round - 1));
+/** Presents in a round: the round's count, the last repeating, never fewer than teams + 1. */
+export const presentsFor = (counts: readonly number[], round: number, teams: number) =>
+  Math.min(16, Math.max(teams + 1, counts[Math.min(round, counts.length) - 1] ?? 6));
 
 const whose = (s: ShuffleState) => s.order[s.at] ?? null;
 const taken = (s: ShuffleState) =>
@@ -67,7 +73,9 @@ const pass = (
   ...s,
   picks: { ...s.picks, [teamId]: pick },
   at: s.at + 1,
-  turnStartedAt: now,
+  // Too slow: a beat for "Time's up" before the next team's time starts.
+  turnStartedAt: pick ? now : now + TIMEUP_MS,
+  timedOut: pick ? null : teamId,
 });
 
 type C = z.infer<typeof Content>;
@@ -76,7 +84,8 @@ type ViewCtx = { role: Role; revealed: boolean; now: number };
 function view(s: ShuffleState, _c: unknown, { role, revealed, now }: ViewCtx) {
   const tv = role.kind === "tv";
   const shuffling = now < s.shuffleEndsAt;
-  const team = now >= s.shuffleEndsAt ? whose(s) : null;
+  const between = now < s.turnStartedAt && s.timedOut !== null;
+  const team = now >= s.shuffleEndsAt && !between ? whose(s) : null;
   return {
     count: s.values.length,
     order: s.order,
@@ -93,6 +102,8 @@ function view(s: ShuffleState, _c: unknown, { role, revealed, now }: ViewCtx) {
     turnEndsAt: s.turnStartedAt + s.pickMs,
     pickMs: s.pickMs,
     myTurn: !tv && team === role.teamId,
+    /** Whose time just ran out, while the room takes it in. */
+    timeUp: between ? s.timedOut : null,
   };
 }
 
@@ -107,7 +118,7 @@ const game: ShowdownGame<C, ShuffleState> = {
     const top = Math.max(...c.values);
     const share = roundShare(lapRounds(teams.length));
     const scaled = c.values.map((v) => Math.max(1, Math.round((v / top) * share)));
-    const count = presentsFor(c.presents, round, teams.length);
+    const count = presentsFor(c.counts, round, teams.length);
     const values = shuffled(scaled, random).slice(0, count);
     while (values.length < count) values.push(scaled[values.length % scaled.length] ?? 1);
     // More presents, more swaps: a harder follow each round.
@@ -132,13 +143,15 @@ const game: ShowdownGame<C, ShuffleState> = {
       at: 0,
       turnStartedAt: shuffleEndsAt,
       picks: {},
+      timedOut: null,
     };
   },
   move(s, _c, { teamId, move, now }) {
     const parsed = z.object({ slot: z.number().int() }).safeParse(move);
     if (!parsed.success) return { ok: false, message: "Tap a present." };
     if (now < s.shuffleEndsAt) return { ok: false, message: "Watch the shuffle first!" };
-    if (whose(s) !== teamId) return { ok: false, message: "It isn't your turn." };
+    if (whose(s) !== teamId || now < s.turnStartedAt)
+      return { ok: false, message: "It isn't your turn." };
     const { slot } = parsed.data;
     if (slot < 0 || slot >= s.slots.length) return { ok: false, message: "Tap a present." };
     if (taken(s).has(slot)) return { ok: false, message: "That one's gone." };
@@ -158,7 +171,9 @@ const game: ShowdownGame<C, ShuffleState> = {
   score: (s, _c, teams) => Object.fromEntries(teams.map((t) => [t, s.picks[t]?.value ?? 0])),
   turn: (s, _c, now): TurnInfo => {
     const team = whose(s);
-    return team && now >= s.shuffleEndsAt ? { teamId: team, turnNo: s.at } : null;
+    return team && now >= s.shuffleEndsAt && now >= s.turnStartedAt
+      ? { teamId: team, turnNo: s.at }
+      : null;
   },
   view,
 };

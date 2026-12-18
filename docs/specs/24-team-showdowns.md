@@ -46,7 +46,10 @@ Team games played on the big screen, with each team's captain's phone as the con
 
 ### Animated how-to-play (TV)
 
-6. Each showdown type has a short looping demo (about 5 seconds), drawn in the event's style: a mini version of the game on a drawn TV, with the room in front of it (a few drawn people, one calling out what a team would answer, such as "7!"), so it's clear what's on the screen and what players do (Khai, 2026-11-24), and one line of text under it. The game's name sits centered above it. It plays on the TV during the intro step. Phones show the same line and "Watch the TV". Reduced motion: a still frame with the line.
+6. Each showdown type has a short looping demo (about 5 seconds), drawn in the event's style: a mini version of the game on a drawn TV, with the room in front of it (three drawn people: the one on the left puts a hand up when the answer comes, the one on the right calls out what a team would answer, such as "7!", and the captain in the middle holds the phone), so it's clear what's on the screen and what players do (Khai, 2026-11-24 and 2026-12-18), and one line of text under it, then a line saying how the answer goes in on the captain's phone ("Your captain taps Stop on their phone"; the buzzer adds "then answer out loud"). The game's name sits centered above it. Each demo shows its goal: Blind Stop shows "Stop at 10.00" over the clock and "The clock hides: count in your head!" under it; Auction's tied bids get a cross over them rather than blinking out; Share or Snatch shows what each pair of choices pays. It plays on the TV during the intro step. Phones show the same line and "Watch the TV". Reduced motion: a still frame with the line.
+6g. **The teams come on first** (Khai, 2026-12-18). The intro opens with "Meet the teams": every team in the showdown comes on one at a time, a card with its color and name and no scores, about 0.6 s apart, holds for 2.5 s, then the demo plays. Under reduced motion the cards are simply there.
+6h. **Controllers ready** (Khai, 2026-12-18). On the intro step Controls says how many captains' phones are on the controller ("1 of 2 captains' phones are on the controller. Waiting for Blues.", or "Every captain's phone is on the controller."), and each team in its list says "Phone on" or "No phone yet", so the host doesn't start round 1 before the captains are ready. A captain's phone counts once it has checked in as that team's controller (ADR-037).
+6i. **The reveal waits, then flips together** (Khai, 2026-12-18). On the TV, a round's results first show every team's card face down with a "?", wobbling, under "Every answer is in…", for 2.2 s; then all the cards flip over at once to show each team's answer and points. Under reduced motion the answers show at once.
 
 ### Fair for every team (Khai, 2026-11-17)
 
@@ -94,7 +97,7 @@ Team games played on the big screen, with each team's captain's phone as the con
 - [x] AC-1: A showdown steps intro → play → results per round, then final standings, on the host's Next, except that a round shows its results (and pays them, once) by itself as soon as it has nothing left to wait for; it can be ended early with points kept. Next waits out a round's 3-2-1 on Controls and the TV, so a double tap can't close a round no one has played.
 - [x] AC-2: Controls' Who's played lists each team's joined players plus people the host adds by name, marks who has played in the team's color when tapped (tap again to unmark), counts them, offers Start over once everyone has played, and keeps it across every showdown in the event.
 - [x] AC-3: Only a team's captain can pick and answer for it; other phones show Watch the TV and their team's status.
-- [x] AC-4: Each showdown's TV intro plays a looping animated demo on a drawn TV with the room calling out an answer, and one line of text (a still frame under reduced motion).
+- [x] AC-4: Each showdown's TV intro plays a looping animated demo on a drawn TV with the room calling out an answer, one line of text, and a line saying the answer goes in on the captain's phone (a still frame under reduced motion).
 - [x] AC-5: All showdown points go to teams through the ledger, once per team per round.
 - [x] AC-6: Every game where going or picking first helps rotates who leads so each team leads equally often over a whole game (Memory Path, Present Shuffle, Snowball to 21), and Share or Snatch gives every team the same number of matchups.
 - [x] AC-7: Round starts are server times, and every device and the server time stops and answer windows against the server clock; secret answers and anything that gives an answer away never reach a phone or the TV before the reveal.
@@ -102,6 +105,9 @@ Team games played on the big screen, with each team's captain's phone as the con
 - [x] AC-9: The showdown is a TV screen the host switches to and from like the leaderboard; starting a showdown switches to it, and with none running it shows the menu of showdowns, the played ones marked, and the team standings. A TV signed in as the host can start a showdown from the menu and step it from its own buttons.
 - [x] AC-10: On the final step the TV shows the team standings before the showdown, then rolls the showdown's points onto each total and moves teams to their new places, marking rank changes; under reduced motion it shows the result at once.
 - [x] AC-11: A showdown runs with any number of teams from 1 to 6, in the team phase only; a game that needs more teams than are playing, or the team phase, can't be started, and Controls says why; the host can't go back to the individual phase while a showdown runs.
+- [x] AC-12: A showdown's TV intro first brings on every team one at a time, with its color and name and no scores, then plays the demo.
+- [x] AC-13: On the intro step Controls shows how many captains' phones are on the controller and which teams are still waiting, and marks each team "Phone on" or "No phone yet".
+- [x] AC-14: On the TV a round's results show every team's card face down first, then flip them all at once to show the answers and points; under reduced motion they show at once.
 
 ## Tests
 

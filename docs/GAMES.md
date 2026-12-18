@@ -14,7 +14,7 @@ captains' phones (`mode: "live"`). A game with both can run either way (ADR-040)
 | Block Fit | `blocks` | solo | Drag and turn pieces to fill a board exactly; can rebuild a photo. |
 | Buzzer Round | `buzzer` | showdown | The host reads a question; captains buzz when it goes green, and answer out loud in buzz order. |
 | Color Matcher | `color` | solo | Match a color from memory on a color wheel. |
-| Cut the Ribbon | `ribbon` | solo, showdown | Tap where to cut a ribbon, like one third of the way along, with no marks to help. |
+| Cut the Ribbon | `ribbon` | solo, showdown | Tap where to cut a ribbon, like 1/3 of the way along, with no marks to help. |
 | Fly-by Count | `flyby` | solo, showdown | Presents fly past: count them all, then only one kind, asked after they've gone. |
 | Geocache | `cache` | solo | Find codes hidden around the venue and type them in for points. |
 | Guessing Jar | `jar` | solo | One guess at how many things are in a real jar; the host reveals the count. |

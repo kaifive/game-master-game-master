@@ -184,7 +184,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   {
     type: "ribbon",
     name: "Cut the Ribbon",
-    pitch: "Tap where to cut a ribbon, like one third of the way along, with no marks to help.",
+    pitch: "Tap where to cut a ribbon, like 1/3 of the way along, with no marks to help.",
     modes: BOTH,
   },
 ];

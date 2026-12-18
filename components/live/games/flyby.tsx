@@ -52,9 +52,22 @@ export function Present({ i, className }: { i: number; className?: string }) {
   );
 }
 
-/** "How many presents?", or "How many [present] red presents?" once it's asked. */
-export function PresentAsk({ ask, size }: { ask: number | null; size: "tv" | "phone" }) {
-  if (ask === null) return <>How many presents?</>;
+/**
+ * "How many presents?", or "How many [present] red presents?" once it's asked.
+ * A round that asks about one kind never says "How many presents?" while the
+ * kind is on its way: it says the kind is coming (Khai, 2026-12-18: the
+ * question changed under the room).
+ */
+export function PresentAsk({
+  ask,
+  size,
+  byKind = false,
+}: {
+  ask: number | null;
+  size: "tv" | "phone";
+  byKind?: boolean;
+}) {
+  if (ask === null) return <>{byKind ? "Which kind? Here it comes…" : "How many presents?"}</>;
   return (
     <span className="inline-flex flex-wrap items-center justify-center gap-[0.3em]">
       How many
@@ -190,7 +203,7 @@ function Tv({ view, game, serverNow, revealed }: LiveTvProps) {
   return (
     <div className="grid gap-[3vh]">
       <p className="m-0 text-center font-gm-display text-[clamp(2.4rem,8vh,6rem)] font-bold">
-        <PresentAsk ask={g.ask} size="tv" />
+        <PresentAsk ask={g.ask} size="tv" byKind={g.byKind} />
       </p>
       <TimeLeft closesAt={g.closesAt} now={now} total={g.closesAt - g.showEndsAt} />
       <LockedIn view={view} locked={g.lockedIn} />
@@ -213,7 +226,7 @@ function Controller({ view, game, serverNow, revealed, send, busy }: LiveControl
     );
   return (
     <NumberPad
-      prompt={<PresentAsk ask={g.ask} size="phone" />}
+      prompt={<PresentAsk ask={g.ask} size="phone" byKind={g.byKind} />}
       window={g}
       now={now}
       send={send}

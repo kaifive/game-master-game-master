@@ -148,8 +148,9 @@ const SCRIPTS: Record<string, Script> = {
     const show = p.showEndsAt - p.startsAt;
     return {
       moves: [],
-      show: Math.round(show * 0.6),
-      answer: show + 4200,
+      show: Math.round(show * 0.4),
+      // Mid-crossing: the first team is on its square, in its color.
+      answer: show + 1800,
       // The first team gets 4 right, then misses; the next crosses.
       drive: (s) => {
         const st = s as typeof p;
@@ -205,7 +206,7 @@ function freeze(type: string, moment: GalleryMoment, n: number, round = 1) {
     seed: 21,
     now: T0,
   });
-  if (moment === "intro") return { m, s: fresh, now: T0 };
+  if (moment === "intro" || moment === "teams") return { m, s: fresh, now: T0 };
   let s = step(fresh, T0);
   // A later round: step through the ones before it at the same moment, so it starts as round 1 would.
   while (s.round < round && s.step !== "final") s = step(s, T0);
@@ -358,7 +359,13 @@ export function ShowdownTvFrame({
       <style>{"html{font-size:clamp(11px,min(1.2vw,2.1vh),32px)}"}</style>
       <Banner title="Nova Wushu Holiday Party" size="lg" />
       <main className="min-h-0 overflow-hidden">
-        <LiveTv view={view} serverNow={() => frozen.now} totals={totals} />
+        <LiveTv
+          view={view}
+          serverNow={() => frozen.now}
+          totals={totals}
+          teamsIntro={moment === "teams"}
+          revealWait={0}
+        />
       </main>
     </div>
   );

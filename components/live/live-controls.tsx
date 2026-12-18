@@ -261,8 +261,35 @@ export function WhosPlayed({ view, act, busy }: { view: AdminLiveView; act: Act;
  * start a showdown, step it with Next (labelled with what it'll do), end it,
  * and see each team's points.
  */
+/**
+ * Before round 1: how many captains' phones are on the controller, so the host
+ * knows the room is ready before Next (QA, 2026-12-18).
+ */
+function ControllersReady({ view }: { view: AdminLiveView & { active: true } }) {
+  const ready = new Set(view.controllers);
+  const waiting = view.teams.filter((t) => !ready.has(t.id));
+  return (
+    <p role="status" className="m-0 text-base">
+      {waiting.length === 0 ? (
+        <span className="flex items-center gap-1 font-bold text-gm-tile-correct">
+          <CheckIcon size={18} /> Every captain&apos;s phone is on the controller.
+        </span>
+      ) : (
+        <>
+          <strong>
+            {view.teams.length - waiting.length} of {view.teams.length}
+          </strong>{" "}
+          captains&apos; phones are on the controller. Waiting for{" "}
+          {waiting.map((t) => t.name).join(", ")}.
+        </>
+      )}
+    </p>
+  );
+}
+
 export function LiveCard({ view, act, busy }: { view: AdminLiveView; act: Act; busy: boolean }) {
   const held = useHeld(view.active ? view.nextInMs : null);
+  const ready = new Set(view.controllers);
   return (
     <Card title={view.active ? `Showdown: ${view.session.title}` : "Showdown"}>
       <div className="grid gap-4">
@@ -284,6 +311,7 @@ export function LiveCard({ view, act, busy }: { view: AdminLiveView; act: Act; b
                   <Host view={view} host={view.host} act={act} busy={busy} />
                 ) : null;
               })()}
+              {view.session.step === "intro" && <ControllersReady view={view} />}
               <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
                 {view.next && (
                   <AdminButton
@@ -324,9 +352,25 @@ export function LiveCard({ view, act, busy }: { view: AdminLiveView; act: Act; b
                     />
                     <span className="truncate font-bold">{t.name}</span>
                   </span>
-                  <span className="shrink-0 font-bold tabular-nums">
-                    {t.roundPoints ? `+${String(t.roundPoints)} · ` : ""}
-                    {t.score}
+                  <span className="flex shrink-0 items-center gap-3">
+                    <span
+                      className={cx(
+                        "flex items-center gap-1 text-sm font-bold",
+                        ready.has(t.id) ? "text-gm-tile-correct" : "text-gm-text-muted",
+                      )}
+                    >
+                      {ready.has(t.id) ? (
+                        <>
+                          <CheckIcon size={16} /> Phone on
+                        </>
+                      ) : (
+                        "No phone yet"
+                      )}
+                    </span>
+                    <span className="font-bold tabular-nums">
+                      {t.roundPoints ? `+${String(t.roundPoints)} · ` : ""}
+                      {t.score}
+                    </span>
                   </span>
                 </li>
               ))}

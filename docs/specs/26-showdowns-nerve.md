@@ -30,6 +30,7 @@ Every game here follows spec 24: the host's steps, Who's played, the TV demo, 1 
 1. Needs at least 2 teams (spec 24, 3b). Three rounds with an even number of teams; with an odd number, one round per team, each team sitting out exactly once (spec 24, "Fair for every team"). Pairs come from a round-robin schedule over a seeded order of teams, so no two teams meet twice until every pairing has been played (with two teams they always meet).
 2. Each pair plays for a pot sized so a team that took it every round it played would have 150 (50 with an even number of teams over three rounds), shown on the TV with both team names. Each team secretly taps **Share** or **Snatch** within 15 s (no choice counts as Share). The TV reveals both at once.
 3. **Points: both share, half the pot each; one snatches, that team takes it all and the other gets nothing; both snatch, nobody gets anything.** What a team takes is what it scores, every round; nothing goes below zero (ADR-045, replacing the ranked payout of 2026-11-18). The TV shows each team's total after each round.
+4. The intro says the rules in one line ("Both Share: split the pot. One Snatches: takes it all!") and its demo shows all three pairings: Share + Share = split it, Snatch + Share = snatcher wins all, Snatch + Snatch = nobody wins (Khai, 2026-12-18: the rules were unclear).
 
 ## Data
 

@@ -5,6 +5,7 @@ import { PackRoot } from "@/components/packs/judges-table/root";
 import { holiday2026 } from "@/content/events/holiday-2026";
 import { showdownFor, type Role } from "@/lib/live";
 import { LIVE_RENDERERS } from "../renderers";
+import { PresentAsk } from "./flyby";
 import type { ActiveLiveView } from "../types";
 
 const T0 = 1_000_000;
@@ -87,6 +88,14 @@ function onTv(type: string, v: ActiveLiveView, now: number) {
 }
 
 describe("count showdowns on the phone and TV (spec 25)", () => {
+  test('S25-AC1: a round about one kind never asks "How many presents?" while the kind is on its way', () => {
+    const { rerender } = render(<PresentAsk ask={null} size="tv" byKind />);
+    expect(screen.getByText("Which kind? Here it comes…")).toBeInTheDocument();
+    expect(screen.queryByText("How many presents?")).toBeNull();
+    rerender(<PresentAsk ask={null} size="tv" />);
+    expect(screen.getByText("How many presents?")).toBeInTheDocument();
+  });
+
   test("S25-AC1: the phone waits while the presents fly, then takes one number and locks it in", () => {
     const r = round("flyby");
     const during = r.s.showEndsAt ?? 0;

@@ -107,6 +107,8 @@ export type ControlsSessionView = LiveView & {
   nextInMs: number | null;
   /** The game's view for the host, with what only Controls sees (spec 12: the answer). */
   host: unknown;
+  /** The teams whose captain's phone has checked in as the controller (QA, 2026-12-18). */
+  controllers: string[];
 };
 
 function countdownLeft(s: Session, now: number): number | null {
@@ -132,6 +134,7 @@ export const controlsView = (
           s.step === "play" && m.game.hostView
             ? m.game.hostView(s.state, m.content, { now, teams: s.teams.map((t) => t.id) })
             : null,
+        controllers: s.teams.map((t) => t.id).filter((id) => id in s.captainDevices),
       }
     : {
         active: false,
@@ -141,6 +144,7 @@ export const controlsView = (
         next: null,
         nextInMs: null,
         host: null,
+        controllers: [],
       };
 
 /** The moments in a round's timeline where its view changes by itself. */

@@ -148,6 +148,8 @@ function Sweep({
  */
 export function windTo(raw: number, prev: number, max: number, drag = false): number {
   const base = ((raw % 360) + 360) % 360;
+  // A full turn wraps: past 360° the staff is back at 0° (Khai, 2026-12-18).
+  if (max === 360) return Math.round(base) % 360;
   if (drag) {
     let delta = base - (((prev % 360) + 360) % 360);
     if (delta > 180) delta -= 360;
@@ -182,7 +184,7 @@ export function StaffDial({
   onAngle?: (deg: number) => void;
   target?: number;
   marks?: readonly Mark[];
-  /** How far the staff can turn: 180, 360 or 540 degrees. */
+  /** How far the staff can turn: 180 or 360 degrees (a full turn wraps). */
   max?: number;
   className?: string;
 }) {
@@ -229,9 +231,10 @@ export function StaffDial({
       onKeyDown={(e) => {
         if (!onAngle || angle === null) return;
         const step = e.shiftKey ? 5 : 1;
-        if (e.key === "ArrowLeft" || e.key === "ArrowUp") onAngle(Math.min(max, angle + step));
-        else if (e.key === "ArrowRight" || e.key === "ArrowDown")
-          onAngle(Math.max(0, angle - step));
+        const turn = (deg: number) =>
+          max === 360 ? (deg + 360) % 360 : Math.max(0, Math.min(max, deg));
+        if (e.key === "ArrowLeft" || e.key === "ArrowUp") onAngle(turn(angle + step));
+        else if (e.key === "ArrowRight" || e.key === "ArrowDown") onAngle(turn(angle - step));
         else return;
         e.preventDefault();
       }}
