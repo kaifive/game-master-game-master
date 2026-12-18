@@ -184,7 +184,7 @@ export function Slideshow({ photos, hint = false }: { photos: Photo[] | null; hi
     return (
       <div className="relative h-full" aria-live="polite">
         <Frame entering={false}>
-          <div className="grid aspect-[4/3] h-[60vh] content-center justify-items-center gap-[1.5vh] p-[4vh] text-center text-gm-tile-present-ink">
+          <div className="grid aspect-[4/3] h-[54vh] content-center justify-items-center gap-[1.5vh] p-[4vh] text-center text-gm-tile-present-ink">
             {photos && (
               <>
                 <p className="m-0 font-gm-display text-[6vh] leading-none font-bold">
@@ -204,7 +204,7 @@ export function Slideshow({ photos, hint = false }: { photos: Photo[] | null; hi
       src={p.src}
       alt="A photo from the night"
       referrerPolicy="no-referrer"
-      className="block max-h-[66vh] max-w-[66vw] object-contain"
+      className="block max-h-[58vh] max-w-[64vw] object-contain"
     />
   );
   return (
