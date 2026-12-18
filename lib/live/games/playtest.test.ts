@@ -210,7 +210,7 @@ describe("spec 25 play tests (S24-AC8)", () => {
         }
       }
       expect([...seen].sort()).toEqual([...SCENARIOS].sort());
-    });
+    }, 30_000); // Whole games for every team count: well under a second here, but a busy CI runner has taken over 5 s.
 
     it(`S24-AC8: ${c.name} with every team playing perfectly ties them all`, () => {
       const result = playtest(
