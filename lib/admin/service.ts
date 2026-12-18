@@ -72,8 +72,6 @@ export type ControlsStats = {
     top: number;
     worth: number;
   }[];
-  /** Each Color Matcher's locked-in colors, for its heatmap (S18-AC10). */
-  colors: { gameId: string; title: string; target: string; picks: string[] }[];
 };
 
 /** A photo challenge's photos as Controls rates them: unrated first, then newest (S20-AC4). */
@@ -154,8 +152,7 @@ export async function controlsView(
 }
 
 /**
- * The solo games dashboard: who's playing what, most played first, and each
- * Color Matcher's picks. One read per play, so it loads only when asked (QA F14).
+ * The solo games dashboard: who's playing what, most played first. One read per play, so it loads only when asked (QA F14).
  */
 export async function soloStats(
   deps: AdminDeps,
@@ -182,24 +179,12 @@ export async function soloStats(
       };
     })
     .sort((a, b) => b.players - a.players || b.runs - a.runs || a.title.localeCompare(b.title));
-  const colors = solo
-    .filter((g) => g.type === "color")
-    .map((g) => ({
-      gameId: g.id,
-      title: g.title,
-      target: (g.content as { target: string }).target.toUpperCase(),
-      picks: plays.flatMap((p) => {
-        const picked = p.gameId === g.id ? (p.state as { picked?: unknown }).picked : null;
-        return typeof picked === "string" ? [picked] : [];
-      }),
-    }));
   return {
     players: playerCount,
     playing: new Set(plays.map((p) => p.playerId)).size,
     runs: games.reduce((n, g) => n + g.runs, 0),
     scored: games.reduce((n, g) => n + g.scored, 0),
     games,
-    colors,
   };
 }
 

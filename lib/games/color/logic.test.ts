@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { color, ColorContent, colorDistance, colorShare, toHex, wheelPoint } from "./logic";
+import { color, ColorContent, colorDistance, colorShare, toHex } from "./logic";
 
 const c = ColorContent.parse({
   target: "#882e7e",
@@ -66,16 +66,5 @@ describe("Color Matcher", () => {
     expect(color.view(picked.state, c, { now: 0, replayable: true })).toMatchObject({
       target: null,
     });
-  });
-
-  it("S18-AC10: a color's place on the wheel, for the heatmap", () => {
-    const near = (hex: string, x: number, y: number) => {
-      const p = wheelPoint(hex);
-      expect(p.x).toBeCloseTo(x, 5);
-      expect(p.y).toBeCloseTo(y, 5);
-    };
-    near("#FF0000", 0, -1);
-    near("#808080", 0, 0);
-    near("#00FFFF", 0, 1);
   });
 });

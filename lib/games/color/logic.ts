@@ -67,14 +67,7 @@ export function colorDistance(a: string, b: string): number {
   );
 }
 
-/** Where a color sits on the wheel, as x and y from -1 to 1 (0, 0 the middle; red at the top). */
-export function wheelPoint(hex: string): { x: number; y: number } {
-  const { h, s } = toHsv(fromHex(hex));
-  const rad = (h * Math.PI) / 180;
-  return { x: Math.sin(rad) * s, y: -Math.cos(rad) * s };
-}
-
-/** The color wheel as a CSS background: red at the top, white in the middle. Players' wheel and the host's heatmap share it. */
+/** The color wheel as a CSS background: red at the top, white in the middle. */
 export const COLOR_WHEEL =
   "radial-gradient(closest-side, #fff, rgba(255,255,255,0)), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)";
 
