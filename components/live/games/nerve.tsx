@@ -601,18 +601,21 @@ function SnatchDemo() {
     ["Snatch", "Snatch", "nobody wins"],
   ];
   return (
-    <div className="grid h-full w-full content-center justify-items-center gap-[0.35em] font-gm-display text-[clamp(0.8rem,3vh,1.9rem)] font-bold whitespace-nowrap">
-      {rows.map(([a, b, pays]) => (
-        <span
-          key={pays}
-          className="grid grid-cols-[4.2em_auto_4.2em_9em] items-center gap-[0.4em] text-center"
-        >
-          <Choice word={a} />
-          <span className="text-gm-text-muted">+</span>
-          <Choice word={b} />
-          <span className="text-left">= {pays}</span>
-        </span>
-      ))}
+    // Sized by the demo's own width as well as the screen's height, so the table never runs off its side.
+    <div className="[container-type:inline-size] grid h-full w-full content-center">
+      <div className="grid justify-items-center gap-[0.35em] font-gm-display text-[min(3vh,4.6cqw)] font-bold whitespace-nowrap">
+        {rows.map(([a, b, pays]) => (
+          <span
+            key={pays}
+            className="grid grid-cols-[4.2em_auto_4.2em_9em] items-center gap-[0.4em] text-center"
+          >
+            <Choice word={a} />
+            <span className="text-gm-text-muted">+</span>
+            <Choice word={b} />
+            <span className="text-left">= {pays}</span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
