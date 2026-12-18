@@ -107,4 +107,19 @@ describe("guest list from a Sheet (spec 36)", () => {
     expect(res.status).toBe(200);
     expect(((await res.json()) as Listed).guests.map((g) => g.name)).toEqual(["Khai"]);
   });
+
+  it("S36-AC1: without the environment variable the event file's Sheet is read; GM_GUEST_SHEET=off reads none", async () => {
+    vi.unstubAllEnvs();
+    const fetch = vi.fn(() => csv("Family,Name\nNguyen,Khai\n"));
+    vi.stubGlobal("fetch", fetch);
+    await GET(req(code), ctx);
+    expect(fetch).toHaveBeenCalledWith(
+      `https://docs.google.com/spreadsheets/d/${String(holiday2026.guestSheet?.split("/d/")[1]?.split("/")[0])}/export?format=csv`,
+      expect.anything(),
+    );
+    fetch.mockClear();
+    vi.stubEnv("GM_GUEST_SHEET", "off");
+    await GET(req(code), ctx);
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });

@@ -119,6 +119,8 @@ export const EventConfig = z
     games: z.array(GameConfig),
     /** Server-only: the shared Google Drive folder (link or id) the TV's slideshow shows (spec 35). */
     photosFolder: z.string().min(1).optional(),
+    /** Server-only: the guest list's Google Sheet (link or id, spec 36). Anyone with the link can read it. */
+    guestSheet: z.string().min(1).optional(),
   })
   .strict();
 export type EventConfig = z.infer<typeof EventConfig>;
@@ -126,7 +128,7 @@ export type EventConfig = z.infer<typeof EventConfig>;
 /** What a page may show about an event: everything except codes. */
 export type PublicEvent = Omit<
   EventConfig,
-  "joinCode" | "games" | "blockedNames" | "replayable" | "photosFolder"
+  "joinCode" | "games" | "blockedNames" | "replayable" | "photosFolder" | "guestSheet"
 > & {
   replayable: boolean;
   games: Omit<GameConfig, "codes" | "content" | "instructions">[];

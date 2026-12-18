@@ -18,7 +18,7 @@ code repository is public, so names and allergies stay out of it (ADR-052).
 
 ## Behavior
 
-1. The Sheet's link (or id) is set in the deployment's server environment as `GUEST_SHEET_<SLUG>` (dashes as underscores: `GUEST_SHEET_HOLIDAY_2026`), never in the event file: the Sheet is shared as "anyone with the link can view", so its link opens the guest list and must stay out of the public repository. It never reaches a phone.
+1. The event file names the Sheet: `guestSheet`, a Sheet link or id (ADR-053, Khai 2026-12-17: "idc about the security"). The Sheet is shared as "anyone with the link can view", and the repository is public, so anyone who finds the link can read the guest list and allergies; Khai accepted that. `GUEST_SHEET_<SLUG>` in the server's environment (dashes as underscores) still overrides it when set. It never reaches a phone.
 2. The Sheet's first tab holds the list with a header row: **Family**, **Name**, **Allergies**, in any order, the same columns and rules as the CSV (spec 32 Behavior 2, S33-AC14). A header row is required: without a Name column the Sheet is not read.
 3. **When it's read:** each time the guest list is loaded (the check-in page, Controls' Check-in section, the dashboard), the server reads the Sheet's CSV export, cached for 60 seconds, so Google is asked at most once a minute.
 4. **Merge (S36-AC2):** if the Sheet changed since the last merge (kept as a hash on the list), the server merges it in one transaction:
@@ -31,11 +31,12 @@ code repository is public, so names and allergies stay out of it (ADR-052).
 6. A changed name is a removal and an addition (a guest who's already checked in under the old name stays, and the new name appears too); fix it in Controls by removing the old one.
 7. **Controls, Check-in section:** with a Sheet, the upload is replaced by "Guest list: Google Sheet" with **Open the Sheet ↗** (new tab) and "Changes show here within a minute." Remove, tickets and Add someone work as before. An event with no Sheet set keeps the CSV upload.
 8. Check-in, the raffle and tickets are unchanged.
-9. End-to-end runs and local development have no Sheet set, so they never read real guests.
+9. End-to-end runs set `GM_GUEST_SHEET=off`, so they never read real guests.
 
 ## Data
 
-- Server environment: `GUEST_SHEET_<SLUG>`, the Sheet link (in Vercel's settings and `.env.local`; listed empty in `.env.example`).
+- `content/events/*.ts`: `guestSheet?: string` (server only, not in `PublicEvent`).
+- Server environment, optional: `GUEST_SHEET_<SLUG>` overrides it; `GM_GUEST_SHEET=off` turns the Sheet off.
 - `guests/{slug}` (RTDB): adds `sheetHash?: string`, the hash of the last Sheet merged.
 
 ## Routes and real-time
@@ -56,7 +57,7 @@ Controls' Guests card, as in Behavior 7. Nothing changes on the check-in page.
 
 ## Acceptance criteria
 
-- [x] AC-1: A Sheet link or id gives the Sheet's CSV export address; the link comes from the server environment (`GUEST_SHEET_<SLUG>`), never the repository.
+- [x] AC-1: A Sheet link or id gives the Sheet's CSV export address; the link comes from the event file's `guestSheet`, or `GUEST_SHEET_<SLUG>` when set, and `GM_GUEST_SHEET=off` reads none.
 - [x] AC-2: A changed Sheet adds new guests, keeps matching guests with their check-in and tickets, takes allergies from the Sheet, and removes list guests no longer in it unless they're checked in; door guests are never touched.
 - [x] AC-3: An unchanged Sheet writes nothing; the Sheet is read at most once a minute.
 - [x] AC-4: A Sheet that can't be read, isn't CSV, has no Name column or has no names changes nothing.

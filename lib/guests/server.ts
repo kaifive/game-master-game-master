@@ -66,7 +66,11 @@ async function readSheet(id: string): Promise<string> {
 
 /** The event's guest Sheet id, from the server's environment, or null (spec 36). */
 const guestSheetOf = (slug: Slug): string | null => {
-  const raw = process.env[sheetEnvName(requireEvent(slug).slug)];
+  // End-to-end runs turn it off, so they never read real guests.
+  if (process.env.GM_GUEST_SHEET === "off") return null;
+  const event = requireEvent(slug);
+  // The server's environment wins; otherwise the event file's link (Khai, 2026-12-17).
+  const raw = process.env[sheetEnvName(event.slug)] ?? event.guestSheet;
   return raw ? sheetId(raw) : null;
 };
 
