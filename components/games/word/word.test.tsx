@@ -106,6 +106,25 @@ describe("Secret Word screen (spec 19)", () => {
     );
   });
 
+  test("S19-AC6: a legend says what each color means, and tapping a marked tile says it too", async () => {
+    const marks = ["absent", "present", "present", "absent", "correct"] as Mark[];
+    render(<WordGame {...props(guessing({ rows: [{ word: "CRANE", marks }] }))} />);
+    const legend = screen.getByRole("list", { name: "What the colors mean" });
+    expect(
+      within(legend)
+        .getAllByRole("listitem")
+        .map((l) => l.textContent),
+    ).toEqual(["Right spot", "In the word, wrong spot", "Not in the word"]);
+    const user = userEvent.setup();
+    const tiles = within(screen.getByRole("group", { name: "Guess 1" })).getAllByRole("img");
+    await user.click(tiles[4]!);
+    expect(screen.getByRole("status")).toHaveTextContent("E is in the right spot");
+    await user.click(tiles[1]!);
+    expect(screen.getByRole("status")).toHaveTextContent("R is in the word, wrong spot");
+    // Tiles are named for screen readers in the same words.
+    expect(tiles[0]).toHaveAccessibleName("C, not in the word");
+  });
+
   test("S19-AC2: a turned-away word shakes the row, and the message clears itself", async () => {
     vi.useFakeTimers();
     const onMove = vi.fn();

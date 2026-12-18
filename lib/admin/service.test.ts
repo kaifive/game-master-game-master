@@ -187,6 +187,40 @@ describe("controls", () => {
     expect(await total(mai.id)).toBe(0);
   });
 
+  it("S33-AC18: the solo games dashboard counts players and runs, ranks games by players, and gathers color picks", async () => {
+    const put = (id: string, gameId: string, over: Partial<PlayRecord>) =>
+      deps.plays.update(SLUG, gameId, id, () => ({ ...play(id, 0), gameId, ...over }));
+    await put(mai.id, "trivia", { best: 80, runs: 3 });
+    await put(bao.id, "trivia", { best: 40, runs: 1 });
+    await put(mai.id, "color-matcher", {
+      state: { picked: "#8A307F", target: "#882E7E", step: 1 },
+    });
+    await put(bao.id, "color-matcher", {
+      state: { picked: null, target: "#882E7E", step: 0 },
+      status: "playing",
+      scored: false,
+    });
+    const stats = (await controlsView(deps, event, { stats: true })).stats;
+    expect(stats).toMatchObject({ players: 2, playing: 2, runs: 6, scored: 3 });
+    expect(stats?.games.slice(0, 2)).toEqual([
+      expect.objectContaining({
+        gameId: "trivia",
+        players: 2,
+        runs: 4,
+        scored: 2,
+        average: 60,
+        top: 80,
+      }),
+      expect.objectContaining({ gameId: "color-matcher", players: 2, runs: 2, scored: 1 }),
+    ]);
+    // Every solo game is listed, played or not; nothing is read unless asked.
+    expect(stats?.games.length).toBe(event.games.filter((g) => g.mode === "solo").length);
+    expect(stats?.colors).toEqual([
+      { gameId: "color-matcher", title: "Color Matcher", target: "#882E7E", picks: ["#8A307F"] },
+    ]);
+    expect((await controlsView(deps, event)).stats).toBeUndefined();
+  });
+
   it("S17-AC3: scoring the jar pays each guess by how close it is, and re-scoring replaces it", async () => {
     const guess = (id: string, value: number) =>
       deps.plays.update(SLUG, "guessing-jar", id, () => ({

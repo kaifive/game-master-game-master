@@ -47,6 +47,33 @@ export type ControlsView = {
   drawings?: ControlsDrawings;
   /** Only when asked for: a read per play (S20-AC4). */
   photos?: ControlsPhotoGame[];
+  /** Only when asked for: a read per play (S33-AC18). */
+  stats?: ControlsStats;
+};
+
+/** How the solo games are going, for Controls' Solo games dashboard (S33-AC18, QA F14). */
+export type ControlsStats = {
+  /** Players in the event, and how many have started a solo game. */
+  players: number;
+  playing: number;
+  /** Runs started across every solo game, and plays with a score. */
+  runs: number;
+  scored: number;
+  /** Every solo game, the most played first. */
+  games: {
+    gameId: string;
+    title: string;
+    /** Players who started it, runs started (replays count), players with a score. */
+    players: number;
+    runs: number;
+    scored: number;
+    /** The average and best score, and what the game is worth. */
+    average: number;
+    top: number;
+    worth: number;
+  }[];
+  /** Each Color Matcher's locked-in colors, for its heatmap (S18-AC10). */
+  colors: { gameId: string; title: string; target: string; picks: string[] }[];
 };
 
 /** A photo challenge's photos as Controls rates them: unrated first, then newest (S20-AC4). */
@@ -94,7 +121,7 @@ export async function controlsView(
   deps: AdminDeps,
   event: EventConfig,
   /** The lists that cost a read per row, loaded only when asked for. */
-  extra: { jars?: boolean; drawings?: boolean; photos?: boolean } = {},
+  extra: { jars?: boolean; drawings?: boolean; photos?: boolean; stats?: boolean } = {},
 ): Promise<ControlsView> {
   // Points and teams come from the summaries: no read per player or team (ADR-031).
   const [status, players, published, board] = await Promise.all([
@@ -122,6 +149,57 @@ export async function controlsView(
     ...(extra.jars ? { jars: await jarResults(deps, event) } : {}),
     ...(extra.drawings ? { drawings: await drawingList(deps, event, players) } : {}),
     ...(extra.photos ? { photos: await photoResults(deps, event, players) } : {}),
+    ...(extra.stats ? { stats: await soloStats(deps, event, players.length) } : {}),
+  };
+}
+
+/**
+ * The solo games dashboard: who's playing what, most played first, and each
+ * Color Matcher's picks. One read per play, so it loads only when asked (QA F14).
+ */
+export async function soloStats(
+  deps: AdminDeps,
+  event: EventConfig,
+  playerCount: number,
+): Promise<ControlsStats> {
+  const solo = event.games.filter((g) => g.mode === "solo");
+  const ids = new Set(solo.map((g) => g.id));
+  const plays = (await deps.plays.all(event.slug)).filter((p) => ids.has(p.gameId));
+  const games = solo
+    .map((g) => {
+      const mine = plays.filter((p) => p.gameId === g.id);
+      const scored = mine.filter((p) => p.scored);
+      const sum = scored.reduce((n, p) => n + p.best, 0);
+      return {
+        gameId: g.id,
+        title: g.title,
+        players: mine.length,
+        runs: mine.reduce((n, p) => n + p.runs, 0),
+        scored: scored.length,
+        average: scored.length ? Math.round(sum / scored.length) : 0,
+        top: Math.max(0, ...scored.map((p) => p.best)),
+        worth: pointsFor(event, g),
+      };
+    })
+    .sort((a, b) => b.players - a.players || b.runs - a.runs || a.title.localeCompare(b.title));
+  const colors = solo
+    .filter((g) => g.type === "color")
+    .map((g) => ({
+      gameId: g.id,
+      title: g.title,
+      target: (g.content as { target: string }).target.toUpperCase(),
+      picks: plays.flatMap((p) => {
+        const picked = p.gameId === g.id ? (p.state as { picked?: unknown }).picked : null;
+        return typeof picked === "string" ? [picked] : [];
+      }),
+    }));
+  return {
+    players: playerCount,
+    playing: new Set(plays.map((p) => p.playerId)).size,
+    runs: games.reduce((n, g) => n + g.runs, 0),
+    scored: games.reduce((n, g) => n + g.scored, 0),
+    games,
+    colors,
   };
 }
 

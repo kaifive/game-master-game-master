@@ -13,8 +13,9 @@ Two games about the Nova Wushu logo (`public/events/nova-wushu-logo.png`, from K
 ### Color Matcher (`color`)
 
 1. Content: a `target` color (hex) and a `prompt`. The phone never sees the target before locking in.
-2. A color wheel (tap or drag: around the wheel picks the shade, toward the edge makes it stronger), a **Brightness** slider and a large live swatch; **Lock in this color** sends it (Khai, 2026-11-10: easier than red, green and blue sliders; the wheel also works by keyboard and screen reader as two sliders). The difference is measured on the game's own controls (Khai, 2026-11-13): the distance between the two points on the color wheel (its radius counting 1) together with the gap on the brightness slider (0 to 1), each control counting the same. Within 0.04 earns all the points, falling to 0 at 0.5, so being a quarter off on strength or brightness earns about half, and 45° off in shade almost nothing. (CIEDE2000, used before, forgave vividness and punished brightness, so a neon magenta could beat a slightly-too-light purple.) Replayable when the event is.
+2. A color wheel (tap or drag: around the wheel picks the shade, toward the edge makes it stronger) and a large live swatch; **Lock in this color** sends it (Khai, 2026-11-10: easier than red, green and blue sliders; the wheel also works by keyboard and screen reader as two sliders). There is no brightness slider (QA F13, 2026-12-18): the wheel is drawn at the target's brightness, which the phone is sent (to two places), so only the shade and its strength are picked. The difference is the distance between the two points on the color wheel, its radius counting 1. Within 0.05 earns all the points, falling to 0 at 0.55: a quarter off on strength earns about 60%, 20° off in shade about 65%, and 45° off almost nothing. (Before: the gap on a brightness slider counted the same as the wheel, within 0.04 to 0.5; before that, CIEDE2000.) Replayable when the event is.
 3. The result shows the match as a percentage. In a replayable event it doesn't show the logo's color, so a replay can't just copy it; otherwise it shows yours and the logo's.
+3a. Controls' Solo games section shows where everyone's picks landed as a heatmap on the wheel (QA F13, Khai: "show me heatmap of points"): a soft glow per pick, brightest where many land, the target as a filled dot, and dashed rings for full points, half and none, with the number of picks, the average match and how many got full points. It's for the host only, so the room never sees the target.
 
 ### Quick Draw (`draw`)
 
@@ -38,8 +39,8 @@ Two games about the Nova Wushu logo (`public/events/nova-wushu-logo.png`, from K
 
 ## Acceptance criteria
 
-- [x] AC-1: Color Matcher's target is validated and never sent to phones before the pick.
-- [x] AC-2: The pick scores all points within 0.04 of the target on the wheel and slider, falling to 0 at 0.5, each control counting the same, once per run; a replayable event never shows the target.
+- [x] AC-1: Color Matcher's target is validated and never sent to phones before the pick; only its brightness is, for drawing the wheel.
+- [x] AC-2: The wheel has no brightness slider; the pick scores all points within 0.05 of the target on the wheel, falling to 0 at 0.55, once per run; a replayable event never shows the target.
 - [x] AC-3: Quick Draw takes an untimed drawing, judged on the server, and is replayable when the event is.
 - [x] AC-4: The judge ignores size and position, ranks a faithful sketch above a rough one, and gives a circle alone or a scribble almost nothing.
 - [x] AC-5: Both games are in the party's event file and play end to end on a phone.
@@ -57,4 +58,5 @@ Two games about the Nova Wushu logo (`public/events/nova-wushu-logo.png`, from K
 
 - Showing drawings on the TV or in a recap (with photos, spec 13).
 - Votes on drawings.
+- [x] AC-10: Controls' Solo games dashboard shows a heatmap of every Color Matcher pick on the wheel, with the target and rings for full, half and no points, the number of picks, the average match and how many got full points (QA F13; spec 33 AC-18).
 - [x] AC-9: With `ink`, the pen draws in that color on a white canvas; without it, the theme's pen on the theme's surface.

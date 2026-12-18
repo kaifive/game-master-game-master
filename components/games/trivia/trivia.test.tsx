@@ -36,6 +36,15 @@ afterEach(() => {
 });
 
 describe("TriviaGame", () => {
+  test("S10-AC18: with a picture, the picture shrinks to fit and the answers go two by two", () => {
+    show(question({ layout: "list", image: { src: "/x.png", alt: "A pine tree" } }));
+    const picture = screen.getByRole("img", { name: "A pine tree" });
+    expect(picture.className).toMatch(/max-h-\[28dvh\]/);
+    expect(screen.getByRole("list", { name: "Answers" }).className).toMatch(/grid-cols-2/);
+    for (const b of within(screen.getByRole("list", { name: "Answers" })).getAllByRole("button"))
+      expect(b.className).toMatch(/min-h-14/);
+  });
+
   test("S10-AC2: shows the question, its number and the answers, and sends the tapped one", async () => {
     const onMove = vi.fn();
     show(question(), { onMove });

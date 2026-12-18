@@ -9,6 +9,7 @@ import { MAX_TEAMS, teamsApi } from "@/lib/teams";
 import { CheckIcon } from "@/components/icons/game";
 import { cx } from "@/lib/ui";
 import { GuestsCard } from "./guests-card";
+import { SoloStatsCard, type Stats } from "./solo-stats";
 import { Links, type ShareLink } from "./link-card";
 import { SECTIONS, type SectionId } from "@/lib/admin";
 import { guestsApi } from "@/lib/guests";
@@ -40,6 +41,7 @@ type View = {
   /** Missing from a server that predates the switches: shown. */
   board?: { phones: boolean; tv: boolean };
   jars?: Jar[];
+  stats?: Stats;
   drawings?: Drawings;
   photos?: PhotoGame[];
 };
@@ -81,6 +83,7 @@ type Action =
   | { action: "setCaptain"; teamId: string; playerId: string }
   | { action: "board"; phones?: boolean; tv?: boolean }
   | { action: "jars" }
+  | { action: "stats" }
   | { action: "drawings" }
   | { action: "photos" }
   | { action: "ratePhoto"; gameId: string; playerId: string; photoId: string; rating: number }
@@ -959,6 +962,25 @@ export function Controls({
 }) {
   const [view, setView] = useState(initial);
   const [jars, setJars] = useState<Jar[] | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [loadingStats, setLoadingStats] = useState(false);
+  // The dashboard loads on its own, without holding up the other buttons (a read per play: never on a timer).
+  const loadStats = () => {
+    setLoadingStats(true);
+    void fetch(`/api/admin/events/${slug}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "stats" } satisfies Action),
+    })
+      .then(async (res) => {
+        const body = (await res.json().catch(() => null)) as View | null;
+        if (res.ok && body?.stats) setStats(body.stats);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        setLoadingStats(false);
+      });
+  };
   const [drawings, setDrawings] = useState<Drawings | null>(null);
   const [photos, setPhotos] = useState<PhotoGame[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1178,6 +1200,7 @@ export function Controls({
 
       {section === "games" && (
         <>
+          <SoloStatsCard stats={stats} busy={loadingStats} load={loadStats} />
           {games.some((g) => g.type === "jar") && (
             <JarsCard jars={jars} titles={games} run={run} busy={busy} />
           )}
@@ -1189,7 +1212,7 @@ export function Controls({
           )}
           {!games.some(
             (g) => g.type === "jar" || g.type === "photo-challenge" || g.keepDrawings,
-          ) && <p className="m-0 text-gm-text-muted">No solo games need you tonight.</p>}
+          ) && <p className="m-0 text-gm-text-muted">No other solo games need you tonight.</p>}
         </>
       )}
 

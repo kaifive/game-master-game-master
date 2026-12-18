@@ -37,7 +37,7 @@ search matched; the admin Guests section can add guests too.
    | Dashboard | `/admin/[slug]` | the night at a glance, links and QR codes, End the night |
    | Check-in | `/admin/[slug]/checkin` | guests: upload, add, check in, tickets, remove (spec 32) |
    | Players | `/admin/[slug]/players` | players and their tools (spec 07) |
-   | Solo games | `/admin/[slug]/games` | Guessing Jar, photos to rate, drawings |
+   | Solo games | `/admin/[slug]/games` | How the games are going (dashboard), Guessing Jar, photos to rate, drawings |
    | Teams | `/admin/[slug]/teams` | team phase, team size, teams, selfies, donations, standings on/off |
    | Showdowns | `/admin/[slug]/showdowns` | the showdown card and Who's played (spec 24) |
    | Raffle | `/admin/[slug]/raffle` | the raffle card (spec 32) and tickets left |
@@ -76,6 +76,10 @@ search matched; the admin Guests section can add guests too.
    - **What the TV shows now:** Leaderboard, a showdown (with its step), or the raffle (with its status). It links to that section.
    - **The links** (Behavior 5).
    - **The night's status:** Live or Ended, with End the night or Reopen (Behavior 9).
+
+### Solo games dashboard (QA F14, 2026-12-18)
+
+Solo games opens on **How the games are going**: tiles for players playing (of all players), games played (runs, replays count), scores in and games per player; then **Most played**, every solo game ranked by how many players started it, each with a bar, its runs, scores, the average and best score against what it's worth; then each Color Matcher's heatmap (spec 18). It costs one read per play, so it loads when the section opens and on **Refresh**, never on a timer (about 750 reads for 50 players and 15 games; see the free-tier budget). It loads on its own, without holding up the section's other buttons.
 
 ### No more "Upcoming" (ADR-049)
 
@@ -183,6 +187,7 @@ hard to set up, and the showdown dropdown hard to use. So:
 - [x] AC-13: Every admin section, the dashboard and the drawer pass the layout sweep at 375 px and 1024 px with no page-level sideways scroll.
 - [x] AC-15: Showdowns lists every showdown with its own Start, marks the ones played tonight, and says how many have been played.
 - [x] AC-16: Teams sets up in order (choose captains, captains create their teams, open teams; QA round F, spec 03 AC-11 and AC-12), and makes a captain straight from the list of players without a team.
+- [x] AC-18: Solo games opens on a dashboard: players playing, games played, scores in, games per player, every solo game ranked by players with runs, scores, average and best, and each Color Matcher's heatmap; it loads on opening and on Refresh only (QA F14).
 - [x] AC-17: A player's tools are grouped (Points, Team, Games) with restart, remove and ban folded under More; a select and its button are one control under one label.
 
 ## Tests

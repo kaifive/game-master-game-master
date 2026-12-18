@@ -20,6 +20,17 @@ const FLIP_MS = 500;
 const BOUNCE_STEP_MS = 100;
 const BOUNCE_MS = 600;
 const TOAST_MS = 1500;
+/** What a marked tile means, said when it's tapped (QA F13: not everyone knows the game). */
+const MEANING: Record<Mark, string> = {
+  correct: "in the right spot",
+  present: "in the word, wrong spot",
+  absent: "not in the word",
+};
+const LEGEND: { mark: Mark; swatch: string; label: string }[] = [
+  { mark: "correct", swatch: "bg-gm-success", label: "Right spot" },
+  { mark: "present", swatch: "bg-gm-warning", label: "In the word, wrong spot" },
+  { mark: "absent", swatch: "bg-gm-tile-absent", label: "Not in the word" },
+];
 /** How long the board stays up after the last guess: every flip, then the bounce. */
 export const WORD_HOLD_MS =
   STEP_MS * (LENGTH - 1) + FLIP_MS + BOUNCE_STEP_MS * (LENGTH - 1) + BOUNCE_MS + 300;
@@ -57,6 +68,8 @@ export function WordGame({ view: raw, onMove, busy }: GameRendererProps) {
   const [toast, setToast] = useState(false);
   // Enter on a short word says why nothing happened (QA, 2026-11-25).
   const [short, setShort] = useState(false);
+  // Tapping a marked tile says what its color means.
+  const [explain, setExplain] = useState<{ text: string; row: number } | null>(null);
   // A guess the server took clears the typed letters and starts its reveal; a turned-away one shakes.
   const [seen, setSeen] = useState({ rows: view.rows.length, view });
   if (seen.view !== view) {
@@ -89,6 +102,16 @@ export function WordGame({ view: raw, onMove, busy }: GameRendererProps) {
       timers.forEach(clearTimeout);
     };
   }, [revealing]);
+
+  useEffect(() => {
+    if (explain === null) return;
+    const t = setTimeout(() => {
+      setExplain(null);
+    }, TOAST_MS * 2);
+    return () => {
+      clearTimeout(t);
+    };
+  }, [explain]);
 
   useEffect(() => {
     if (shake === 0) return;
@@ -155,11 +178,19 @@ export function WordGame({ view: raw, onMove, busy }: GameRendererProps) {
         role="status"
         aria-live="polite"
         className={cx(
-          "pointer-events-none absolute top-2 left-1/2 z-10 m-0 w-max -translate-x-1/2 rounded-gm px-4 py-2 text-center text-lg font-bold",
-          (rejected || short) && "bg-gm-surface-raised shadow-xl ring-1 ring-gm-border",
+          "pointer-events-none absolute left-1/2 z-10 m-0 w-max -translate-x-1/2 rounded-gm px-4 py-2 text-center text-lg font-bold",
+          // An explanation sits clear of the row that was tapped: low for the top rows, high for the rest.
+          !rejected && !short && explain && explain.row < view.maxGuesses / 2
+            ? "top-[38%]"
+            : "top-2",
+          (rejected || short || explain) && "bg-gm-surface-raised shadow-xl ring-1 ring-gm-border",
         )}
       >
-        {rejected ? "Not in the word list" : short ? `${String(LENGTH)} letters, please` : ""}
+        {rejected
+          ? "Not in the word list"
+          : short
+            ? `${String(LENGTH)} letters, please`
+            : (explain?.text ?? "")}
       </p>
       <div className="grid justify-center gap-1.5">
         {Array.from({ length: view.maxGuesses }, (_, r) => {
@@ -191,13 +222,23 @@ export function WordGame({ view: raw, onMove, busy }: GameRendererProps) {
                   : r === solvedRow && bouncing
                     ? { animationDelay: `${String(i * BOUNCE_STEP_MS)}ms` }
                     : undefined;
+                const mark = row && !hidden ? row.marks[i] : undefined;
                 return (
                   <span
                     // A typed letter remounts its tile, so it pops in.
                     key={current ? `${String(i)}-${letter ?? ""}` : i}
                     style={style}
+                    // A marked tile says what its color means when tapped; its name already says it to a screen reader.
+                    {...(mark && letter
+                      ? {
+                          onClick: () => {
+                            setExplain({ text: `${letter} is ${MEANING[mark]}`, row: r });
+                          },
+                        }
+                      : {})}
                     className={cx(
                       "inline-grid",
+                      mark && "cursor-help",
                       current && letter && "motion-safe:animate-[gm-tile-pop_100ms_ease-out]",
                       flipping && "motion-safe:animate-[gm-tile-flip_500ms_ease-in-out_both]",
                       !flipping &&
@@ -214,6 +255,17 @@ export function WordGame({ view: raw, onMove, busy }: GameRendererProps) {
           );
         })}
       </div>
+      <ul
+        aria-label="What the colors mean"
+        className="m-0 flex list-none flex-wrap justify-center gap-x-3 gap-y-1 p-0 text-xs text-gm-text-muted"
+      >
+        {LEGEND.map(({ mark, swatch, label }) => (
+          <li key={mark} className="flex items-center gap-1">
+            <span aria-hidden="true" className={cx("size-3 rounded-sm", swatch)} />
+            {label}
+          </li>
+        ))}
+      </ul>
       <div aria-label="Keyboard" role="group" className="grid gap-1.5">
         {KEY_ROWS.map((row, r) => (
           <div key={row.join("")} className="flex gap-1.5">

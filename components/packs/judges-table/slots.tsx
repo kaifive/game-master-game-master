@@ -188,15 +188,16 @@ const tileLook = variants({
     state: {
       empty: "shadow-[inset_0_0_0_1.5px_var(--gm-border)]",
       typed: "bg-[var(--gm-card)] text-[var(--gm-card-ink)] shadow-[0_0_0_2px_var(--gm-text)]",
-      correct: "bg-gm-tile-correct text-gm-tile-correct-ink shadow-md",
-      present: "jt-card-shadow bg-gm-tile-present text-gm-tile-present-ink",
+      // Green in the right spot, yellow in the word, as every word game (Khai, 2026-12-18).
+      correct: "bg-gm-success text-gm-bg shadow-md",
+      present: "bg-gm-warning text-gm-bg shadow-md",
       absent: "bg-gm-tile-absent text-gm-tile-absent-ink",
     },
   },
   defaults: { state: "empty" },
 });
 
-/** Letters as score cards: gold with a check, a red corner flag, or frosted over. */
+/** Letters as score cards: green with a check, yellow with a dot, or frosted over. */
 function Tile({ letter, state }: TileProps) {
   return (
     <span
@@ -207,15 +208,7 @@ function Tile({ letter, state }: TileProps) {
       className={tileLook({ state })}
     >
       <span aria-hidden="true">{state === "empty" ? "" : letter}</span>
-      {state === "present" ? (
-        <span
-          data-mark="flag"
-          aria-hidden="true"
-          className="absolute top-0 right-0 size-0 border-t-[14px] border-l-[14px] border-t-gm-accent border-l-transparent"
-        />
-      ) : (
-        <TileMark state={state} />
-      )}
+      <TileMark state={state} />
     </span>
   );
 }
@@ -226,9 +219,8 @@ const keyLook = variants({
   variants: {
     state: {
       unused: "jt-card-shadow bg-[var(--gm-card)] text-[var(--gm-card-ink)]",
-      correct: "bg-gm-tile-correct text-gm-tile-correct-ink",
-      present:
-        "jt-card-shadow bg-[var(--gm-card)] text-[var(--gm-card-ink)] shadow-[inset_0_-4px_0_var(--gm-accent)]",
+      correct: "bg-gm-success text-gm-bg",
+      present: "bg-gm-warning text-gm-bg",
       absent: "bg-gm-tile-absent text-gm-tile-absent-ink",
     },
     width: { normal: "flex-1", wide: "flex-[1.6] font-gm-body text-sm font-bold" },

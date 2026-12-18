@@ -113,8 +113,8 @@ const suites: { [N in SlotName]: Suite<N> } = {
   },
   Tile: (Tile) => {
     test.each([
-      ["correct", "S, correct"],
-      ["present", "S, in the word but elsewhere"],
+      ["correct", "S, in the right spot"],
+      ["present", "S, in the word, wrong spot"],
       ["absent", "S, not in the word"],
       ["typed", "S"],
     ] as const)("a %s tile is announced as %j", (state, name) => {
@@ -143,7 +143,7 @@ const suites: { [N in SlotName]: Suite<N> } = {
     test("pressing a key sends its label, by click and by keyboard", async () => {
       const onPress = vi.fn();
       render(<Key label="A" state="correct" onPress={onPress} />);
-      const key = screen.getByRole("button", { name: "A, correct" });
+      const key = screen.getByRole("button", { name: "A, in the right spot" });
       await userEvent.click(key);
       key.focus();
       await userEvent.keyboard(" ");

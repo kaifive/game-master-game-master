@@ -480,10 +480,110 @@ describe("Controls teams", () => {
     await user.click(screen.getByRole("button", { name: "Yes, the jar has 300" }));
     const closest = await screen.findByRole("list", { name: "Closest guesses for Guessing Jar" });
     expect(closest).toHaveTextContent("Mai guessed 300 · 100 points");
+    // The section's dashboard loads its numbers on its own first (S33-AC18).
     expect(sent).toEqual([
+      { action: "stats" },
       { action: "jars" },
       { action: "scoreJar", gameId: "guessing-jar", actual: 300 },
     ]);
+  });
+
+  test("S33-AC18 S18-AC10: Solo games opens on a dashboard: who's playing, the most played games, and Color Matcher's heatmap", async () => {
+    server((body) => ({
+      status: 200,
+      json: {
+        status: "live",
+        players,
+        teams: null,
+        ...(body.action === "stats"
+          ? {
+              stats: {
+                players: 10,
+                playing: 8,
+                runs: 30,
+                scored: 20,
+                games: [
+                  {
+                    gameId: "trivia",
+                    title: "Trivia",
+                    players: 8,
+                    runs: 12,
+                    scored: 8,
+                    average: 60,
+                    top: 100,
+                    worth: 100,
+                  },
+                  {
+                    gameId: "color-matcher",
+                    title: "Color Matcher",
+                    players: 3,
+                    runs: 4,
+                    scored: 0,
+                    average: 0,
+                    top: 0,
+                    worth: 100,
+                  },
+                  {
+                    gameId: "tap-masher",
+                    title: "Tap Masher",
+                    players: 0,
+                    runs: 0,
+                    scored: 0,
+                    average: 0,
+                    top: 0,
+                    worth: 100,
+                  },
+                ],
+                colors: [
+                  {
+                    gameId: "color-matcher",
+                    title: "Color Matcher",
+                    target: "#882E7E",
+                    picks: ["#882E7E", "#8A307F", "#22AA44"],
+                  },
+                ],
+              },
+            }
+          : {}),
+      },
+    }));
+    render(
+      <AdminRoot>
+        <Controls
+          section="games"
+          slug="holiday-2026"
+          name="Party"
+          games={[{ id: "trivia", title: "Trivia", type: "trivia" }]}
+          initial={{ status: "live", players, teams: null }}
+        />
+      </AdminRoot>,
+    );
+    const card = await screen.findByRole("region", { name: "How the games are going" });
+    expect(await within(card).findByText("8 of 10")).toBeInTheDocument();
+    const most = within(card).getByRole("list", { name: "Most played" });
+    expect(
+      within(most)
+        .getAllByRole("listitem")
+        .map((l) => l.textContent),
+    ).toEqual([
+      expect.stringMatching(
+        /^1\.Trivia8 players12 runs · 8 scored · average 60 of 100 \(60%\) · best 100$/,
+      ),
+      expect.stringMatching(/^2\.Color Matcher3 players4 runs · 0 scored$/),
+    ]);
+    // Games no one has played fold into one line.
+    expect(card).toHaveTextContent("Not played yet: Tap Masher");
+    const heat = within(card).getByRole("region", { name: "Color Matcher heatmap" });
+    expect(heat).toHaveTextContent(
+      "Color Matcher: 3 picks · average match 67% · 2 got full points",
+    );
+    expect(
+      within(heat).getByRole("img", { name: /around the target #882E7E/ }),
+    ).toBeInTheDocument();
+    // It loads once on opening, then only on Refresh: a read per play, never on a timer.
+    expect(sent).toEqual([{ action: "stats" }]);
+    await userEvent.setup().click(within(card).getByRole("button", { name: "Refresh" }));
+    expect(sent).toEqual([{ action: "stats" }, { action: "stats" }]);
   });
 
   test("S18-AC8: the drawings card loads kept drawings on request, or says none are being kept", async () => {

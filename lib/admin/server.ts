@@ -150,6 +150,7 @@ export const ControlsAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("jars") }),
   z.object({ action: z.literal("drawings") }),
   z.object({ action: z.literal("photos") }),
+  z.object({ action: z.literal("stats") }),
   z.object({
     action: z.literal("ratePhoto"),
     gameId: z.string().min(1).max(64),
@@ -228,6 +229,7 @@ export async function runAction(slug: Slug, body: ControlsAction) {
     case "jars":
     case "drawings":
     case "photos":
+    case "stats":
       break;
     case "ratePhoto":
       await ratePhoto(d, event, body);
@@ -246,6 +248,7 @@ export async function runAction(slug: Slug, body: ControlsAction) {
     jars: body.action === "jars" || body.action === "scoreJar",
     drawings: body.action === "drawings",
     photos: body.action === "photos" || body.action === "ratePhoto",
+    stats: body.action === "stats",
   });
 }
 

@@ -176,13 +176,12 @@ test("S23-AC4: an off game's link says it isn't there", async ({ page }) => {
 
 test("S18-AC5: Color Matcher", async ({ page }) => {
   await joinAndOpen(page, "Color Matcher");
-  // Tap the wheel's top edge (red), then dial in the logo's purple.
+  // Tap the wheel's top edge (red), then dial in the logo's purple: no brightness to set (QA F13).
   const swatch = page.getByRole("img", { name: /Your color/ });
   await page.locator("[style*='conic-gradient']").click({ position: { x: 100, y: 4 } });
   await expect(swatch).toHaveAttribute("aria-label", /#[A-F0-9]{6}/);
   await page.getByLabel("Shade around the wheel").fill("307");
   await page.getByLabel("Strength of the color").fill("66");
-  await page.getByLabel("Brightness").fill("53");
   await page.getByRole("button", { name: "Lock in this color" }).click();
   await expect(page.getByRole("region", { name: "Your score" })).toContainText(/\d+% match/);
 });
@@ -227,7 +226,7 @@ test("S18-AC5: Quick Draw", async ({ page, browser }) => {
 test("S19-AC5: Secret Word turns away a non-word, then plays to the end", async ({ page }) => {
   await joinAndOpen(page, "Secret Word");
   const type = async (word: string) => {
-    // A key's name grows its mark once played ("S, correct").
+    // A key's name grows its mark once played ("S, in the right spot").
     for (const l of word)
       await page.getByRole("button", { name: new RegExp(`^${l}(,|$)`) }).click();
     await page.getByRole("button", { name: "Enter" }).click();
