@@ -483,7 +483,8 @@ export function RaffleCard({ view, act, busy }: { view: AdminLiveView; act: Act;
             </ul>
           </details>
         )}
-        <details>
+        {/* Closed, its list is hidden on purpose: not cut off (layout sweep). */}
+        <details data-allow-clip>
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">
             How the draw is fair
           </summary>
