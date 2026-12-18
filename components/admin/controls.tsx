@@ -13,7 +13,7 @@ import { SoloStatsCard, type Stats } from "./solo-stats";
 import { Links, type ShareLink } from "./link-card";
 import { SECTIONS, type SectionId } from "@/lib/admin";
 import { guestsApi } from "@/lib/guests";
-import { AdminButton, adminButtonLook, Card, field, PickAndGo, StatusBadge } from "./ui";
+import { AdminButton, adminButtonLook, Card, field, PickAndGo, Stat, StatusBadge } from "./ui";
 
 type Player = {
   id: string;
@@ -925,15 +925,6 @@ function TeamsCard({
 
 /** The host's page for one event: Start and End, players and their fix-ups, and tools (spec 07). */
 /** One number on the dashboard. */
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="grid gap-0.5 rounded-gm bg-gm-bg p-3">
-      <dt className="text-xs font-bold text-gm-text-muted">{label}</dt>
-      <dd className="m-0 text-2xl font-bold tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
 export function Controls({
   slug,
   name,
@@ -964,9 +955,11 @@ export function Controls({
   const [jars, setJars] = useState<Jar[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loadingStats, setLoadingStats] = useState(false);
+  const [statsFailed, setStatsFailed] = useState(false);
   // The dashboard loads on its own, without holding up the other buttons (a read per play: never on a timer).
   const loadStats = () => {
     setLoadingStats(true);
+    setStatsFailed(false);
     void fetch(`/api/admin/events/${slug}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -975,8 +968,11 @@ export function Controls({
       .then(async (res) => {
         const body = (await res.json().catch(() => null)) as View | null;
         if (res.ok && body?.stats) setStats(body.stats);
+        else setStatsFailed(true);
       })
-      .catch(() => undefined)
+      .catch(() => {
+        setStatsFailed(true);
+      })
       .finally(() => {
         setLoadingStats(false);
       });
@@ -1110,7 +1106,10 @@ export function Controls({
                 <Stat label="Players" value={String(view.players.length)} />
                 <Stat label="Guests here" value={guestsHere} />
                 <Stat label="Teams" value={String(view.teams?.teams.length ?? 0)} />
-                <Stat label="Teams" value={view.teams?.phase === "team" ? "Open" : "Closed"} />
+                <Stat
+                  label="Team sign-up"
+                  value={view.teams?.phase === "team" ? "Open" : "Closed"}
+                />
               </dl>
               <LiveControls slug={slug} show="tv" />
             </div>
@@ -1200,7 +1199,7 @@ export function Controls({
 
       {section === "games" && (
         <>
-          <SoloStatsCard stats={stats} busy={loadingStats} load={loadStats} />
+          <SoloStatsCard stats={stats} busy={loadingStats} failed={statsFailed} load={loadStats} />
           {games.some((g) => g.type === "jar") && (
             <JarsCard jars={jars} titles={games} run={run} busy={busy} />
           )}

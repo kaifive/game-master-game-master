@@ -6,9 +6,10 @@ import {
   COLOR_ZERO_AT as ZERO_AT,
   colorDistance,
   colorShare,
+  COLOR_WHEEL,
   wheelPoint,
 } from "@/lib/games";
-import { AdminButton, Card } from "./ui";
+import { AdminButton, Card, Stat } from "./ui";
 
 /** What the server sends for the Solo games dashboard (ControlsStats in lib/admin/service.ts). */
 export type Stats = {
@@ -29,18 +30,6 @@ export type Stats = {
   colors: { gameId: string; title: string; target: string; picks: string[] }[];
 };
 
-const WHEEL =
-  "radial-gradient(closest-side, #fff, rgba(255,255,255,0)), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)";
-
-function Tile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="grid gap-0.5 rounded-gm bg-gm-bg p-3">
-      <dt className="text-xs font-bold text-gm-text-muted">{label}</dt>
-      <dd className="m-0 text-2xl font-bold tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
 const pct = (n: number, of: number) => (of > 0 ? `${String(Math.round((n / of) * 100))}%` : "–");
 
 /**
@@ -60,8 +49,14 @@ export function ColorHeatmap({
   const canvas = useRef<HTMLCanvasElement>(null);
   const SIZE = 240;
   useEffect(() => {
-    const ctx = canvas.current?.getContext("2d");
-    if (!ctx) return;
+    const el = canvas.current;
+    const ctx = el?.getContext("2d");
+    if (!el || !ctx) return;
+    // Backed by device pixels, so dots and rings stay sharp on a phone's screen.
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    el.width = SIZE * dpr;
+    el.height = SIZE * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, SIZE, SIZE);
     // Glow: each pick adds a little warmth where it lands.
     ctx.globalCompositeOperation = "lighter";
@@ -124,11 +119,11 @@ export function ColorHeatmap({
           role="img"
           aria-label={`Where the picks landed on the wheel, around the target ${target}`}
           className="relative aspect-square w-full max-w-60 overflow-hidden rounded-full ring-2 ring-gm-border"
-          style={{ background: WHEEL }}
+          style={{ background: COLOR_WHEEL }}
         >
           {/* Dimmed so the glow reads; the players' wheel is drawn at the target's brightness. */}
           <span className="absolute inset-0 rounded-full bg-black opacity-60" />
-          <canvas ref={canvas} width={SIZE} height={SIZE} className="absolute inset-0 size-full" />
+          <canvas ref={canvas} className="absolute inset-0 size-full" />
         </div>
         <ul className="m-0 grid list-none gap-1 p-0 text-sm text-gm-text-muted">
           <li>Dots and glow: where picks landed; brighter means more players</li>
@@ -151,10 +146,13 @@ export function SoloStatsCard({
   stats,
   load,
   busy,
+  failed = false,
 }: {
   stats: Stats | null;
   load: () => void;
   busy: boolean;
+  /** The last load didn't come back: say so, and keep whatever loaded before. */
+  failed?: boolean;
 }) {
   const loadRef = useRef(load);
   useEffect(() => {
@@ -172,15 +170,20 @@ export function SoloStatsCard({
         </AdminButton>
       }
     >
+      {failed && (
+        <p role="alert" className="m-0 mb-3 font-bold text-gm-danger">
+          The numbers didn&apos;t load. Check the connection, then tap Refresh.
+        </p>
+      )}
       {!stats ? (
-        <p className="m-0 text-gm-text-muted">Loading the numbers…</p>
+        !failed && <p className="m-0 text-gm-text-muted">Loading the numbers…</p>
       ) : (
         <div className="grid gap-4">
           <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Tile label="Playing" value={`${String(stats.playing)} of ${String(stats.players)}`} />
-            <Tile label="Games played" value={String(stats.runs)} />
-            <Tile label="Scores in" value={String(stats.scored)} />
-            <Tile
+            <Stat label="Playing" value={`${String(stats.playing)} of ${String(stats.players)}`} />
+            <Stat label="Games played" value={String(stats.runs)} />
+            <Stat label="Scores in" value={String(stats.scored)} />
+            <Stat
               label="Games per player"
               value={stats.playing ? (stats.runs / stats.playing).toFixed(1) : "0"}
             />

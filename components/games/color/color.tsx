@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { useSlots } from "@/components/slots/registry";
 import { useAutoSubmit } from "../auto-submit";
-import { hsvToRgb, toHex, type ColorView } from "@/lib/games";
+import { COLOR_WHEEL, hsvToRgb, toHex, type ColorView } from "@/lib/games";
 import type { GameRendererProps } from "../types";
 
 type Hsv = { h: number; s: number; v: number };
@@ -18,9 +18,6 @@ export function wheelPick(x: number, y: number): { h: number; s: number } {
   const h = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
   return { h, s: Math.min(1, Math.hypot(dx, dy) / 0.5) };
 }
-
-const WHEEL =
-  "radial-gradient(closest-side, #fff, rgba(255,255,255,0)), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)";
 
 /**
  * The color wheel and swatch, with Lock in: solo Color Matcher (spec 18).
@@ -71,7 +68,7 @@ export function ColorWheel({
         <div
           aria-hidden="true"
           className="relative aspect-square w-3/5 shrink-0 touch-none rounded-full shadow-lg ring-2 ring-gm-border"
-          style={{ background: WHEEL }}
+          style={{ background: COLOR_WHEEL }}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             setDragging(true);
@@ -81,6 +78,13 @@ export function ColorWheel({
             if (dragging) pick(e);
           }}
           onPointerUp={() => {
+            setDragging(false);
+          }}
+          // A drag the browser takes back (a scroll, a call coming in) ends too, so the dot doesn't stick to the finger.
+          onPointerCancel={() => {
+            setDragging(false);
+          }}
+          onLostPointerCapture={() => {
             setDragging(false);
           }}
         >

@@ -586,6 +586,41 @@ describe("Controls teams", () => {
     expect(sent).toEqual([{ action: "stats" }, { action: "stats" }]);
   });
 
+  test("S33-AC18: when the numbers don't load, the dashboard says so and Refresh tries again", async () => {
+    let up = false;
+    server((body) =>
+      body.action === "stats" && !up
+        ? { status: 500, json: { error: "down" } }
+        : {
+            status: 200,
+            json: {
+              status: "live",
+              players,
+              teams: null,
+              stats: { players: 2, playing: 0, runs: 0, scored: 0, games: [], colors: [] },
+            },
+          },
+    );
+    render(
+      <AdminRoot>
+        <Controls
+          section="games"
+          slug="holiday-2026"
+          name="Party"
+          games={[]}
+          initial={{ status: "live", players, teams: null }}
+        />
+      </AdminRoot>,
+    );
+    const card = screen.getByRole("region", { name: "How the games are going" });
+    expect(await within(card).findByRole("alert")).toHaveTextContent("The numbers didn't load");
+    expect(within(card).queryByText("Loading the numbers…")).toBeNull();
+    up = true;
+    await userEvent.setup().click(within(card).getByRole("button", { name: "Refresh" }));
+    expect(await within(card).findByText("No one has played yet.")).toBeInTheDocument();
+    expect(within(card).queryByRole("alert")).toBeNull();
+  });
+
   test("S18-AC8: the drawings card loads kept drawings on request, or says none are being kept", async () => {
     let keeping = true;
     server(() => ({
