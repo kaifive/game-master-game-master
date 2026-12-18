@@ -10,8 +10,9 @@ import { usePoll } from "./use-poll";
 export const PHONE_POLL_MS = 15_000;
 
 /**
- * The party page's leaderboard: top 10, and your own place below it if you're
- * further down (S05-AC2). In the team phase, the teams and your team's place come first (S03-AC8).
+ * The party page's leaderboard: top 5, and your own place below it with your
+ * rank if you're further down (S05-AC2). In the team phase, every team and
+ * your team's place come first (S03-AC8). Works before joining too.
  */
 export function PhoneLeaderboard({ slug }: { slug: string }) {
   const { LeaderboardRow } = useSlots();

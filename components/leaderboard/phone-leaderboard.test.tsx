@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 describe("PhoneLeaderboard", () => {
-  test("S05-AC2: the top 10, then your own place when you're further down", async () => {
+  test("S05-AC2: the top 5, then your own place with your rank when you're further down", async () => {
     stub({ top, me: { rank: 13, points: 30 } });
     board();
     const list = await screen.findByRole("list", { name: "Leaderboard" });
@@ -51,7 +51,7 @@ describe("PhoneLeaderboard", () => {
     expect(within(list).getByText("13")).toBeInTheDocument();
   });
 
-  test("S05-AC2: in the top 10 you're highlighted in place, with no extra row", async () => {
+  test("S05-AC2: in the top 5 you're highlighted in place, with no extra row", async () => {
     device.active = { id: "p3", nickname: "P3" };
     stub({ top, me: { rank: 4, points: 170 } });
     board();

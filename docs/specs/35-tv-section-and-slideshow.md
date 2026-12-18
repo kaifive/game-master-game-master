@@ -40,9 +40,16 @@ folder; nothing else is needed (ADR-051).
 10. Each photo is shown from Drive's own image address at up to 1920 px wide, so photos cost no Vercel or Firebase bandwidth.
 11. The TV shows one photo at a time, **8 seconds** each, looping. It cross-fades between photos (at once under reduced motion) and loads the next photo before showing it, so a slow photo never shows half drawn; a photo still loading after 15 seconds is shown anyway.
 12. The TV asks for the folder's list again every 2 minutes while the slideshow is on, so new photos join the loop without a reload. A photo removed from the folder drops out at the next read.
-13. **Layout (1920 x 1080):** the event banner on top; the photo in a frame filling about three quarters of the width; on the right, a narrow column with the top 5 players (individual only, Khai 2026-12-16), and the join code and a small QR code. The board hides when scores are hidden (S07-AC11) and after the night ends.
+13. **Layout (1920 x 1080):** the event banner on top; the photo in a frame filling most of the page; on the right, a narrow column with Scan to join, then the top 5 players (individual only, Khai 2026-12-16), then the toasts (see 16). The board hides when scores are hidden (S07-AC11) and after the night ends.
 14. **The frame (Khai, 2026-12-17: "more holiday theme, maybe like candy cane border and mints"):** a thick candy-cane border of red and white diagonal stripes, a white mat around the photo, a thin red line around the photo itself, a wrapped peppermint on the top-left and bottom-right corners, turned diagonally so both twisted ends stick out past the frame, and a drop shadow, on the night background. The candy is a prop, so it keeps its real colors (the stickers' fixed palette, spec 31) in every theme. The frame hugs each photo (portrait or landscape) without cropping, and hangs straight (Khai, 2026-12-17). Each framed photo settles in over the last (a fade with a little blur and scale).
 15. **Empty state:** with no photos, the frame holds "Photos coming soon" and, on a signed-in TV only, "Add photos to the Drive folder".
+
+### QA round F (Khai, 2026-12-18)
+
+16. **The slideshow is the TV's main screen.** It shows for most of the night and when guests arrive, so a fresh event starts on it (the TV's default screen). The frame takes most of the page. The right column holds, top to bottom: **Scan to join** (the QR code and the short address), the top 5 players, and the latest-points toasts. The QR code's link already carries the party code, so the code itself isn't shown.
+17. **The leaderboard is the end-of-night reveal.** It has no QR code and no latest points. In the team phase, switching to it plays the reveal: the top 10 players come in from the bottom up; after 4 seconds the teams are announced third, second, then first, 3.5 seconds apart, each podium card turning over from "?" to the team's color, name and points under a heading ("In third place…", "In second place…", "And the winners are…"), with confetti on the winners. Places 4 and below show from the start. It starts over each time the TV switches to it; under reduced motion everything shows at once. Before teams exist it is the individual results board; once the night has ended it is the finale (spec 31).
+18. **The TV's views menu.** On a signed-in TV, the holly in the banner is a button that opens the views menu: Slideshow, Leaderboard, Showdowns, Raffle, the current one checked. Mid-round only the showdown can be picked ("Other views after this round"). The corner host bar keeps only the current screen's own controls: the raffle's Start, Stop, Claimed and Not here on the Raffle screen; Next and End early on the Showdown screen while one runs; nothing on the slideshow or leaderboard.
+19. **Controls' TV section:** the cards are in the order Slideshow, Leaderboard, Showdown, Raffle, and the card itself is the switch ("Tap to show"); the current one says "On the TV". The Showdowns section's "TV shows" switch is Slideshow or Showdown.
 
 ## Data
 
@@ -79,6 +86,11 @@ folder; nothing else is needed (ADR-051).
 - [x] AC-7: Beside the photo the TV shows the top 5 players and the join code, hidden when scores are hidden or the night has ended.
 - [x] AC-8: With no photos the frame says "Photos coming soon"; new photos join the loop within 2 minutes without a reload.
 - [x] AC-9: The TV section and the Slideshow screen pass the layout sweep (375 px and 1024 px for Controls; 1920 x 1080 for the TV).
+- [x] AC-10: The TV starts on the slideshow; on a signed-in TV the banner's holly opens the views menu (mid-round only the showdown), and the host bar shows only the current screen's controls.
+- [x] AC-11: The slideshow's right column shows Scan to join (a QR code carrying the party code, and the short address, with no code shown) above the top players, and new points arrive there as toasts.
+- [x] AC-12: The leaderboard shows no QR code and no latest points.
+- [x] AC-13: In the team phase the leaderboard reveals the top players, then the teams third, second and first, each after a pause.
+- [x] AC-14: In Controls' TV section, tapping a screen's card shows it on the TV.
 
 ## Tests
 

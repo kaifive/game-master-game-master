@@ -268,6 +268,40 @@ describe("S02-AC14: before joining, the join form is the whole page", () => {
     expect(await screen.findByRole("region", { name: "Join the party" })).toBeInTheDocument();
     expect(screen.queryByText("Holiday Trivia")).toBeNull();
     expect(screen.queryByRole("region", { name: "Tonight's games" })).toBeNull();
+    // S05-AC7: just looking? The leaderboard is a tap away, no join needed.
+    expect(screen.getByRole("link", { name: "Just looking? See the leaderboard" })).toHaveAttribute(
+      "href",
+      `/${event.slug}/leaderboard`,
+    );
+    vi.unstubAllGlobals();
+  });
+
+  test("S05-AC7: the leaderboard shows without joining", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          Response.json(
+            url.includes("/leaderboard")
+              ? {
+                  top: [{ id: "p1", rank: 1, nickname: "Mai", points: 90 }],
+                  me: null,
+                  phase: "individual",
+                  teams: [],
+                  myTeam: null,
+                }
+              : { banned: false, player: null, restartsLeft: 1 },
+          ),
+        ),
+      ),
+    );
+    inPack(
+      <DeviceProvider slug={event.slug} identity="dev">
+        <LeaderboardView event={event} />
+      </DeviceProvider>,
+    );
+    expect(await screen.findByRole("list", { name: "Leaderboard" })).toHaveTextContent("Mai");
+    expect(screen.queryByRole("region", { name: "Join the party" })).toBeNull();
     vi.unstubAllGlobals();
   });
 });
@@ -277,7 +311,7 @@ describe("S03-AC5: team games on the list", () => {
     const team = { id: "t1", name: "Dragons", color: 1 };
     expect(teamGameBlock(null, undefined)).toBe("Team phase");
     expect(teamGameBlock({ phase: "team", team: null, isCaptain: false }, undefined)).toBe(
-      "Join a team",
+      "Captains play",
     );
     expect(teamGameBlock({ phase: "team", team, isCaptain: true }, undefined)).toBeNull();
     expect(teamGameBlock({ phase: "team", team, isCaptain: false }, undefined)).toBe(
@@ -318,14 +352,14 @@ describe("S05-AC2 S03-AC3: the Leaderboard and Team tabs", () => {
     vi.unstubAllGlobals();
   });
 
-  test("before the team phase, the Team tab says when teams open", async () => {
+  test("S03-AC11: someone who isn't a captain is told captains run the teams", async () => {
     vi.stubGlobal("fetch", vi.fn(joined));
     inPack(
       <DeviceProvider slug={event.slug} identity="dev">
         <TeamView event={event} />
       </DeviceProvider>,
     );
-    expect(await screen.findByText(/Teams open when the host starts/)).toBeInTheDocument();
+    expect(await screen.findByText(/Captains run the teams/)).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });

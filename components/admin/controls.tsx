@@ -5,7 +5,9 @@ import type { EventStatus } from "@/lib/events";
 import { TeamSelfiesCard } from "./team-selfies";
 import { LiveControls } from "@/components/live/live-controls";
 import { useHydrated } from "@/components/motion";
-import { MAX_TEAMS } from "@/lib/teams";
+import { MAX_TEAMS, teamsApi } from "@/lib/teams";
+import { CheckIcon } from "@/components/icons/game";
+import { cx } from "@/lib/ui";
 import { GuestsCard } from "./guests-card";
 import { Links, type ShareLink } from "./link-card";
 import { SECTIONS, type SectionId } from "@/lib/admin";
@@ -23,6 +25,8 @@ type Player = {
 type Team = {
   id: string;
   name: string;
+  /** Whether the captain has created the team (name, color, selfie). */
+  named: boolean;
   color: number;
   captain: { id: string; nickname: string } | null;
   members: { id: string; nickname: string }[];
@@ -745,35 +749,74 @@ function CaptainPicker({
   );
 }
 
+/** How often the Teams section re-reads the teams while captains create theirs: one cheap read. */
+export const TEAMS_LIVE_MS = 5000;
+
 /**
- * Teams, set up in order (spec 33): choose captains (each starts a team), set
- * the team size, then start the team phase so phones can pick a team.
+ * The teams as phones see them, read every few seconds, so a team a captain
+ * just created shows here without a refresh (Khai, 2026-12-18).
+ */
+function useLiveTeams(slug: string, initial: Teams): Teams {
+  const [live, setLive] = useState<Teams | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const read = async () => {
+      if (document.hidden) return;
+      const res = await teamsApi.view(slug, null);
+      if (alive && res.ok)
+        setLive({
+          phase: res.data.phase,
+          maxTeamSize: res.data.maxTeamSize,
+          teams: res.data.teams,
+        });
+    };
+    const timer = setInterval(() => void read(), TEAMS_LIVE_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [slug]);
+  // A host action reloads Controls' own view: that's newer than the last read.
+  const [seen, setSeen] = useState(initial);
+  if (seen !== initial) {
+    setSeen(initial);
+    setLive(null);
+  }
+  return live ?? initial;
+}
+
+/**
+ * Teams, set up in order (spec 33, QA 2026-12-18): choose captains (each is a
+ * team), watch them create their teams, then open teams. Nobody else joins:
+ * the captain plays for the team and passing the phone happens in the room.
  */
 function TeamsCard({
-  teams,
+  slug,
+  teams: initial,
   players,
   run,
   busy,
 }: {
+  slug: string;
   teams: Teams;
   players: Player[];
   run: (a: Action) => void;
   busy: boolean;
 }) {
-  const sizeId = useId();
-  const [size, setSize] = useState(String(teams.maxTeamSize));
-  const suggested = Math.max(1, Math.ceil(players.length / Math.max(1, teams.teams.length)));
-  const individual = teams.phase === "individual";
+  const teams = useLiveTeams(slug, initial);
+  const closed = teams.phase === "individual";
+  const created = teams.teams.filter((t) => t.named).length;
+  const all = teams.teams.length > 0 && created === teams.teams.length;
   return (
     <Card title={`Teams (${String(teams.teams.length)})`}>
       <div className="grid gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-gm bg-gm-bg px-3 py-2">
-          <span className="font-bold">Phase: {individual ? "Individual" : "Team"}</span>
-          {!individual && (
+          <span className="font-bold">Teams: {closed ? "Closed" : "Open"}</span>
+          {!closed && (
             // Not primary: it's the button Khai almost never wants (QA, 2026-11-25).
             <Confirm
-              label="Back to individual"
-              sure="Yes, go back"
+              label="Close teams"
+              sure="Yes, close teams"
               tone="secondary"
               disabled={busy}
               onConfirm={() => {
@@ -783,60 +826,74 @@ function TeamsCard({
           )}
         </div>
 
-        <Step title={individual ? "1. Choose captains" : "Add a captain"}>
+        <Step title="1. Choose captains">
           <p className="m-0 text-sm text-pretty text-gm-text-muted">
-            Each captain starts a team and plays the showdowns for it.
+            Each captain is a team: they get a Team tab on their phone to create it, and play the
+            showdowns for it.
           </p>
           <CaptainPicker players={players} teams={teams} run={run} busy={busy} />
         </Step>
 
-        <Step title={individual ? "2. Set the team size" : "Team size"}>
-          <form
-            className="flex flex-wrap items-end gap-x-3 gap-y-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              run({ action: "teamSize", size: Number(size) });
-            }}
-          >
-            <div className="grid gap-1">
-              <label htmlFor={sizeId} className="text-sm font-bold">
-                Max team size
-              </label>
-              <div className="flex w-fit">
-                <input
-                  id={sizeId}
-                  inputMode="numeric"
-                  value={size}
-                  onChange={(e) => {
-                    setSize(e.target.value);
-                  }}
-                  className={`${field} max-w-20 rounded-r-none`}
-                />
-                <button
-                  type="submit"
-                  disabled={busy || !/^[0-9]+$/.test(size)}
-                  className={`${adminButtonLook("secondary")} -ml-px shrink-0 rounded-l-none whitespace-nowrap`}
-                >
-                  Save size
-                </button>
-              </div>
-            </div>
-            <span className="min-h-11 content-center text-sm text-gm-text-muted">
-              Suggested: {suggested} ({players.length} players ÷ {teams.teams.length || 1}{" "}
-              {teams.teams.length === 1 ? "team" : "teams"})
-            </span>
-          </form>
+        <Step title="2. Captains create their teams">
+          {teams.teams.length === 0 ? (
+            <p className="m-0 text-sm text-pretty text-gm-text-muted">
+              No teams yet. Choose a captain above.
+            </p>
+          ) : (
+            <>
+              <p
+                role="status"
+                className={cx(
+                  "m-0 flex items-center gap-2 font-bold",
+                  all ? "text-gm-success" : "text-gm-text",
+                )}
+              >
+                {all && <CheckIcon size={18} />}
+                {all
+                  ? "Every captain has created their team."
+                  : `${String(created)} of ${String(teams.teams.length)} teams created`}
+              </p>
+              <ul aria-label="Teams" className="m-0 grid list-none gap-2 p-0">
+                {teams.teams.map((t) => (
+                  <li
+                    key={t.id}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-gm border border-gm-border p-3"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="size-3 shrink-0 rounded-full"
+                      style={{ background: `var(--gm-team-${String(t.color)})` }}
+                    />
+                    <span className="min-w-0 font-bold break-words">{t.name}</span>
+                    <span className="text-sm text-gm-text-muted">
+                      Captain {t.captain?.nickname ?? "none"}
+                    </span>
+                    <span
+                      className={cx(
+                        "ml-auto inline-flex items-center gap-1 text-sm font-bold",
+                        t.named ? "text-gm-success" : "text-gm-text-muted",
+                      )}
+                    >
+                      {t.named && <CheckIcon size={16} />}
+                      {t.named ? "Created" : "Waiting"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </Step>
 
-        {individual && (
-          <Step title="3. Start the team phase">
+        {closed ? (
+          <Step title="3. Open teams">
             <p className="m-0 text-sm text-pretty text-gm-text-muted">
-              Phones open Pick your team, and showdowns can start.
+              The leaderboard shows the teams, and showdowns can start.
+              {!all && teams.teams.length > 0 && " Some captains are still creating their team."}
             </p>
             <div>
               <Confirm
-                label="Start the team phase"
-                sure="Yes, start teams"
+                label="Open teams"
+                sure="Yes, open teams"
                 tone="primary"
                 disabled={busy}
                 onConfirm={() => {
@@ -845,56 +902,19 @@ function TeamsCard({
               />
             </div>
           </Step>
-        )}
-
-        <Step title="The teams">
-          {teams.teams.length === 0 ? (
+        ) : (
+          <Step title="3. Showdowns">
             <p className="m-0 text-sm text-pretty text-gm-text-muted">
-              No teams yet. Choose a captain above.
+              Teams are open.{" "}
+              <a
+                href={`/admin/${slug}/showdowns`}
+                className="font-bold text-gm-accent-ink underline underline-offset-4"
+              >
+                Go to Showdowns
+              </a>
             </p>
-          ) : (
-            <ul aria-label="Teams" className="m-0 grid list-none gap-2 p-0">
-              {teams.teams.map((t) => (
-                <li key={t.id} className="grid gap-2 rounded-gm border border-gm-border p-3">
-                  <div className="flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="size-3 rounded-full"
-                      style={{ background: `var(--gm-team-${String(t.color)})` }}
-                    />
-                    <span className="font-bold">{t.name}</span>
-                    <span className="ml-auto text-sm text-gm-text-muted tabular-nums">
-                      {t.members.length} / {teams.maxTeamSize}
-                    </span>
-                  </div>
-                  <p className="m-0 text-sm text-pretty text-gm-text-muted">
-                    {t.members.map((m) => m.nickname).join(", ") || "No members"}
-                  </p>
-                  {t.members.length > 1 && (
-                    <label className="flex flex-wrap items-center gap-2 text-sm font-bold">
-                      Captain
-                      <select
-                        value={t.captain?.id ?? ""}
-                        disabled={busy}
-                        onChange={(e) => {
-                          run({ action: "setCaptain", teamId: t.id, playerId: e.target.value });
-                        }}
-                        className={`${field} w-auto font-normal`}
-                      >
-                        {!t.captain && <option value="">Pick a captain</option>}
-                        {t.members.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.nickname}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Step>
+          </Step>
+        )}
       </div>
     </Card>
   );
@@ -1068,7 +1088,7 @@ export function Controls({
                 <Stat label="Players" value={String(view.players.length)} />
                 <Stat label="Guests here" value={guestsHere} />
                 <Stat label="Teams" value={String(view.teams?.teams.length ?? 0)} />
-                <Stat label="Phase" value={view.teams?.phase === "team" ? "Team" : "Individual"} />
+                <Stat label="Teams" value={view.teams?.phase === "team" ? "Open" : "Closed"} />
               </dl>
               <LiveControls slug={slug} show="tv" />
             </div>
@@ -1178,7 +1198,13 @@ export function Controls({
           <Links links={link("join", "leaderboard")} />
           {view.teams ? (
             <>
-              <TeamsCard teams={view.teams} players={view.players} run={run} busy={busy} />
+              <TeamsCard
+                slug={slug}
+                teams={view.teams}
+                players={view.players}
+                run={run}
+                busy={busy}
+              />
               <TeamSelfiesCard slug={slug} />
             </>
           ) : (

@@ -35,17 +35,16 @@ function Tab({
 
 /**
  * The party's tabs, once this phone has joined: Games, Leaderboard, Team
- * (events with teams) and You. Leaving a game in progress asks first (S08-AC14).
+ * (captains only) and You. Leaving a game in progress asks first (S08-AC14).
  */
 export function PlayerFooter({ hasTeams }: { hasTeams: boolean }) {
   const device = useOptionalDevice();
   const path = usePathname();
   const [sheet, setSheet] = useState(false);
-  // Team shows once the team phase starts, or for a captain who has a team to set up (Khai, 2026-11-24).
+  // Team shows only for a captain, as soon as the host picks them: nobody else
+  // joins teams (Khai, 2026-12-18). It polls, so no refresh is needed.
   const [teams] = useTeams(hasTeams ? (device?.slug ?? "") : "", device?.active?.id ?? null);
-  const showTeam =
-    hasTeams &&
-    (teams?.phase === "team" || teams?.mine?.isCaptain === true || path.endsWith("/team"));
+  const showTeam = hasTeams && (teams?.mine?.isCaptain === true || path.endsWith("/team"));
   if (!device?.active) return null;
   const hub = `/${device.slug}`;
   // The TV display is the room's screen, not a phone: no tabs there (Khai, 2026-11-24).

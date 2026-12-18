@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { useSlots } from "@/components/slots/registry";
@@ -146,7 +147,7 @@ export function forfeitMessage(
 /** Joining, on the party page. Once joined it shows nothing: the footer has the player (spec 02). */
 export function PlayerHub() {
   const { Panel, Button } = useSlots();
-  const { load, active, join, retry } = useDevice();
+  const { load, active, join, retry, slug } = useDevice();
   // The join code from a QR link (`?code=`), if the phone arrived that way.
   const code = useSearchParams().get("code") ?? undefined;
 
@@ -186,6 +187,13 @@ export function PlayerHub() {
         askCode={!code}
         onJoin={(nickname, typed) => join(nickname, typed ?? code)}
       />
+      {/* No need to join just to look (Khai, 2026-12-18). */}
+      <Link
+        href={`/${slug}/leaderboard`}
+        className="mt-3 inline-flex min-h-11 items-center font-bold text-gm-accent-ink underline underline-offset-4"
+      >
+        Just looking? See the leaderboard
+      </Link>
     </Panel>
   );
 }

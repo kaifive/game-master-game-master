@@ -82,7 +82,9 @@ test("S32-AC1 S32-AC2 S32-AC3 S32-AC4 S32-AC9 S32-AC10 S32-AC12 S32-AC14: upload
   // The TV, signed in: space starts and stops; Claimed and Not here are buttons (S32-AC9, AC10, AC12).
   const tv = await tvSignedIn(browser);
   const bar = tv.getByRole("navigation", { name: "Host controls" });
-  await bar.getByRole("button", { name: "Raffle" }).click();
+  // The views menu behind the banner's holly (S35-AC10).
+  await tv.getByRole("button", { name: "TV views" }).click();
+  await tv.getByRole("menuitemradio", { name: "Raffle" }).click();
   await expect(tv.getByText("Get ready…")).toBeVisible();
   await look(tv, "raffle idle 1920");
   const ticketsBefore = Number(
@@ -116,8 +118,9 @@ test("S32-AC1 S32-AC2 S32-AC3 S32-AC4 S32-AC9 S32-AC10 S32-AC12 S32-AC14: upload
   await look(small, "raffle idle 1280");
   await small.context().close();
 
-  // Back to the leaderboard for the tests after this one.
-  await bar.getByRole("button", { name: "Leaderboard" }).click();
+  // Back to the slideshow for the tests after this one.
+  await tv.getByRole("button", { name: "TV views" }).click();
+  await tv.getByRole("menuitemradio", { name: "Slideshow" }).click();
   await expect(tv.getByRole("region", { name: "Join the party" })).toBeVisible();
   await tv.context().close();
   await phone.context().close();

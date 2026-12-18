@@ -71,9 +71,24 @@ A feature item needs its spec at `Ready` before it starts.
 - [x] Spec 33, Controls in sections: sidebar by the night, dashboard with links and QR codes, no Upcoming, check-in filter and highlight
 - [x] Spec 34, raffle entries from games: 300 points = 1 entry, up to 4; giving points removed
 - [x] Spec 35, TV section and slideshow: switch the TV in one place; photos from a Drive folder in a frame, leaderboard to the side
-- [x] Spec 36, guest list from a Google Sheet: check-in follows the Sheet within a minute; no upload, no names in the repo
+- [x] Spec 36, guest list from a Google Sheet: check-in follows the Sheet within a minute; no upload; the link lives in the event file (ADR-053)
 - [x] QA round D (Khai, 2026-11-24): TV crash fixes, removals (ADR-044), results as soon as a round is over, no Lock in on showdown phones, 150 points a game scored on how close, short demos
 - [x] QA round E (Khai, 2026-11-24): per-game fixes (Snow Sum, Blind Stop, Auction, Stocking Stuffer, Memory Path, Present Shuffle, Snowball to 21, Staff Angle)
+- QA round F (Khai, 2026-12-18), all to do before the party:
+  - [x] F1 TV menu: the mistletoe in the TV header opens a small view menu (Slideshow, Leaderboard, Showdown, Raffle); the screen's own controls (Start, Stop, Next) stay where they don't cover content; a screen shows only its own controls
+  - [x] F2 Slideshow is the main screen: bigger frame filling most of the page; Scan to join above the top players; the QR's link carries the party code so the code isn't shown; latest-points toasts appear here
+  - [x] F3 TV leaderboard is the end-of-night reveal: no QR, no latest points; switching to it animates the top players, then 3rd, 2nd and 1st team, announcement style
+  - [x] F4 Controls' TV section: tap a view's card to show it on the TV (no separate button)
+  - [x] F5 Raffle: the flipping looks like the after-Stop flip (card flips over); coming back to the raffle shows the start, not the last winner; nobody wins more than twice in a night, however many entries; explain the fairness (drawn at Stop from the entries at that moment)
+  - [x] F6 Raffle names: winners from game entries show their nickname; "Not you" and Start over keep earned entries with the player who earned them
+  - [x] F7 Phone: the raffle entries card goes under the games list, "Raffle entries: N" on the left and "500 pts = 1 raffle entry" on the right; check-in's Hide checked in is a toggle switch
+  - [x] F8 Phone leaderboard: top 5 players and yourself with your rank if you're not in the top 5; every team; no need to join to see it
+  - [x] F9 Teams without joining: no phases, just teams open or closed; the host picks captains; a captain gets a Team tab (without a refresh) to create the team (name, color, picture; button "Create team"); nobody else joins teams; Controls shows when every captain has created their team; new teams show without a refresh
+  - [ ] F10 Showdown start: the screen first introduces every team, animated, without scores; Controls shows which captains' phones are on the controller before Next
+  - [ ] F11 Showdown rounds: submissions revealed between rounds in a fun way, all teams together rather than instantly
+  - [ ] F12 Showdown fixes: demo hands (left hand up, voice on the right; answers are submitted on the phone); Fly By counts presents and shows their colors after a delay; Blind Stop instructions clearer than "2.71 ?"; Auction blink between instructions and start; Share or Snatch instructions clearer; Present Shuffle centred presents with teams below, 6/9/16 presents by round, a "time's up" before passing to the next team; Memory Path no blinking or jumping, teams below and text above the board, a "time's up" before the next team, the last square in the active team's color, one square revealed at a time and a longer look at the whole path at the end, longer paths each round; Snowball doesn't shift once numbers come in; Staff Angle wraps past 360; Cut the Ribbon shows fractions like 3/8; teams below the game, centred, with the turn highlighted (like Snowball) everywhere
+  - [ ] F13 Solo games: Trivia with a picture fits every answer without scrolling; the word game uses green and yellow, with a tap on a tile saying what it means; Color Matcher drops brightness, rescored, with a heatmap of points
+  - [ ] F14 Controls dashboard: solo game analytics (games played, most popular games, more of a dashboard)
 - [ ] Load test: 60 simulated players, display and controls; check free-tier usage
 - [ ] Holiday party event file: games, content, holiday theme
 - [ ] Run the "two weeks before" and "week before" lists in `runbooks/event-checklist.md`

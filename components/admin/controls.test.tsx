@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AdminRoot } from "@/components/theme";
-import { Controls } from "./controls";
+import { Controls, TEAMS_LIVE_MS } from "./controls";
 import { shareLinks } from "@/lib/admin";
 import type { SectionId } from "@/lib/admin";
 import { EventLibrary } from "./library";
@@ -98,7 +98,7 @@ describe("Controls", () => {
     const dash = page("dashboard");
     expect(screen.getByText("Players").nextElementSibling).toHaveTextContent("2");
     expect(await screen.findByText("12 of 75")).toBeInTheDocument();
-    expect(screen.getByText("Individual")).toBeInTheDocument();
+    expect(screen.getByText("Closed")).toBeInTheDocument();
     for (const l of [
       "Join (for guests)",
       "TV display",
@@ -269,6 +269,7 @@ describe("Controls teams", () => {
       {
         id: "t1",
         name: "Dragons",
+        named: true,
         color: 1,
         captain: { id: "p1", nickname: "Mai" },
         members: [
@@ -280,7 +281,7 @@ describe("Controls teams", () => {
     ],
   };
 
-  test("S03-AC1 S03-AC2 S03-AC4: phase switch, team size, captain, make captain and move", async () => {
+  test("S03-AC1 S03-AC2 S03-AC4: open teams, make captain and move", async () => {
     const all = [
       ...players,
       { id: "p3", nickname: "Lan", points: 0, restarts: 0, joinedAt: Date.now(), teamId: null },
@@ -314,13 +315,8 @@ describe("Controls teams", () => {
       );
     const teamsPage = show("teams");
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Start the team phase" }));
-    await user.click(screen.getByRole("button", { name: "Yes, start teams" }));
-    const size = screen.getByLabelText("Max team size");
-    await user.clear(size);
-    await user.type(size, "5");
-    await user.click(screen.getByRole("button", { name: "Save size" }));
-    await user.selectOptions(screen.getByRole("combobox", { name: "Captain" }), "p2");
+    await user.click(screen.getByRole("button", { name: "Open teams" }));
+    await user.click(screen.getByRole("button", { name: "Yes, open teams" }));
     // Making captains and moving players is in Players (spec 33).
     teamsPage.unmount();
     show("players");
@@ -332,14 +328,12 @@ describe("Controls teams", () => {
     expect(screen.getByText("Captain of Dragons")).toBeInTheDocument();
     expect(sent).toEqual([
       { action: "phase", phase: "team" },
-      { action: "teamSize", size: 5 },
-      { action: "setCaptain", teamId: "t1", playerId: "p2" },
       { action: "captain", playerId: "p3" },
       { action: "moveTeam", playerId: "p3", teamId: "t1" },
     ]);
   });
 
-  test("S33-AC16: Teams sets up in order, and makes a captain from the players without a team", async () => {
+  test("S33-AC16 S03-AC12: Teams sets up in order, shows which captains have created their team, and makes a captain from the players without a team", async () => {
     const all = [
       ...players,
       { id: "p3", nickname: "Lan", points: 0, restarts: 0, joinedAt: Date.now(), teamId: null },
@@ -359,14 +353,54 @@ describe("Controls teams", () => {
     const steps = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(steps).toEqual([
       "1. Choose captains",
-      "2. Set the team size",
-      "3. Start the team phase",
-      "The teams",
+      "2. Captains create their teams",
+      "3. Open teams",
     ]);
+    expect(screen.getByRole("status")).toHaveTextContent("Every captain has created their team.");
+    expect(
+      within(screen.getByRole("list", { name: "Teams" })).getByText("Created"),
+    ).toBeInTheDocument();
     const free = within(screen.getByRole("list", { name: "Players without a team" }));
     expect(free.queryByText("Mai")).toBeNull();
     await userEvent.setup().click(free.getByRole("button", { name: "Make Lan captain" }));
     expect(sent).toEqual([{ action: "captain", playerId: "p3" }]);
+  });
+
+  test("S03-AC12: a team a captain just created shows in Teams within seconds, without a refresh", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const [dragons] = teams.teams;
+    if (!dragons) throw new Error("no team");
+    const waiting = { ...teams, teams: [{ ...dragons, name: "Team Mai", named: false }] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          Response.json(
+            url.includes("/api/events/holiday-2026/teams")
+              ? { ...teams, board: { phones: true, tv: true }, mine: null }
+              : { status: "live", players, teams: waiting },
+          ),
+        ),
+      ),
+    );
+    render(
+      <AdminRoot>
+        <Controls
+          slug="holiday-2026"
+          name="Party"
+          section="teams"
+          games={[]}
+          initial={{ status: "live", players, teams: waiting }}
+        />
+      </AdminRoot>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("0 of 1 teams created");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TEAMS_LIVE_MS);
+    });
+    expect(await screen.findByText("Every captain has created their team.")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Teams" })).toHaveTextContent("Dragons");
+    vi.useRealTimers();
   });
 
   test("S07-AC11: the host hides and shows the leaderboard on phones and the TV separately", async () => {

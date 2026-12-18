@@ -1,5 +1,6 @@
 "use client";
 
+import { Toggle } from "@/components/ui/toggle";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import { guestsApi, MAX_EXTRA, type GuestAdminAct, type GuestsView } from "@/lib/guests";
@@ -185,17 +186,12 @@ export function GuestsCard({ slug, sheetUrl = null }: { slug: string; sheetUrl?:
                   className={field}
                 />
               </label>
-              <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
-                <input
-                  type="checkbox"
-                  checked={hide}
-                  onChange={(e) => {
-                    setHide(e.target.checked);
-                  }}
-                  className="size-5 accent-gm-accent"
-                />
-                Hide checked in
-              </label>
+              <Toggle
+                label="Hide checked in"
+                checked={hide}
+                onChange={setHide}
+                className="text-sm font-bold"
+              />
             </div>
             <ul
               aria-label="Guest list"

@@ -6,6 +6,7 @@ import { playerRepo } from "@/lib/players/server";
 import { pointsDeps } from "@/lib/points/server";
 import { teamSummary } from "@/lib/teams/server";
 import { showdownFor } from "./registry";
+import type { KeptEntry } from "./repo";
 import { liveRepo } from "./runtime";
 import { guestRepo } from "@/lib/guests/server";
 import {
@@ -13,6 +14,7 @@ import {
   adminLiveAction,
   adminLiveView,
   clearLive,
+  keepEarned,
   phoneLiveView,
   PlayerLiveAction,
   playerLiveAction,
@@ -53,3 +55,7 @@ export const runPlayerLiveAction = (
 export const clearLiveState = (slug: string) => clearLive(liveDeps(), slug);
 export { liveRepo };
 export { finishLive, followCaptain, phaseChangeProblem } from "./service";
+
+/** A player started over: their earned raffle entries stay in the draw (S34-AC8). */
+export const keepRaffleEntries = (slug: string, player: KeptEntry) =>
+  keepEarned(liveRepo(), slug, player);

@@ -70,14 +70,14 @@ describe("PlayerFooter", () => {
     expect(screen.queryByRole("link", { name: /Team/ })).toBeNull();
   });
 
-  test("S03-AC3: the Team tab shows once the team phase starts; a game page still counts as Games", async () => {
+  test("S03-AC11: only a captain gets the Team tab, even with teams open; a game page still counts as Games", async () => {
     nav.path = "/holiday-2026/play/trivia";
-    teams.view = { phase: "individual", maxTeamSize: 4, teams: [], board: {}, mine: null };
+    teams.view = { phase: "team", maxTeamSize: 4, teams: [], board: {}, mine: null };
     const { unmount } = footer(true);
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByRole("link", { name: /Team/ })).toBeNull();
     unmount();
-    teams.view = { ...teams.view, phase: "team" };
+    teams.view = { ...teams.view, mine: { teamId: "t1", isCaptain: true, named: true } };
     footer(true);
     expect(await screen.findByRole("link", { name: /Team/ })).toHaveAttribute(
       "href",

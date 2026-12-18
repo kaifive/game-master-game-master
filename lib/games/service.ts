@@ -191,7 +191,7 @@ async function ownsPlayer(
 
 export const TEAM_GAME = {
   closed: "Team games open when the host starts the team phase.",
-  noTeam: "Join a team to play this one.",
+  noTeam: "Captains play this one for their team.",
   notCaptain: "Your captain plays this one for the team.",
 };
 

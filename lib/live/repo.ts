@@ -14,12 +14,21 @@ export type LiveState = {
   finished: string[];
   /** The raffle on the TV's Raffle screen (spec 32). */
   raffle: RaffleState | null;
+  /**
+   * Players who started over, with the points they'd earned: their earned
+   * raffle entries stay in the draw under their old nickname (S34-AC8).
+   */
+  kept?: KeptEntry[];
 };
+
+/** A player who started over, as they stood: id, nickname and points. */
+export type KeptEntry = { id: string; nickname: string; points: number };
 
 export const EMPTY_LIVE: LiveState = {
   session: null,
   played: {},
-  screen: "leaderboard",
+  // Guests arrive to the slideshow and its QR code (QA, 2026-12-18).
+  screen: "slideshow",
   finished: [],
   raffle: null,
 };
@@ -39,9 +48,10 @@ export function normalizeLive(raw: unknown): LiveState {
   return {
     session: v.session ?? null,
     played: v.played ?? {},
-    screen: SCREENS.includes(v.screen as Screen) ? (v.screen as Screen) : "leaderboard",
+    screen: SCREENS.includes(v.screen as Screen) ? (v.screen as Screen) : "slideshow",
     finished: Array.isArray(v.finished) ? v.finished.filter((f) => typeof f === "string") : [],
     raffle: v.raffle && typeof v.raffle === "object" ? v.raffle : null,
+    ...(Array.isArray(v.kept) && v.kept.length > 0 ? { kept: v.kept } : {}),
   };
 }
 

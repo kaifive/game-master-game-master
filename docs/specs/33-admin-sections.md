@@ -175,14 +175,14 @@ hard to set up, and the showdown dropdown hard to use. So:
 - [x] AC-6: Every link to the TV display in admin opens in a new tab.
 - [x] AC-7: An event with no status, or a stored `upcoming`, is live: games and joining are open, there's no Start button or Upcoming badge; End the night and Reopen each ask first and work as before.
 - [x] AC-8: Clear test data works while live (after typing CLEAR) and is refused once ended.
-- [x] AC-9: Hide checked in hides checked-in guests and fully checked-in families on the check-in page and the admin Check-in section; the check-in page remembers it.
+- [x] AC-9: Hide checked in (a toggle switch, Khai 2026-12-18) hides checked-in guests and fully checked-in families on the check-in page and the admin Check-in section; the check-in page remembers it.
 - [x] AC-10: Searching highlights the matched part of names and families, ignoring case.
 - [x] AC-11: After any check-in action, the page shows the server's whole list, including other helpers' changes.
 - [x] AC-12: The admin Check-in section can add a guest (name, optional family).
 - [x] AC-14: An Allergies column in the RSVP file shows as a ⚠ badge on the guest, or on the family when they all share it, on the check-in page and in the admin Check-in section; "n/a", "none" and "no" show nothing; re-uploading updates them.
 - [x] AC-13: Every admin section, the dashboard and the drawer pass the layout sweep at 375 px and 1024 px with no page-level sideways scroll.
 - [x] AC-15: Showdowns lists every showdown with its own Start, marks the ones played tonight, and says how many have been played.
-- [x] AC-16: Teams sets up in order (choose captains, team size, start the team phase), and makes a captain straight from the list of players without a team.
+- [x] AC-16: Teams sets up in order (choose captains, captains create their teams, open teams; QA round F, spec 03 AC-11 and AC-12), and makes a captain straight from the list of players without a team.
 - [x] AC-17: A player's tools are grouped (Points, Team, Games) with restart, remove and ban folded under More; a select and its button are one control under one label.
 
 ## Tests

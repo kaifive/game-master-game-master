@@ -369,7 +369,7 @@ describe("game service", () => {
     const startTeam = () => startPlay(deps, event, UID, "team-trivia", { playerId });
     expect((await failure(startTeam())).message).toMatch(/team phase/);
     seat = { phase: "team", team: null, isCaptain: false };
-    expect((await failure(startTeam())).message).toMatch(/Join a team/);
+    expect((await failure(startTeam())).message).toMatch(/Captains play/);
     seat = { phase: "team", team: dragons, isCaptain: false };
     expect((await failure(startTeam())).message).toBe("Your captain plays this one for the team.");
     seat = { phase: "team", team: dragons, isCaptain: true };

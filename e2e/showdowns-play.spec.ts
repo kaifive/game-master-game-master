@@ -169,10 +169,10 @@ test("S24-AC8 S11-AC2 S11-AC5: every showdown plays through on the TV and two ph
   }
   // Back to the individual phase for any test after this one (Teams, spec 33).
   await section(page, "teams");
-  await expect(page.getByText(/Phase: /)).toBeVisible();
-  if (await page.getByRole("button", { name: "Back to individual" }).isVisible()) {
-    await page.getByRole("button", { name: "Back to individual" }).click();
-    await page.getByRole("button", { name: "Yes, go back" }).click();
+  await expect(page.getByText(/Teams: (Open|Closed)/)).toBeVisible();
+  if (await page.getByRole("button", { name: "Close teams" }).isVisible()) {
+    await page.getByRole("button", { name: "Close teams" }).click();
+    await page.getByRole("button", { name: "Yes, close teams" }).click();
   }
   expect(problems).toEqual([]);
 });

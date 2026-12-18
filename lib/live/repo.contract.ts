@@ -26,7 +26,7 @@ const session = (revision: number): Session => ({
 export function liveRepoContract(make: () => Promise<LiveRepo>) {
   test("S11-AC8: starts empty, stores the session and rotation, and clears", async () => {
     const repo = await make();
-    const empty = { session: null, played: {}, screen: "leaderboard", finished: [], raffle: null };
+    const empty = { session: null, played: {}, screen: "slideshow", finished: [], raffle: null };
     expect(await repo.read(SLUG)).toEqual(empty);
     const stored = {
       session: session(1),

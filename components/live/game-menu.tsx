@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { RaffleView } from "@/lib/guests";
 import type { AdminLiveAct, Screen } from "@/lib/live";
 import { CheckIcon } from "@/components/icons/game";
@@ -203,9 +203,107 @@ export function EndEarly({
   );
 }
 
+const SCREEN_NAMES: Record<Screen, string> = {
+  slideshow: "Slideshow",
+  leaderboard: "Leaderboard",
+  showdown: "Showdowns",
+  raffle: "Raffle",
+};
+const MENU_ORDER: readonly Screen[] = ["slideshow", "leaderboard", "showdown", "raffle"];
+
 /**
- * The host's buttons on the TV, small in a corner, while signed in: Next and
- * End during a showdown, and switching between the board and the showdowns.
+ * The signed-in TV's views menu, behind the banner's holly (Khai, 2026-12-18:
+ * "a menu to appear on the mistletoe click"): the screens the TV can show, the
+ * current one marked. Mid-round the TV stays on the showdown (S35-AC2).
+ */
+export function TvViewMenu({
+  host,
+  running,
+  screen,
+  icon,
+}: {
+  host: TvHost;
+  running: boolean;
+  screen: Screen;
+  /** The banner's decoration, which becomes the menu's button. */
+  icon: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const midRound = running && host.at?.step === "play" && screen === "showdown";
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  const screens = MENU_ORDER.filter((s) => s !== "raffle" || host.raffle !== undefined);
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-label="TV views"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => {
+          setOpen(!open);
+        }}
+        className="focus-visible:ring-gm-focus grid min-h-11 min-w-11 place-items-center rounded-full transition-transform hover:scale-110 focus-visible:ring-4"
+      >
+        {icon ?? (
+          <span aria-hidden="true" className="text-2xl leading-none">
+            ☰
+          </span>
+        )}
+      </button>
+      {open && (
+        <ul
+          role="menu"
+          aria-label="TV views"
+          className="absolute top-full right-0 z-50 m-0 mt-2 grid w-64 list-none gap-1 rounded-gm bg-gm-surface p-2 text-lg text-gm-text shadow-2xl ring-1 ring-gm-border"
+        >
+          {screens.map((s) => {
+            const on = s === screen;
+            return (
+              <li key={s} role="none">
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={on}
+                  disabled={host.busy || (midRound && !on)}
+                  onClick={() => {
+                    setOpen(false);
+                    if (!on) host.act({ action: "screen", screen: s });
+                  }}
+                  className={cx(
+                    "flex min-h-11 w-full items-center justify-between gap-2 rounded-gm px-3 text-left font-bold hover:bg-gm-surface-raised disabled:opacity-50",
+                    on && "text-gm-accent-ink",
+                  )}
+                >
+                  {SCREEN_NAMES[s]}
+                  {on && <CheckIcon size={18} />}
+                </button>
+              </li>
+            );
+          })}
+          {midRound && (
+            <li role="none" className="px-3 py-1 text-sm text-gm-text-muted">
+              Other views after this round
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The host's buttons on the TV, small in a corner, while signed in: only the
+ * current screen's own controls (Khai, 2026-12-18), so the raffle never shows
+ * a showdown's Next. Switching screens is the views menu's job.
  */
 export function TvHostBar({
   host,
@@ -216,8 +314,6 @@ export function TvHostBar({
   running: boolean;
   screen: Screen;
 }) {
-  // Not the leaderboard mid-round: the round would vanish from the room (QA, 2026-11-25).
-  const midRound = running && host.at?.step === "play" && screen === "showdown";
   const held = useHeld(host.nextInMs);
   const r = host.raffle;
   // Claimed and Not here wait for the name to land (S32-AC10).
@@ -227,79 +323,76 @@ export function TvHostBar({
   };
   const button =
     "min-h-11 rounded-gm px-4 font-bold ring-1 ring-gm-border bg-gm-surface hover:bg-gm-surface-raised disabled:opacity-50";
+  const primary = cx(button, "bg-gm-accent text-gm-text-on-accent hover:bg-gm-accent-hover");
+  const raffle = screen === "raffle" && r;
+  const showdown = screen === "showdown" && running;
+  if (!raffle && !showdown) return null;
   return (
     <nav
       aria-label="Host controls"
       className="fixed right-[1.5vmin] bottom-[1.5vmin] z-40 flex gap-2 rounded-gm bg-gm-bg/80 p-2 text-base shadow-xl backdrop-blur"
     >
-      {screen === "raffle" && r && (
+      {raffle && r.status === "idle" && (
+        <button
+          type="button"
+          disabled={host.busy}
+          onClick={() => {
+            raffleStep("start");
+          }}
+          className={primary}
+        >
+          Start
+        </button>
+      )}
+      {raffle && r.status === "flipping" && (
+        <button
+          type="button"
+          disabled={host.busy}
+          onClick={() => {
+            raffleStep("stop");
+          }}
+          className={primary}
+        >
+          Stop
+        </button>
+      )}
+      {raffle && (r.status === "landing" || r.status === "landed") && (
         <>
-          {r.status === "idle" && (
-            <button
-              type="button"
-              disabled={host.busy}
-              onClick={() => {
-                raffleStep("start");
-              }}
-              className={cx(button, "bg-gm-accent text-gm-text-on-accent hover:bg-gm-accent-hover")}
-            >
-              Start
-            </button>
-          )}
-          {r.status === "flipping" && (
-            <button
-              type="button"
-              disabled={host.busy}
-              onClick={() => {
-                raffleStep("stop");
-              }}
-              className={cx(button, "bg-gm-accent text-gm-text-on-accent hover:bg-gm-accent-hover")}
-            >
-              Stop
-            </button>
-          )}
-          {(r.status === "landing" || r.status === "landed") && (
-            <>
-              <button
-                type="button"
-                disabled={host.busy || landing}
-                onClick={() => {
-                  raffleStep("claim");
-                }}
-                className={cx(
-                  button,
-                  "bg-gm-accent text-gm-text-on-accent hover:bg-gm-accent-hover",
-                )}
-              >
-                Claimed
-              </button>
-              <button
-                type="button"
-                disabled={host.busy || landing}
-                onClick={() => {
-                  raffleStep("notHere");
-                }}
-                className={button}
-              >
-                Not here
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            disabled={host.busy || landing}
+            onClick={() => {
+              raffleStep("claim");
+            }}
+            className={primary}
+          >
+            Claimed
+          </button>
+          <button
+            type="button"
+            disabled={host.busy || landing}
+            onClick={() => {
+              raffleStep("notHere");
+            }}
+            className={button}
+          >
+            Not here
+          </button>
         </>
       )}
-      {running && host.next && (
+      {showdown && host.next && (
         <button
           type="button"
           disabled={host.busy || held}
           onClick={() => {
             host.act(host.at ? { action: "next", at: host.at } : { action: "next" });
           }}
-          className={cx(button, "bg-gm-accent text-gm-text-on-accent hover:bg-gm-accent-hover")}
+          className={primary}
         >
           {host.next}
         </button>
       )}
-      {running && host.at?.step !== "final" && (
+      {showdown && host.at?.step !== "final" && (
         <EndEarly
           disabled={host.busy}
           onEnd={() => {
@@ -307,32 +400,6 @@ export function TvHostBar({
           }}
           className={button}
         />
-      )}
-      <button
-        type="button"
-        disabled={host.busy || midRound}
-        title={midRound ? "Leaderboard after the round" : undefined}
-        onClick={() => {
-          host.act({
-            action: "screen",
-            screen: screen === "leaderboard" ? "showdown" : "leaderboard",
-          });
-        }}
-        className={button}
-      >
-        {screen === "leaderboard" ? "Showdowns" : "Leaderboard"}
-      </button>
-      {screen !== "raffle" && host.raffle && (
-        <button
-          type="button"
-          disabled={host.busy || midRound}
-          onClick={() => {
-            host.act({ action: "screen", screen: "raffle" });
-          }}
-          className={button}
-        >
-          Raffle
-        </button>
       )}
     </nav>
   );

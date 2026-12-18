@@ -213,8 +213,10 @@ function NameTeam({
         });
       }}
     >
+      <h2 className="m-0 font-gm-display text-2xl font-bold">You&apos;re a captain!</h2>
+      <p className="m-0 text-gm-text-muted">Create your team: a name, a color and a selfie.</p>
       <label htmlFor={id} className="text-sm font-bold text-gm-text-muted">
-        You&apos;re a captain! Name your team
+        Team name
       </label>
       <input
         id={id}
@@ -235,35 +237,9 @@ function NameTeam({
         </p>
       )}
       <Button size="lg" type="submit" disabled={busy}>
-        {busy ? "Saving…" : "Name the team"}
+        {busy ? "Saving…" : "Create team"}
       </Button>
     </form>
-  );
-}
-
-function TeamRow({ team, onJoin }: { team: TeamView; onJoin?: (() => void) | undefined }) {
-  const { Button } = useSlots();
-  return (
-    <li className="grid gap-2 border-t border-gm-border py-3">
-      <div className="flex items-center gap-2">
-        <Swatch color={team.color} />
-        <span className="min-w-0 flex-1 truncate font-gm-display text-xl font-bold">
-          {team.name}
-        </span>
-        <span className="text-sm text-gm-text-muted">
-          {team.room > 0 ? `${String(team.room)} spot${team.room === 1 ? "" : "s"} left` : "Full"}
-        </span>
-      </div>
-      <p className="m-0 text-sm text-gm-text-muted">
-        {team.captain ? `Captain ${team.captain.nickname}` : "Needs a captain"}
-        {team.members.length > 1 && ` · ${team.members.map((m) => m.nickname).join(", ")}`}
-      </p>
-      {onJoin && (
-        <Button tone="secondary" disabled={team.room === 0} onClick={onJoin}>
-          Join {team.name}
-        </Button>
-      )}
-    </li>
   );
 }
 
@@ -286,9 +262,9 @@ export function useTeams(slug: string, playerId: string | null) {
   return [data, set] as const;
 }
 
-/** Teams on the party page: pick your team, name it as captain, see yours (spec 03). */
+/** Teams on the party page: a captain creates their team and sees it (spec 03). */
 export function TeamPanel({ slug, fallback = null }: { slug: string; fallback?: ReactNode }) {
-  const { Panel, Button, ScoreCard } = useSlots();
+  const { Panel, ScoreCard } = useSlots();
   const device = useOptionalDevice();
   const playerId = device?.active?.id ?? null;
   const [data, setView] = useTeams(slug, playerId);
@@ -298,8 +274,6 @@ export function TeamPanel({ slug, fallback = null }: { slug: string; fallback?: 
     return res.ok ? res.data.myTeam : null;
   }, [slug, playerId]);
   const polledScore = usePoll(loadScore, TEAMS_POLL_MS);
-  const [confirm, setConfirm] = useState<TeamView | null>(null);
-  const [error, setError] = useState<string | null>(null);
   if (!device || !playerId) return null;
   if (!data) return <SkeletonList label="Loading teams" rows={3} />;
 
@@ -355,73 +329,22 @@ export function TeamPanel({ slug, fallback = null }: { slug: string; fallback?: 
     return <>{yours}</>;
   }
 
-  if (data.phase !== "team" || data.teams.length === 0) return fallback;
-
-  const picker = (
-    <Panel label="Pick your team">
-      <div className="grid gap-2">
-        <h2 className="m-0 font-gm-display text-2xl font-bold">Pick your team</h2>
-        {confirm ? (
-          <div role="alertdialog" aria-label={`Join ${confirm.name}?`} className="grid gap-3">
-            <p className="m-0 text-lg">
-              Join <strong>{confirm.name}</strong>? You can&apos;t switch later.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                onClick={() => {
-                  void (async () => {
-                    const res = await teamsApi.join(
-                      slug,
-                      await device.token(),
-                      playerId,
-                      confirm.id,
-                    );
-                    setConfirm(null);
-                    if (res.ok) setView(res.data);
-                    else setError(res.message);
-                  })();
-                }}
-              >
-                Join {confirm.name}
-              </Button>
-              <Button
-                tone="secondary"
-                onClick={() => {
-                  setConfirm(null);
-                }}
-              >
-                Not yet
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <ul aria-label="Teams" className="m-0 list-none p-0">
-            {data.teams.map((t) => (
-              <TeamRow
-                key={t.id}
-                team={t}
-                onJoin={() => {
-                  setError(null);
-                  setConfirm(t);
-                }}
-              />
-            ))}
-          </ul>
-        )}
-        {error && (
-          <p role="alert" className="m-0 text-sm font-bold text-gm-danger">
-            {error}
-          </p>
-        )}
-      </div>
-    </Panel>
+  // Only captains have teams: the host picks them, and passing the phone is
+  // tracked in the room (Khai, 2026-12-18).
+  return (
+    fallback ?? (
+      <Panel label="Teams">
+        <p className="m-0 text-lg">
+          Captains run the teams. If the host makes you a captain, your Team tab shows up here.
+        </p>
+      </Panel>
+    )
   );
-  return <>{picker}</>;
 }
 
 /**
- * On the games list, a nudge to the Team tab when there's something to do
- * there: teams just opened, or a new captain's team needs a name (spec 03).
+ * On the games list, a nudge to the Team tab when a new captain's team still
+ * needs creating (spec 03). Nobody else joins teams (Khai, 2026-12-18).
  */
 export function TeamNudge({ slug }: { slug: string }) {
   const { Panel } = useSlots();
@@ -429,15 +352,14 @@ export function TeamNudge({ slug }: { slug: string }) {
   const [data] = useTeams(slug, device?.active?.id ?? null);
   if (!data || !device?.active) return null;
   const naming = data.mine?.isCaptain === true && !data.mine.named;
-  const picking = !data.mine && data.phase === "team" && data.teams.length > 0;
-  if (!naming && !picking) return null;
+  if (!naming) return null;
   return (
     <Panel label="Teams">
       <Link
         href={`/${slug}/team`}
         className="flex min-h-11 items-center justify-between gap-3 text-lg font-bold text-gm-text no-underline"
       >
-        {naming ? "You're a captain! Name your team" : "Teams are open! Pick your team"}
+        You&apos;re a captain! Create your team
         <span className="inline-flex items-center gap-1 text-gm-accent-ink">
           Go
           <ArrowIcon />

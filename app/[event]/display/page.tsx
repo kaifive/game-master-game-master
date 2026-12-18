@@ -6,7 +6,7 @@ import { showdownFor } from "@/lib/live";
 
 export const dynamic = "force-dynamic";
 
-/** The TV display (spec 05). The one page that shows the join code: it's on the poster too. */
+/** The TV display (spec 05). Its QR code carries the join code (QA, 2026-12-18). */
 export default async function DisplayPage({ params }: { params: Promise<{ event: string }> }) {
   const config = getEvent((await params).event);
   if (!config) notFound();
@@ -19,7 +19,6 @@ export default async function DisplayPage({ params }: { params: Promise<{ event:
       name={config.name}
       joinUrl={`${proto}://${host}/join?code=${config.joinCode}`}
       shortUrl={`${host}/join/${config.joinCode}`}
-      joinCode={config.joinCode}
       // The menu between showdowns: every live game that isn't off, hidden ones too (Khai, 2026-11-24).
       showdowns={config.games
         .filter((g) => g.mode === "live" && g.visibility !== "off" && showdownFor(g.type))

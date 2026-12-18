@@ -26,9 +26,17 @@ export type RaffleState = {
   playerWins?: Record<string, number>;
   /** Who won the last prize: they sit out the next one, unless nobody else is left (S32-AC16). */
   lastWinner?: string;
+  /** Prizes claimed tonight, per entrant id: MAX_WINS and they're out (S32-AC17). */
+  wins?: Record<string, number>;
 };
 
 export type RaffleStep = "start" | "stop" | "claim" | "notHere";
+
+/**
+ * Nobody wins more than this many prizes in a night, however many entries
+ * they have (Khai, 2026-12-18).
+ */
+export const MAX_WINS = 2;
 
 /** How long the names take to ease onto the winner after Stop. */
 export const LAND_MS = 3500;
@@ -122,19 +130,23 @@ export type RaffleOutcome =
 const NOBODY = "Nobody left to draw.";
 
 /**
- * Who's out of this draw: those skipped as Not here, plus the last prize's
- * winner, so nobody wins twice in a row (Khai, 2026-12-17). The last winner
- * comes back in only when nobody else is left to draw (S32-AC16).
+ * Who's out of this draw: those skipped as Not here, anyone who has won
+ * MAX_WINS prizes tonight (S32-AC17), plus the last prize's winner, so nobody
+ * wins twice in a row (Khai, 2026-12-17). The last winner comes back in only
+ * when nobody else is left to draw (S32-AC16).
  */
 function outOfDraw(
-  skipped: readonly string[],
-  lastWinner: string | undefined,
+  r: Pick<RaffleState, "skipped" | "lastWinner" | "wins">,
   entrants: readonly Entrant[],
   randomInt: RandomInt,
 ): string[] {
-  if (!lastWinner) return [...skipped];
-  const out = [...skipped, lastWinner];
-  return drawTicket(entrants, out, randomInt) ? out : [...skipped];
+  const maxed = Object.entries(r.wins ?? {})
+    .filter(([, n]) => n >= MAX_WINS)
+    .map(([id]) => id);
+  const base = [...r.skipped, ...maxed];
+  if (!r.lastWinner) return base;
+  const out = [...base, r.lastWinner];
+  return drawTicket(entrants, out, randomInt) ? out : base;
 }
 
 function flipping(
@@ -142,7 +154,7 @@ function flipping(
   skipped: string[],
   entrants: readonly Entrant[],
   ctx: RaffleCtx,
-  carry: Pick<RaffleState, "playerWins" | "lastWinner">,
+  carry: Pick<RaffleState, "playerWins" | "lastWinner" | "wins">,
 ): RaffleState {
   return {
     raffleId,
@@ -154,18 +166,31 @@ function flipping(
     skipped,
     names: flipNames(
       entrants,
-      outOfDraw(skipped, carry.lastWinner, entrants, ctx.randomInt),
+      outOfDraw({ ...carry, skipped }, entrants, ctx.randomInt),
       ctx.randomInt,
     ),
-    ...(carry.playerWins ? { playerWins: carry.playerWins } : {}),
-    ...(carry.lastWinner ? { lastWinner: carry.lastWinner } : {}),
+    ...carry,
   };
 }
 
 const carried = (r: RaffleState | null) => ({
   ...(r?.playerWins ? { playerWins: r.playerWins } : {}),
   ...(r?.lastWinner ? { lastWinner: r.lastWinner } : {}),
+  ...(r?.wins ? { wins: r.wins } : {}),
 });
+
+/** Whether anyone is left to draw, after Not here skips and the MAX_WINS rule. */
+const anyoneLeft = (
+  r: RaffleState | null,
+  skipped: readonly string[],
+  entrants: readonly Entrant[],
+  randomInt: RandomInt,
+) =>
+  drawTicket(
+    entrants,
+    outOfDraw({ ...carried(r), skipped: [...skipped] }, entrants, randomInt),
+    randomInt,
+  ) !== null;
 
 const idle = (r: RaffleState, ctx: RaffleCtx): RaffleState => ({
   ...r,
@@ -177,6 +202,32 @@ const idle = (r: RaffleState, ctx: RaffleCtx): RaffleState => ({
   skipped: [],
   names: [],
 });
+
+/** Claimed: the winner's entry is used up, and the win counts towards MAX_WINS. */
+function claimed(r: RaffleState & { winner: { guestId: string } }, ctx: RaffleCtx): RaffleOutcome {
+  const id = r.winner.guestId;
+  const wins = { ...r.wins, [id]: (r.wins?.[id] ?? 0) + 1 };
+  // A player's earned entry is used up here; a guest's ticket on the guest list (S34-AC3).
+  if (id.startsWith(PLAYER)) {
+    const pid = id.slice(PLAYER.length);
+    const playerWins = { ...r.playerWins, [pid]: (r.playerWins?.[pid] ?? 0) + 1 };
+    return { ok: true, raffle: { ...idle(r, ctx), playerWins, lastWinner: id, wins } };
+  }
+  return { ok: true, raffle: { ...idle(r, ctx), lastWinner: id, wins }, claim: id };
+}
+
+/**
+ * The TV left the raffle screen (S32-AC18): there are several raffles through
+ * the night, so coming back starts afresh. A winner already on screen was
+ * handed the prize, so it counts as Claimed; a draw still flipping or landing
+ * is dropped, using nothing up.
+ */
+export function leaveRaffle(r: RaffleState | null, ctx: RaffleCtx): RaffleOutcome | null {
+  if (!r || r.status === "idle") return null;
+  if (r.status === "stopped" && r.winner && (r.landsAt === null || ctx.now >= r.landsAt))
+    return claimed({ ...r, winner: r.winner }, ctx);
+  return { ok: true, raffle: idle(r, ctx) };
+}
 
 /** One host step (S32 Behavior 13). A step for an old draw changes nothing. */
 export function raffleStep(
@@ -190,14 +241,14 @@ export function raffleStep(
   if (stale) return { ok: true, raffle: r };
   if (step === "start") {
     if (r && r.status !== "idle") return { ok: true, raffle: r };
-    if (!drawTicket(entrants, [], ctx.randomInt)) return { ok: false, message: NOBODY };
+    if (!anyoneLeft(r, [], entrants, ctx.randomInt)) return { ok: false, message: NOBODY };
     return { ok: true, raffle: flipping(ctx.id(), [], entrants, ctx, carried(r)) };
   }
   if (!r) return { ok: false, message: "Start the raffle first." };
   if (step === "stop") {
     if (r.status !== "flipping") return { ok: true, raffle: r };
-    const out = outOfDraw(r.skipped, r.lastWinner, entrants, ctx.randomInt);
-    const winner = drawTicket(entrants, out, ctx.randomInt);
+    // Drawn now, from the entries at this moment (S32-AC8).
+    const winner = drawTicket(entrants, outOfDraw(r, entrants, ctx.randomInt), ctx.randomInt);
     if (!winner) return { ok: true, raffle: idle(r, ctx), notice: NOBODY };
     return {
       ok: true,
@@ -212,19 +263,10 @@ export function raffleStep(
   if (r.status !== "stopped" || !r.winner) return { ok: true, raffle: r };
   if (r.landsAt !== null && ctx.now < r.landsAt)
     return { ok: false, message: "Wait for the name to land." };
-  if (step === "claim") {
-    const id = r.winner.guestId;
-    // A player's earned entry is used up here; a guest's ticket on the guest list (S34-AC3).
-    if (id.startsWith(PLAYER)) {
-      const pid = id.slice(PLAYER.length);
-      const playerWins = { ...r.playerWins, [pid]: (r.playerWins?.[pid] ?? 0) + 1 };
-      return { ok: true, raffle: { ...idle(r, ctx), playerWins, lastWinner: id } };
-    }
-    return { ok: true, raffle: { ...idle(r, ctx), lastWinner: id }, claim: id };
-  }
+  if (step === "claim") return claimed({ ...r, winner: r.winner }, ctx);
   // Not here: skipped for this prize only, and the names flip again at once (Khai, 2026-11-25).
   const skipped = [...r.skipped, r.winner.guestId];
-  if (!drawTicket(entrants, skipped, ctx.randomInt))
+  if (!anyoneLeft(r, skipped, entrants, ctx.randomInt))
     return { ok: true, raffle: { ...idle(r, ctx), skipped }, notice: NOBODY };
   return { ok: true, raffle: flipping(r.raffleId, skipped, entrants, ctx, carried(r)) };
 }

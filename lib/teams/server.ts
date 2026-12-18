@@ -61,7 +61,7 @@ export const TeamAction = z.discriminatedUnion("action", [
 export async function teamAction(slug: Slug, uid: string, body: z.infer<typeof TeamAction>) {
   const event = requireEvent(slug);
   const deps = teamDeps();
-  if (body.action === "join") await joinTeam(deps, event, uid, body.playerId, body.teamId);
+  if (body.action === "join") await joinTeam(deps, event, uid, body.playerId);
   else await nameTeam(deps, event, uid, body.playerId, body.name, body.color);
   return teamsView(deps, event, body.playerId);
 }

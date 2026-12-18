@@ -74,7 +74,7 @@ describe("Controls' Check-in section (spec 33)", () => {
     await user.click(form.getByRole("button", { name: "Add" }));
     await screen.findByRole("checkbox", { name: /Not Yet/ });
     await user.click(screen.getByRole("checkbox", { name: /Not Yet/ }));
-    await user.click(screen.getByRole("checkbox", { name: "Hide checked in" }));
+    await user.click(screen.getByRole("switch", { name: "Hide checked in" }));
     expect(screen.queryByRole("checkbox", { name: /Walk In/ })).toBeNull();
     expect(await screen.findByRole("checkbox", { name: /Not Yet/ })).not.toBeChecked();
   });

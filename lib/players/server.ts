@@ -19,6 +19,13 @@ function deps(): PlayerDeps {
     // The old player takes back their donations, then leaves the leaderboard and their team (S04-AC5, S03-AC7).
     onForfeit: async (slug, playerId) => {
       await voidDonationsFrom(pointsDeps(), slug, playerId);
+      // What they earned stays theirs: their raffle entries stay in the draw (S34-AC8).
+      const row = (await pointsDeps().board.read(slug)).players.find((p) => p.id === playerId);
+      if (row) {
+        // Imported here, not at the top: live's server entry imports this one.
+        const { keepRaffleEntries } = await import("@/lib/live/server");
+        await keepRaffleEntries(slug, { id: row.id, nickname: row.nickname, points: row.points });
+      }
       await removeFromBoard(pointsDeps(), slug, playerId);
       await dropPlayer(slug, playerId);
     },

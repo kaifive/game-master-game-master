@@ -117,7 +117,7 @@ describe("check-in improvements (spec 33)", () => {
     const nguyen = screen.getByRole("list", { name: "Nguyen" }).parentElement as HTMLElement;
     await user.click(within(nguyen).getByRole("button", { name: "Check in all" }));
     await screen.findByText("2 of 4 here");
-    await user.click(screen.getByRole("checkbox", { name: "Hide checked in" }));
+    await user.click(screen.getByRole("switch", { name: "Hide checked in" }));
     expect(screen.queryByRole("list", { name: "Nguyen" })).toBeNull();
     expect(screen.getByRole("checkbox", { name: /Bao/ })).toBeInTheDocument();
     expect(localStorage.getItem("gm-checkin-hide")).toBe("1");

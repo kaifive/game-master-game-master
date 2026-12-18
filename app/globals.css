@@ -118,17 +118,8 @@ body {
   }
 }
 
-/* The TV raffle (spec 32, S32-AC15): the name's score card ticks while names flip
-   fast, flips over as they slow, and flips up with a bounce when the winner lands. */
-@keyframes gm-raffle-tick {
-  from {
-    transform: translateY(-6%) scale(0.98);
-  }
-  to {
-    transform: none;
-  }
-}
-
+/* The TV raffle (spec 32, S32-AC15): the name's score card flips over for each
+   name, and flips up with a bounce when the winner lands. */
 @keyframes gm-raffle-flip {
   from {
     transform: perspective(1200px) rotateX(80deg);
@@ -320,5 +311,48 @@ body {
   summary,
   select {
     cursor: pointer;
+  }
+}
+
+/* The leaderboard reveal's top players come in from the bottom up (QA, 2026-12-18). */
+@keyframes gm-reveal-row {
+  from {
+    opacity: 0;
+    transform: translateX(-2rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gm-reveal-rows > * {
+    animation: gm-reveal-row 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .gm-reveal-rows > :nth-last-child(1) {
+    animation-delay: 0ms;
+  }
+  .gm-reveal-rows > :nth-last-child(2) {
+    animation-delay: 300ms;
+  }
+  .gm-reveal-rows > :nth-last-child(3) {
+    animation-delay: 600ms;
+  }
+  .gm-reveal-rows > :nth-last-child(4) {
+    animation-delay: 900ms;
+  }
+  .gm-reveal-rows > :nth-last-child(5) {
+    animation-delay: 1200ms;
+  }
+  .gm-reveal-rows > :nth-last-child(6) {
+    animation-delay: 1500ms;
+  }
+  .gm-reveal-rows > :nth-last-child(7) {
+    animation-delay: 1800ms;
+  }
+  .gm-reveal-rows > :nth-last-child(8) {
+    animation-delay: 2100ms;
+  }
+  .gm-reveal-rows > :nth-last-child(9) {
+    animation-delay: 2400ms;
+  }
+  .gm-reveal-rows > :nth-last-child(10) {
+    animation-delay: 2700ms;
   }
 }

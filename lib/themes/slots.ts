@@ -20,6 +20,11 @@ export type BannerProps = {
   trail?: ReactNode;
   /** lg is the TV's band, read from across the room. */
   size?: "md" | "lg";
+  /**
+   * Wraps the banner's decoration (the holly in the winter pack, or null when
+   * the pack has none), such as the signed-in TV's views menu (QA, 2026-12-18).
+   */
+  decorate?: (decoration: ReactNode) => ReactNode;
 };
 export type ButtonProps = {
   children: ReactNode;

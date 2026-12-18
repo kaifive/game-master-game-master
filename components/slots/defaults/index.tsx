@@ -45,6 +45,7 @@ export function Banner({
   lead,
   trail,
   size,
+  decorate,
 }: BannerProps) {
   const H = level === 1 ? "h1" : "h2";
   return (
@@ -61,6 +62,7 @@ export function Banner({
       </div>
       {trail}
       <div className="ml-auto flex items-center gap-2">
+        {decorate?.(null)}
         {live && (
           <span className="rounded-full bg-gm-surface px-3 py-0.5 text-xs font-bold tracking-widest text-gm-accent-ink">
             LIVE
