@@ -166,20 +166,19 @@ export async function nameTeam(
   await publishTeams(deps, event);
 }
 
-/** A player joins a team in the team phase; full teams refuse and nobody switches (S03-AC3). */
+/**
+ * Players don't join teams any more (Khai, 2026-12-18): the host picks the
+ * captains, each captain is their team, and passing the phone is tracked in
+ * the room. The host can still move someone onto a team (S03-AC3).
+ */
 export async function joinTeam(
   deps: TeamDeps,
   event: EventConfig,
   uid: string,
   playerId: string,
-  teamId: string,
-) {
+): Promise<never> {
   await ownPlayer(deps, event, uid, playerId);
-  const now = await currentTeams(deps, event);
-  if (now.phase !== "team")
-    throw new AppError("FORBIDDEN", "Teams open when the host starts the team phase.");
-  await deps.teams.join(event.slug, teamId, playerId, now.maxTeamSize);
-  await publishTeams(deps, event);
+  throw new AppError("FORBIDDEN", "Only captains have teams: the host picks them.");
 }
 
 /** The host moves a player to a team (S03-AC4). */

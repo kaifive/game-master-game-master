@@ -182,7 +182,7 @@ hard to set up, and the showdown dropdown hard to use. So:
 - [x] AC-14: An Allergies column in the RSVP file shows as a ⚠ badge on the guest, or on the family when they all share it, on the check-in page and in the admin Check-in section; "n/a", "none" and "no" show nothing; re-uploading updates them.
 - [x] AC-13: Every admin section, the dashboard and the drawer pass the layout sweep at 375 px and 1024 px with no page-level sideways scroll.
 - [x] AC-15: Showdowns lists every showdown with its own Start, marks the ones played tonight, and says how many have been played.
-- [x] AC-16: Teams sets up in order (choose captains, team size, start the team phase), and makes a captain straight from the list of players without a team.
+- [x] AC-16: Teams sets up in order (choose captains, captains create their teams, open teams; QA round F, spec 03 AC-11 and AC-12), and makes a captain straight from the list of players without a team.
 - [x] AC-17: A player's tools are grouped (Points, Team, Games) with restart, remove and ban folded under More; a select and its button are one control under one label.
 
 ## Tests

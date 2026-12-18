@@ -311,7 +311,7 @@ describe("S03-AC5: team games on the list", () => {
     const team = { id: "t1", name: "Dragons", color: 1 };
     expect(teamGameBlock(null, undefined)).toBe("Team phase");
     expect(teamGameBlock({ phase: "team", team: null, isCaptain: false }, undefined)).toBe(
-      "Join a team",
+      "Captains play",
     );
     expect(teamGameBlock({ phase: "team", team, isCaptain: true }, undefined)).toBeNull();
     expect(teamGameBlock({ phase: "team", team, isCaptain: false }, undefined)).toBe(
@@ -352,14 +352,14 @@ describe("S05-AC2 S03-AC3: the Leaderboard and Team tabs", () => {
     vi.unstubAllGlobals();
   });
 
-  test("before the team phase, the Team tab says when teams open", async () => {
+  test("S03-AC11: someone who isn't a captain is told captains run the teams", async () => {
     vi.stubGlobal("fetch", vi.fn(joined));
     inPack(
       <DeviceProvider slug={event.slug} identity="dev">
         <TeamView event={event} />
       </DeviceProvider>,
     );
-    expect(await screen.findByText(/Teams open when the host starts/)).toBeInTheDocument();
+    expect(await screen.findByText(/Captains run the teams/)).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });

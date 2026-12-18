@@ -110,10 +110,10 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
 
   // The phase is in Teams (spec 33), and stays put through a reload.
   await section(page, "teams");
-  await expect(page.getByText("Phase: Team")).toBeVisible();
+  await expect(page.getByText("Teams: Open")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Phase: Team")).toBeVisible();
-  await page.getByRole("button", { name: "Back to individual" }).click();
-  await page.getByRole("button", { name: "Yes, go back" }).click();
-  await expect(page.getByText("Phase: Individual")).toBeVisible();
+  await expect(page.getByText("Teams: Open")).toBeVisible();
+  await page.getByRole("button", { name: "Close teams" }).click();
+  await page.getByRole("button", { name: "Yes, close teams" }).click();
+  await expect(page.getByText("Teams: Closed")).toBeVisible();
 });

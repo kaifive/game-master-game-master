@@ -54,27 +54,11 @@ afterEach(() => {
 });
 
 describe("TeamPanel", () => {
-  test("S03-AC3: in the team phase, a player without a team picks one, with a confirm", async () => {
-    const view = {
-      phase: "team",
-      maxTeamSize: 4,
-      teams: [team("t1", "Dragons"), team("t2", "Cranes", { room: 0 })],
-      mine: null,
-    };
-    serve(view, { ...view, mine: { teamId: "t1", isCaptain: false, named: true } });
+  test("S03-AC3: players don't pick teams: someone who isn't a captain is told captains run the teams", async () => {
+    serve({ phase: "team", maxTeamSize: 4, teams: [team("t1", "Dragons")], mine: null });
     panel();
-    expect(await screen.findByRole("heading", { name: "Pick your team" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Join Cranes" })).toBeDisabled();
-    expect(screen.getByText("Full")).toBeInTheDocument();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Join Dragons" }));
-    expect(screen.getByRole("alertdialog", { name: "Join Dragons?" })).toHaveTextContent(
-      "You can't switch later.",
-    );
-    await user.click(screen.getByRole("button", { name: "Join Dragons" }));
-    expect(posts).toEqual([{ action: "join", playerId: "p3", teamId: "t1" }]);
-    expect(await screen.findByText("Dragons")).toBeInTheDocument();
-    expect(screen.getByText(/You.re on/)).toBeInTheDocument();
+    expect(await screen.findByText(/Captains run the teams/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Join/ })).toBeNull();
   });
 
   test("S03-AC1: before the team phase, players without a team see nothing", async () => {
@@ -84,7 +68,7 @@ describe("TeamPanel", () => {
     expect(container.querySelector("[aria-label='Pick your team']")).toBeNull();
   });
 
-  test("S03-AC2: a captain names their team; bad names are caught as they're typed", async () => {
+  test("S03-AC2 S03-AC11: a captain creates their team with Create team; bad names are caught as they're typed", async () => {
     const unnamed = team("t1", "Team Lan", {
       named: false,
       captain: { id: "p3", nickname: "Lan" },
@@ -102,16 +86,16 @@ describe("TeamPanel", () => {
     });
     panel();
     const user = userEvent.setup();
-    const box = await screen.findByLabelText(/Name your team/);
+    const box = await screen.findByLabelText("Team name");
     await user.type(box, "sh1t");
     expect(screen.getByRole("alert")).toHaveTextContent("Pick another name.");
     await user.clear(box);
     await user.type(box, "Lanterns");
-    await user.click(screen.getByRole("button", { name: "Name the team" }));
+    await user.click(screen.getByRole("button", { name: "Create team" }));
     // The team's own color goes with the name (S29-AC1).
     expect(posts).toEqual([{ action: "name", playerId: "p3", name: "Lanterns", color: 1 }]);
     expect(await screen.findByText("Lanterns")).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Name your team/)).toBeNull();
+    expect(screen.queryByLabelText("Team name")).toBeNull();
   });
 
   test("S29-AC1: the captain picks a named color when naming the team; colors other teams hold are taken", async () => {
@@ -129,13 +113,13 @@ describe("TeamPanel", () => {
     serve(view, { ...view, mine: { ...view.mine, named: true } });
     panel();
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText(/Name your team/), "Lanterns");
+    await user.type(await screen.findByLabelText("Team name"), "Lanterns");
     // The team's color to begin with, and Teal held by Dragons.
     expect(screen.getByRole("button", { name: "Gold" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Teal, taken by Dragons" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Purple" }));
     expect(screen.getByRole("button", { name: "Purple" })).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "Name the team" }));
+    await user.click(screen.getByRole("button", { name: "Create team" }));
     expect(posts).toEqual([{ action: "name", playerId: "p3", name: "Lanterns", color: 5 }]);
   });
 
@@ -171,7 +155,7 @@ describe("TeamPanel", () => {
     );
     panel();
     const user = userEvent.setup();
-    await screen.findByLabelText(/Name your team/);
+    await screen.findByLabelText("Team name");
     const photo = new File([new Uint8Array(10)], "me.jpg", { type: "image/jpeg" });
     await user.upload(screen.getByLabelText("Take the team selfie"), photo);
     expect(await screen.findByText("Got it! Tap the photo to retake it.")).toBeInTheDocument();
@@ -181,17 +165,15 @@ describe("TeamPanel", () => {
     expect(sent[0]?.get("height")).toBe("900");
   });
 
-  test("S03-AC3: the games list nudges to the Team tab once teams open, or a captain must name one", async () => {
+  test("S03-AC11: the games list nudges a captain to create their team; nobody else is nudged", async () => {
     serve({ phase: "team", maxTeamSize: 4, teams: [team("t1", "Dragons")], mine: null });
-    const { unmount } = render(
+    const { container, unmount } = render(
       <PackRoot styleRef={holiday2026.style}>
         <TeamNudge slug="holiday-2026" />
       </PackRoot>,
     );
-    expect(await screen.findByRole("link", { name: /Pick your team/ })).toHaveAttribute(
-      "href",
-      "/holiday-2026/team",
-    );
+    await new Promise((r) => setTimeout(r, 20));
+    expect(container.querySelector("a")).toBeNull();
     unmount();
     serve({
       phase: "individual",
@@ -204,6 +186,9 @@ describe("TeamPanel", () => {
         <TeamNudge slug="holiday-2026" />
       </PackRoot>,
     );
-    expect(await screen.findByRole("link", { name: /Name your team/ })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Create your team/ })).toHaveAttribute(
+      "href",
+      "/holiday-2026/team",
+    );
   });
 });

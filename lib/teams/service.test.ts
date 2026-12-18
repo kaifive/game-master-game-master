@@ -166,31 +166,20 @@ describe("teams", () => {
     expect(colors.filter((c) => c === 7)).toHaveLength(1);
   });
 
-  it("S03-AC3: in the team phase players join a team with room, once", async () => {
+  it("S03-AC3: players don't join teams, in either phase; only the host puts someone on a team", async () => {
     await makeCaptain(deps, event, id("Mai"));
-    await makeCaptain(deps, event, id("Bao"));
-    const [a, b] = (await teamsView(deps, event, null)).teams;
-    expect(
-      await failure(joinTeam(deps, event, phone("Lan"), id("Lan"), a?.id ?? "")),
-    ).toMatchObject({ status: 403 });
-    await setPhase(deps, event, "team");
-    await setTeamSize(deps, event, 2);
-    await joinTeam(deps, event, phone("Lan"), id("Lan"), a?.id ?? "");
-    expect(
-      (await failure(joinTeam(deps, event, phone("Kim"), id("Kim"), a?.id ?? ""))).status,
-    ).toBe(409);
-    expect(
-      (await failure(joinTeam(deps, event, phone("Lan"), id("Lan"), b?.id ?? ""))).status,
-    ).toBe(409);
-    expect(
-      (await failure(joinTeam(deps, event, phone("Kim"), id("Lan"), b?.id ?? ""))).status,
-    ).toBe(403);
-    const view = await teamsView(deps, event, id("Lan"));
-    expect(view.teams[0]).toMatchObject({
-      room: 0,
-      members: [{ nickname: "Mai" }, { nickname: "Lan" }],
+    const [a] = (await teamsView(deps, event, null)).teams;
+    expect(await failure(joinTeam(deps, event, phone("Lan"), id("Lan")))).toMatchObject({
+      status: 403,
+      message: "Only captains have teams: the host picks them.",
     });
-    expect(view.mine).toMatchObject({ teamId: a?.id, isCaptain: false });
+    await setPhase(deps, event, "team");
+    expect((await failure(joinTeam(deps, event, phone("Lan"), id("Lan")))).status).toBe(403);
+    await moveToTeam(deps, event, id("Lan"), a?.id ?? "");
+    expect((await teamsView(deps, event, id("Lan"))).mine).toMatchObject({
+      teamId: a?.id,
+      isCaptain: false,
+    });
   });
 
   it("S03-AC4: the suggested team size is players ÷ teams; the host can set it, move players and change captains", async () => {
@@ -235,7 +224,7 @@ describe("teams", () => {
     await makeCaptain(deps, event, id("Mai"));
     await setPhase(deps, event, "team");
     const [team] = (await teamsView(deps, event, null)).teams;
-    await joinTeam(deps, event, phone("Bao"), id("Bao"), team?.id ?? "");
+    await moveToTeam(deps, event, id("Bao"), team?.id ?? "");
     expect(await teamOf(deps, event, id("Mai"))).toMatchObject({ phase: "team", isCaptain: true });
     expect(await teamOf(deps, event, id("Bao"))).toMatchObject({
       isCaptain: false,

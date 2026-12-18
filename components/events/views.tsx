@@ -87,7 +87,7 @@ export function teamGameBlock(
   play: HubPlays[string] | undefined,
 ): string | null {
   if (seat?.phase !== "team") return "Team phase";
-  if (!seat.team) return "Join a team";
+  if (!seat.team) return "Captains play";
   if (seat.isCaptain) return null;
   if (play?.status === "finished") return `Team · +${String(play.best)}`;
   return "Captain plays";
@@ -320,7 +320,7 @@ export function LiveGameView({ event }: { event: PublicEvent }) {
   );
 }
 
-/** The Team tab: pick or name your team, and give points (spec 03). */
+/** The Team tab: a captain creates their team (spec 03). */
 export function TeamView({ event }: { event: PublicEvent }) {
   return (
     <>
@@ -331,7 +331,8 @@ export function TeamView({ event }: { event: PublicEvent }) {
             slug={event.slug}
             fallback={
               <p className="m-0 text-lg">
-                Teams open when the host starts the team phase. Keep playing until then!
+                Captains run the teams. If the host makes you a captain, you&apos;ll create your
+                team here. Keep playing until then!
               </p>
             }
           />
