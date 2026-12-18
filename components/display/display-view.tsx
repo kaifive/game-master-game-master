@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { MomentsProvider, MomentsStage, ToastChainView, useCelebrate } from "@/components/motion";
 import { usePoll } from "@/components/leaderboard/use-poll";
 import { Finale } from "./finale";
@@ -8,7 +8,7 @@ import { RaffleScreen } from "./raffle-screen";
 import { SlideshowMain } from "./slideshow";
 import { SIDE_TOP } from "@/lib/slideshow";
 import type { RaffleView } from "@/lib/guests";
-import { TvHostBar, type MenuGame, type TvHost } from "@/components/live/game-menu";
+import { TvHostBar, TvViewMenu, type MenuGame, type TvHost } from "@/components/live/game-menu";
 import { ShowdownScreen } from "@/components/live/live-tv";
 import type { LiveRenderer } from "@/components/live/types";
 import { useLive } from "@/components/live/use-live";
@@ -21,6 +21,7 @@ import { useSlots } from "@/components/slots/registry";
 import { leadChange, newAwards, standingsApi, type DisplayStandings } from "@/lib/points";
 import { cx } from "@/lib/ui";
 import { QrCode } from "./qr";
+import { Reveal } from "./reveal";
 
 export const DISPLAY_POLL_MS = 3000;
 
@@ -29,7 +30,6 @@ type Props = {
   name: string;
   joinUrl: string;
   shortUrl: string;
-  joinCode: string;
   /** Live game screens; tests pass stand-ins. */
   renderers?: Readonly<Record<string, LiveRenderer>>;
   /** The event's showdowns, for the TV's menu between them (Khai, 2026-11-24). */
@@ -149,37 +149,6 @@ function Results({
   );
 }
 
-/**
- * The latest points, kept on screen beside the QR code so the room always
- * sees what just landed; new ones also arrive as toasts (spec 05).
- */
-function Latest({ recent }: { recent: DisplayStandings["recent"] }) {
-  const { Toast } = useSlots();
-  return (
-    <section aria-labelledby="latest-title" className="grid content-start gap-3">
-      <h2 id="latest-title" className="m-0 font-gm-display text-2xl font-bold">
-        Latest points
-      </h2>
-      {recent.length === 0 ? (
-        <p className="m-0 text-lg text-gm-text-muted">Points show here as they land.</p>
-      ) : (
-        <ul aria-label="Latest points" className="m-0 grid list-none gap-2 p-0 text-lg">
-          {recent.slice(0, LATEST).map((a) => (
-            <li key={a.id}>
-              <Toast
-                text={a.from ? `${a.from} gave to ${a.nickname}` : `${a.nickname} · ${a.reason}`}
-                value={a.points}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-const LATEST = 3;
-
 /** Beside the champions at the end of the night: every team's final place, then the top players. */
 function FinalStandings({ data }: { data: DisplayStandings }) {
   const teams = data.teams.map((t) => ({
@@ -223,25 +192,8 @@ function Board({ data }: { data: DisplayStandings }) {
     name: p.nickname,
     score: p.points,
   }));
-  // The team phase: the teams' board, with the top players beside it (S03-AC8).
-  if (data.teams.length > 0)
-    return (
-      <div className="grid h-full grid-cols-[2fr_1fr] content-start gap-10">
-        <Results
-          label="Team standings"
-          rows={data.teams.map((t) => ({
-            id: t.id,
-            rank: t.rank,
-            name: t.name,
-            score: t.points,
-            team: t.color,
-          }))}
-        />
-        {players.length > 0 && (
-          <Results label="Top players" rows={players} podium={false} columns={1} />
-        )}
-      </div>
-    );
+  // The end-of-night reveal: the top players, then the teams third to first (QA, 2026-12-18).
+  if (data.teams.length > 0) return <Reveal data={data} />;
   if (data.players.length === 0)
     return (
       <div className="grid h-full content-center justify-items-center gap-3 text-center">
@@ -249,7 +201,11 @@ function Board({ data }: { data: DisplayStandings }) {
         <p className="m-0 text-3xl text-gm-text-muted">Scan the code to join and play!</p>
       </div>
     );
-  return <Results label="Leaderboard" rows={players} />;
+  return (
+    <div className="h-full px-8 py-6">
+      <Results label="Leaderboard" rows={players} />
+    </div>
+  );
 }
 
 /**
@@ -271,7 +227,7 @@ function useTvHost(slug: string) {
   return host;
 }
 
-function Screen({ slug, name, joinUrl, shortUrl, joinCode, renderers, showdowns = [] }: Props) {
+function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Props) {
   const { Banner } = useSlots();
   const announce = useAnnouncements();
   const load = useCallback(async () => {
@@ -314,57 +270,39 @@ function Screen({ slug, name, joinUrl, shortUrl, joinCode, renderers, showdowns 
       }
     : null;
   const ended = Boolean(data?.finale && data.finale.teams.length > 0);
-  const hostBar = host && live.view && (
-    <TvHostBar host={host} running={live.view.active} screen={live.view.screen} />
+  const view = live.view;
+  const hostBar = host && view && (
+    <TvHostBar host={host} running={view.active} screen={view.screen} />
   );
-  if (live.view?.screen === "raffle")
+  // The holly in the banner opens the views menu on a signed-in TV (QA, 2026-12-18).
+  const banner = (
+    <Banner
+      title={name}
+      size="lg"
+      {...(host && view
+        ? {
+            decorate: (icon: ReactNode) => (
+              <TvViewMenu host={host} running={view.active} screen={view.screen} icon={icon} />
+            ),
+          }
+        : {})}
+    />
+  );
+  if (view?.screen === "raffle")
     return (
       <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
-        <Banner title={name} size="lg" />
-        <RaffleMain
-          raffle={live.view.raffle ?? IDLE_RAFFLE}
-          serverNow={live.serverNow}
-          host={host}
-        />
+        {banner}
+        <RaffleMain raffle={view.raffle ?? IDLE_RAFFLE} serverNow={live.serverNow} host={host} />
         {hostBar}
       </div>
     );
-  // Dinner and the quiet parts of the night: photos, with a small board to the side (spec 35).
-  if (live.view?.screen === "slideshow")
+  if (view?.screen === "showdown")
     return (
       <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
-        <Banner title={name} size="lg" />
-        <div className="grid min-h-0 grid-cols-[1fr_minmax(0,20rem)] gap-8 px-8 py-6">
-          <main aria-label="Slideshow" className="min-h-0 overflow-hidden">
-            <SlideshowMain slug={slug} hint={signedIn} />
-          </main>
-          <aside className="grid min-h-0 content-start gap-5 overflow-hidden">
-            {data && !data.hidden && !ended && data.players.length > 0 && (
-              <Results
-                label="Top players"
-                rows={data.players.slice(0, SIDE_TOP).map((p) => ({
-                  id: p.id,
-                  rank: p.rank,
-                  name: p.nickname,
-                  score: p.points,
-                }))}
-                podium={false}
-                columns={1}
-              />
-            )}
-            {!ended && <JoinCard joinUrl={joinUrl} shortUrl={shortUrl} joinCode={joinCode} small />}
-          </aside>
-        </div>
-        {hostBar}
-      </div>
-    );
-  if (live.view?.screen === "showdown")
-    return (
-      <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
-        <Banner title={name} size="lg" />
+        {banner}
         <main className="min-h-0 overflow-hidden">
           <ShowdownScreen
-            view={live.view}
+            view={view}
             serverNow={live.serverNow}
             totals={data && !data.hidden ? data.teams : []}
             menu={showdowns}
@@ -375,22 +313,54 @@ function Screen({ slug, name, joinUrl, shortUrl, joinCode, renderers, showdowns 
         {hostBar}
       </div>
     );
+  // The end of the night: the results, revealed, and nothing else (QA, 2026-12-18).
+  if (view?.screen === "leaderboard")
+    return (
+      <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
+        {banner}
+        {ended && data ? (
+          <div className="grid min-h-0 grid-cols-[1fr_minmax(0,22rem)] gap-10 px-8 py-6">
+            <main aria-label="Leaderboard" className="min-h-0 overflow-hidden text-2xl">
+              <Board data={data} />
+            </main>
+            <aside className="grid min-h-0 content-start overflow-hidden">
+              {/* The night is over: everyone's final place, not a dead QR code (QA, 2026-11-25). */}
+              <FinalStandings data={data} />
+            </aside>
+          </div>
+        ) : (
+          <main aria-label="Leaderboard" className="min-h-0 overflow-hidden text-2xl">
+            {data && <Board data={data} />}
+          </main>
+        )}
+        {hostBar}
+      </div>
+    );
+  // Most of the night, and when guests arrive: photos, how to join, the top
+  // players and the latest points as toasts (spec 35, QA 2026-12-18).
   return (
     <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
-      <Banner title={name} size="lg" />
-      <div className="grid min-h-0 grid-cols-[1fr_minmax(0,22rem)] gap-10 px-8 py-6">
-        <main aria-label="Leaderboard" className="min-h-0 overflow-hidden text-2xl">
-          {data && <Board data={data} />}
+      {banner}
+      <div className="grid min-h-0 grid-cols-[1fr_minmax(0,18rem)] gap-6 px-6 py-4">
+        <main aria-label="Slideshow" className="min-h-0 overflow-hidden">
+          <SlideshowMain slug={slug} hint={signedIn} />
         </main>
-        <aside className="grid min-h-0 grid-rows-[auto_auto_1fr] content-start gap-5 overflow-hidden">
-          {/* The night is over: everyone's final place, not a dead QR code (QA, 2026-11-25). */}
-          {ended && data ? (
-            <FinalStandings data={data} />
-          ) : (
-            <JoinCard joinUrl={joinUrl} shortUrl={shortUrl} joinCode={joinCode} />
+        <aside className="grid min-h-0 content-start gap-4 overflow-hidden">
+          {!ended && <JoinCard joinUrl={joinUrl} shortUrl={shortUrl} />}
+          {data && !data.hidden && !ended && data.players.length > 0 && (
+            <Results
+              label="Top players"
+              rows={data.players.slice(0, SIDE_TOP).map((p) => ({
+                id: p.id,
+                rank: p.rank,
+                name: p.nickname,
+                score: p.points,
+              }))}
+              podium={false}
+              columns={1}
+            />
           )}
           <ToastChainView />
-          {data && !data.hidden && !ended && <Latest recent={data.recent} />}
         </aside>
       </div>
       {hostBar}
@@ -398,35 +368,19 @@ function Screen({ slug, name, joinUrl, shortUrl, joinCode, renderers, showdowns 
   );
 }
 
-/** How to join: the QR code, the short address and the code. */
-function JoinCard({
-  joinUrl,
-  shortUrl,
-  joinCode,
-  small = false,
-}: {
-  joinUrl: string;
-  shortUrl: string;
-  joinCode: string;
-  /** Beside the slideshow: smaller, so the photos lead (spec 35). */
-  small?: boolean;
-}) {
+/**
+ * How to join: the QR code and the short address. The QR code carries the
+ * party code, so the code itself isn't shown (QA, 2026-12-18).
+ */
+function JoinCard({ joinUrl, shortUrl }: { joinUrl: string; shortUrl: string }) {
   return (
     <section
       aria-label="Join the party"
       className="grid gap-2 rounded-gm bg-gm-surface p-4 text-center shadow-xl ring-1 ring-gm-border"
     >
-      <p className={cx("m-0 font-gm-display font-bold", small ? "text-xl" : "text-2xl")}>
-        Scan to join
-      </p>
-      <BigQr value={joinUrl} shortUrl={shortUrl} joinCode={joinCode} small={small} />
-      {!small && <p className="m-0 text-base break-all text-gm-text-muted">{shortUrl}</p>}
-      <p className="m-0 text-base">
-        Code{" "}
-        <span className="font-gm-display text-3xl font-bold tracking-[0.2em] text-gm-accent-ink">
-          {joinCode}
-        </span>
-      </p>
+      <p className="m-0 font-gm-display text-2xl font-bold">Scan to join</p>
+      <BigQr value={joinUrl} shortUrl={shortUrl} />
+      <p className="m-0 text-base break-all text-gm-text-muted">{shortUrl}</p>
     </section>
   );
 }
@@ -435,17 +389,7 @@ function JoinCard({
  * The join QR code, which opens big in the middle of the TV when clicked, for
  * phones at the back of the room (Khai, 2026-11-25). Any click or Escape closes it.
  */
-function BigQr({
-  value,
-  shortUrl,
-  joinCode,
-  small = false,
-}: {
-  value: string;
-  shortUrl: string;
-  joinCode: string;
-  small?: boolean;
-}) {
+function BigQr({ value, shortUrl }: { value: string; shortUrl: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -465,10 +409,7 @@ function BigQr({
         onClick={() => {
           setOpen(true);
         }}
-        className={cx(
-          "mx-auto block w-full cursor-zoom-in rounded-gm",
-          small ? "max-w-[7rem]" : "max-w-[10rem]",
-        )}
+        className="mx-auto block w-full max-w-[11rem] cursor-zoom-in rounded-gm"
       >
         <QrCode value={value} label={`QR code for ${shortUrl}`} />
       </button>
@@ -487,12 +428,7 @@ function BigQr({
             <div className="w-[70vh]">
               <QrCode value={value} label={`Big QR code for ${shortUrl}`} />
             </div>
-            <p className="m-0 text-[3.5vh]">
-              {shortUrl} · Code{" "}
-              <span className="font-gm-display font-bold tracking-[0.2em] text-gm-accent-ink">
-                {joinCode}
-              </span>
-            </p>
+            <p className="m-0 text-[3.5vh]">{shortUrl}</p>
           </div>
         </div>
       )}

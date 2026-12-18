@@ -86,7 +86,7 @@ function RaffleCard({
 }
 
 /** Confetti once per draw, when its card lands, in the event's colors (S32-AC15). */
-function useWinnerConfetti(landedDraw: string | null, reduced: boolean) {
+export function useWinnerConfetti(landedDraw: string | null, reduced: boolean) {
   const tokens = useTheme()?.tokens ?? {};
   const colors = [tokens.accent, tokens["tile-correct"], tokens.text, tokens["team-1"]].filter(
     (c): c is string => Boolean(c),

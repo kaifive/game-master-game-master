@@ -58,14 +58,14 @@ afterEach(() => {
 });
 
 describe("Controls' TV section (spec 35)", () => {
-  test("S35-AC1: a tile per screen, the current one marked, and Show on the TV switches to it", async () => {
+  test("S35-AC1 S35-AC14: a card per screen, the current one marked, and tapping a card switches the TV to it", async () => {
     photos(3);
     const act = vi.fn();
     show({ ...base, screen: "raffle" }, act);
     const tiles = within(screen.getByRole("list", { name: "TV screens" })).getAllByRole("listitem");
     expect(tiles.map((t) => t.getAttribute("aria-label"))).toEqual([
-      "Leaderboard",
       "Slideshow",
+      "Leaderboard",
       "Showdown",
       "Raffle",
     ]);
@@ -73,9 +73,12 @@ describe("Controls' TV section (spec 35)", () => {
     expect(raffle).toHaveAttribute("aria-current", "true");
     expect(raffle).toHaveTextContent("On the TV");
     expect(within(raffle).queryByRole("button")).toBeNull();
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "Show the slideshow on the TV" }));
+    const slides = within(screen.getByRole("listitem", { name: "Slideshow" }));
+    // The card's own face is the button: its name and what it shows.
+    const card = slides.getByRole("button", { name: "Show the slideshow on the TV" });
+    expect(card).toHaveTextContent("Slideshow");
+    expect(card).toHaveTextContent("Tap to show");
+    await userEvent.setup().click(card);
     expect(act).toHaveBeenCalledWith({ action: "screen", screen: "slideshow" });
   });
 

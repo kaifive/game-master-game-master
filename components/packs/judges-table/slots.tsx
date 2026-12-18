@@ -57,6 +57,7 @@ function Banner({
   lead,
   trail,
   size = "md",
+  decorate,
 }: BannerProps) {
   const H = level === 1 ? "h1" : "h2";
   const holly = useDecoration("holly");
@@ -79,7 +80,7 @@ function Banner({
       </div>
       {trail}
       <div className="ml-auto flex items-center gap-2">
-        {holly && <Holly />}
+        {decorate ? decorate(holly ? <Holly /> : null) : holly && <Holly />}
         {live && (
           <span className="rounded-full bg-[var(--gm-band-ink)] px-3 py-0.5 text-xs font-bold tracking-widest text-[var(--gm-band)]">
             LIVE

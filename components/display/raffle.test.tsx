@@ -161,7 +161,6 @@ describe("the TV raffle (spec 32)", () => {
             name="Party"
             joinUrl="https://x/join?code=WUSH7"
             shortUrl="x/join/WUSH7"
-            joinCode="WUSH7"
           />
         </PackRoot>,
       );

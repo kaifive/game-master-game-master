@@ -30,9 +30,9 @@ type Act = (a: AdminLiveAct) => void;
 const swatch = (color: number) => `var(--gm-team-${String(color)})`;
 
 /**
- * What the TV shows: the leaderboard or the showdown (S24-AC9). Not the
- * leaderboard while a round is being played, which would hide it from the
- * room (QA, 2026-11-25).
+ * What the TV shows: the slideshow or the showdown (S24-AC9; the slideshow is
+ * the TV's main screen, QA 2026-12-18). Not the slideshow while a round is
+ * being played, which would hide it from the room (QA, 2026-11-25).
  */
 function ScreenSwitch({ view, act, busy }: { view: AdminLiveView; act: Act; busy: boolean }) {
   const playing = view.active && view.session.step === "play";
@@ -44,9 +44,9 @@ function ScreenSwitch({ view, act, busy }: { view: AdminLiveView; act: Act; busy
         disabled={busy}
         options={[
           {
-            value: "leaderboard",
-            label: "Leaderboard",
-            disabled: playing && view.screen !== "leaderboard",
+            value: "slideshow",
+            label: "Slideshow",
+            disabled: playing && view.screen !== "slideshow",
           },
           { value: "showdown", label: "Showdown" },
         ]}
@@ -55,7 +55,7 @@ function ScreenSwitch({ view, act, busy }: { view: AdminLiveView; act: Act; busy
         }}
       />
       {playing && view.screen === "showdown" && (
-        <span className="text-sm text-gm-text-muted">Leaderboard after the round.</span>
+        <span className="text-sm text-gm-text-muted">Slideshow after the round.</span>
       )}
     </div>
   );
@@ -519,11 +519,15 @@ export function TvNow({ view, href }: { view: AdminLiveView; href?: string }) {
 }
 
 const SCREEN_TILES: { screen: Screen; name: string; what: string }[] = [
-  { screen: "leaderboard", name: "Leaderboard", what: "Scores, and how to join." },
   {
     screen: "slideshow",
     name: "Slideshow",
-    what: "Photos from the Drive folder, the top 5 beside them.",
+    what: "Most of the night: photos, how to join, the top 5 and new points.",
+  },
+  {
+    screen: "leaderboard",
+    name: "Leaderboard",
+    what: "The end-of-night reveal: top players, then teams third to first.",
   },
   { screen: "showdown", name: "Showdown", what: "The team game running, or the showdowns menu." },
   { screen: "raffle", name: "Raffle", what: "The raffle draw." },
@@ -599,6 +603,22 @@ export function TvScreens({
       </Link>
     );
   };
+  const head = (t: (typeof SCREEN_TILES)[number], on: boolean) => (
+    <>
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-lg font-bold">{t.name}</span>
+        {on ? (
+          <span className="inline-flex items-center gap-1 text-sm font-bold text-gm-accent-ink">
+            <CheckIcon size={16} />
+            On the TV
+          </span>
+        ) : (
+          <span className="text-sm font-bold text-gm-accent-ink">Tap to show</span>
+        )}
+      </span>
+      <span className="text-sm text-pretty text-gm-text-muted">{t.what}</span>
+    </>
+  );
   return (
     <Card title="What the TV shows">
       <ul aria-label="TV screens" className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
@@ -612,37 +632,32 @@ export function TvScreens({
               aria-label={t.name}
               aria-current={on ? "true" : undefined}
               className={cx(
-                "grid content-start gap-2 rounded-gm border p-4",
+                "grid content-start overflow-hidden rounded-gm border",
                 on ? "border-gm-accent ring-2 ring-gm-accent" : "border-gm-border",
               )}
             >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="m-0 text-lg font-bold">{t.name}</h3>
-                {on && (
-                  <span className="inline-flex items-center gap-1 text-sm font-bold text-gm-accent-ink">
-                    <CheckIcon size={16} />
-                    On the TV
-                  </span>
-                )}
-              </div>
-              <p className="m-0 text-sm text-pretty text-gm-text-muted">{t.what}</p>
-              {extra(t.screen)}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                {!on && (
-                  <button
-                    type="button"
-                    aria-label={`Show the ${t.name.toLowerCase()} on the TV`}
-                    disabled={busy || blocked || noFolder}
-                    onClick={() => {
-                      act({ action: "screen", screen: t.screen });
-                    }}
-                    className={adminButtonLook("secondary")}
-                  >
-                    Show on the TV
-                  </button>
-                )}
-                {sectionLink(t.screen)}
-                {blocked && <span className="text-sm text-gm-text-muted">After this round</span>}
+              {/* The card itself is the switch (Khai, 2026-12-18): tap it to show it on the TV. */}
+              {on ? (
+                <div className="grid content-start gap-1 p-4 pb-2">{head(t, true)}</div>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Show the ${t.name.toLowerCase()} on the TV`}
+                  disabled={busy || blocked || noFolder}
+                  onClick={() => {
+                    act({ action: "screen", screen: t.screen });
+                  }}
+                  className="focus-visible:ring-gm-focus grid min-h-11 content-start gap-1 p-4 pb-2 text-left hover:bg-gm-surface-raised focus-visible:ring-4 focus-visible:outline-none focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {head(t, false)}
+                </button>
+              )}
+              <div className="grid gap-1 px-4 pb-4">
+                {extra(t.screen)}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {sectionLink(t.screen)}
+                  {blocked && <span className="text-sm text-gm-text-muted">After this round</span>}
+                </div>
               </div>
             </li>
           );

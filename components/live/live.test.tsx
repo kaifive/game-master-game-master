@@ -6,7 +6,7 @@ import { holiday2026 } from "@/content/events/holiday-2026";
 import type { AdminLiveView, LiveView } from "@/lib/live";
 import { setReducedMotion } from "@/tests/motion";
 import { DemoFrame } from "./demo-frame";
-import { GameMenu, TvHostBar } from "./game-menu";
+import { GameMenu, TvHostBar, TvViewMenu } from "./game-menu";
 import { LiveCard, WhosPlayed } from "./live-controls";
 import { LivePanel } from "./live-phone";
 import { ShowdownScreen, standingsRows } from "./live-tv";
@@ -57,7 +57,7 @@ const adminView = (over: Partial<AdminLiveView> = {}): AdminLiveView =>
   ({
     active: false,
     serverNow: 0,
-    screen: "leaderboard",
+    screen: "slideshow",
     next: null,
     games: [
       { id: "g1", title: "Tap Off", type: "tap", blocked: null },
@@ -272,8 +272,78 @@ describe("the TV (spec 24)", () => {
     expect(act).not.toHaveBeenLastCalledWith({ action: "end" });
     await user.click(screen.getByRole("button", { name: "Yes, end it" }));
     expect(act).toHaveBeenCalledWith({ action: "end" });
-    await user.click(screen.getByRole("button", { name: "Leaderboard" }));
-    expect(act).toHaveBeenCalledWith({ action: "screen", screen: "leaderboard" });
+  });
+
+  test("S35-AC10: the banner's holly opens the TV's views menu; mid-round only the showdown can be picked", async () => {
+    const user = userEvent.setup();
+    const act = vi.fn();
+    const host = {
+      act,
+      busy: false,
+      next: null,
+      nextInMs: null,
+      at: null,
+      blocked: {},
+      raffle: null,
+    };
+    const { unmount } = wrap(
+      <TvViewMenu host={host} running={false} screen="slideshow" icon={<span>holly</span>} />,
+    );
+    await user.click(screen.getByRole("button", { name: "TV views" }));
+    const items = screen.getAllByRole("menuitemradio");
+    expect(items.map((i) => i.textContent)).toEqual([
+      "Slideshow",
+      "Leaderboard",
+      "Showdowns",
+      "Raffle",
+    ]);
+    expect(items[0]).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByRole("menuitemradio", { name: "Raffle" }));
+    expect(act).toHaveBeenCalledWith({ action: "screen", screen: "raffle" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    unmount();
+    wrap(
+      <TvViewMenu
+        host={{ ...host, at: { step: "play", round: 1 } }}
+        running
+        screen="showdown"
+        icon={null}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "TV views" }));
+    expect(screen.getByRole("menuitemradio", { name: "Slideshow" })).toBeDisabled();
+    expect(screen.getByText("Other views after this round")).toBeInTheDocument();
+  });
+
+  test("S35-AC10: the TV's host bar shows only the current screen's controls", () => {
+    const host = {
+      act: vi.fn(),
+      busy: false,
+      next: "Start round 1",
+      nextInMs: null,
+      at: { step: "intro", round: 0 },
+      blocked: {},
+      raffle: {
+        status: "idle" as const,
+        drawId: "d0",
+        landsAt: null,
+        winner: null,
+        names: [],
+        people: 0,
+        tickets: 0,
+      },
+    };
+    // A showdown is running, but the TV shows the raffle: only the raffle's Start.
+    const { unmount } = wrap(<TvHostBar host={host} running screen="raffle" />);
+    const bar = screen.getByRole("navigation", { name: "Host controls" });
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Start"]);
+    unmount();
+    wrap(<TvHostBar host={host} running={false} screen="slideshow" />);
+    expect(screen.queryByRole("navigation", { name: "Host controls" })).toBeNull();
   });
 
   test("S24-AC9: tied teams share a place in the menu's standings", () => {
@@ -377,7 +447,7 @@ describe("Controls (spec 11, spec 24)", () => {
     const { rerender } = wrap(<LiveCard view={adminView()} act={act} busy={false} />);
     await user.click(screen.getByRole("button", { name: "Showdown" }));
     expect(act).toHaveBeenLastCalledWith({ action: "screen", screen: "showdown" });
-    expect(screen.getByRole("button", { name: "Leaderboard" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Slideshow" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -390,14 +460,14 @@ describe("Controls (spec 11, spec 24)", () => {
       </PackRoot>,
     );
     expect(screen.getByText(/Playing · round 1 of 3/)).toBeInTheDocument();
-    // Mid-round the TV can't be switched to the leaderboard: the round would vanish from the room.
+    // Mid-round the TV can't be switched to the slideshow: the round would vanish from the room.
     rerender(
       <PackRoot styleRef={holiday2026.style}>
         <LiveCard view={{ ...running, screen: "showdown" }} act={act} busy={false} />
       </PackRoot>,
     );
-    expect(screen.getByRole("button", { name: "Leaderboard" })).toBeDisabled();
-    expect(screen.getByText("Leaderboard after the round.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Slideshow" })).toBeDisabled();
+    expect(screen.getByText("Slideshow after the round.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Show results" }));
     expect(act).toHaveBeenLastCalledWith({ action: "next", at: { step: "play", round: 1 } });
     // End early asks twice, so a slip next to Next can't end the showdown.

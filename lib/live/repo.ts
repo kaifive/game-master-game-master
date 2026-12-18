@@ -19,7 +19,8 @@ export type LiveState = {
 export const EMPTY_LIVE: LiveState = {
   session: null,
   played: {},
-  screen: "leaderboard",
+  // Guests arrive to the slideshow and its QR code (QA, 2026-12-18).
+  screen: "slideshow",
   finished: [],
   raffle: null,
 };
@@ -39,7 +40,7 @@ export function normalizeLive(raw: unknown): LiveState {
   return {
     session: v.session ?? null,
     played: v.played ?? {},
-    screen: SCREENS.includes(v.screen as Screen) ? (v.screen as Screen) : "leaderboard",
+    screen: SCREENS.includes(v.screen as Screen) ? (v.screen as Screen) : "slideshow",
     finished: Array.isArray(v.finished) ? v.finished.filter((f) => typeof f === "string") : [],
     raffle: v.raffle && typeof v.raffle === "object" ? v.raffle : null,
   };

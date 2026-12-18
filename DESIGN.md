@@ -258,7 +258,7 @@ Controls run on a fixed theme (`lib/themes/admin.ts`): cool slate ground (`admin
 
 Phones design for 375 px: a single column, `max-w-xl` centered, 16 px side padding, 20 px between blocks. The band sits flush at the top; the bottom tab bar is fixed, 56 px tall tabs with a safe-area inset, and a 96 px spacer keeps content clear of it. Hub rows are at least 64 px tall, divided by a 1 px `border` line, with the game name and its note left and the row's own score card right. Scored games fold away past three. Pages scroll vertically only.
 
-The TV is a grid that never scrolls and never cuts off: the root size scales with the smaller of the screen's width and height (`clamp(11px, min(1.2vw, 2.1vh), 32px)`), so a laptop, a browser with toolbars or a TV that crops its edges shows the same layout as a 1080p screen. Band across the top, then a padded area with the results board(s) left (`2fr 1fr` for team standings and top players) and a 22rem aside right holding the join panel (a 10rem QR, short URL, code) and the latest-points toast chain. Each board puts its top three on the podium and the rest in two columns of dense `tv` rows, reading down then across. Columns are 40 px apart.
+The TV is a grid that never scrolls and never cuts off: the root size scales with the smaller of the screen's width and height (`clamp(11px, min(1.2vw, 2.1vh), 32px)`), so a laptop, a browser with toolbars or a TV that crops its edges shows the same layout as a 1080p screen. Band across the top, then a padded area. The slideshow (the main screen, QA 2026-12-18) puts the framed photo left and an 18rem aside right holding the join panel (an 11rem QR carrying the code, and the short URL; no code), the top 5 and the toast chain. The leaderboard is the end-of-night reveal with no aside: top players left (1fr), the team podium right (2fr). Each board puts its top three on the podium and the rest in two columns of dense `tv` rows, reading down then across. Columns are 40 px apart.
 
 Controls design for 1024 px and up: a `max-w-3xl` column of stacked cards with gray header strips, 16 px gaps, dense lists.
 
@@ -316,6 +316,14 @@ The raffle holds the name up on one big score card on a handle (spec 32, S32-AC1
 ### Podium (TV)
 
 The TV's top three stand on the judges' podium: 2 left, 1 in the middle, 3 right. Each holds up a score card that grows with its score (the leader's on `gold` with `tile-correct-ink`, the others white), their name below, then a flat `surface-raised` step carrying the place numeral in its medal ink with a 4 px medal rule along its top. Steps are 5.5rem, 4rem and 3rem tall and four-fifths of the spot wide. It is the `podium` variant of the Leaderboard Row slot, so each pack draws its own.
+
+### Team reveal (TV)
+
+The end-of-night leaderboard (spec 35, Behavior 17): the top 10 players slide in from the left from the bottom up (300 ms apart); then three podium cards (2 left, 1 middle and tallest at 46vh, 3 right) turn over one at a time with the raffle's land flip, 3rd first. Face down they are `surface-raised` with a 14vh "?" and the place; face up they carry the place, a 7vh team swatch, the team name (7vh for the winners, 5vh otherwise) and the points; the winners' card is `tile-correct` gold with `tile-correct-ink` and fires the raffle confetti. A 6vh heading pops in with each card ("In third place…", "In second place…", "And the winners are…"). Reduced motion: all shown at once.
+
+### TV views menu
+
+On a signed-in TV the banner's holly is a 44 px round button ("TV views") that grows a little on hover and opens a 16rem `surface` menu under it: Slideshow, Leaderboard, Showdowns, Raffle, the current one in `accent-ink` with a check. The corner host bar holds only the current screen's controls.
 
 ### Leaderboard Row (results-board row)
 

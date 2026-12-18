@@ -9,7 +9,7 @@ test("S05-AC3: the display shows how to join and fits a TV with no scrolling", a
   await page.goto("/holiday-2026/display");
   const join = page.getByRole("region", { name: "Join the party" });
   await expect(join.getByRole("img", { name: /QR code for/ })).toBeVisible();
-  await expect(join).toContainText("WUSH7");
+  await expect(join).toContainText("Scan to join");
   const overflow = await page.evaluate(() => ({
     x: document.documentElement.scrollWidth - window.innerWidth,
     y: document.documentElement.scrollHeight - window.innerHeight,
@@ -75,7 +75,10 @@ test("S05-AC2 S05-AC4: a player's points show on their phone and on the display"
     await browser.newContext({ viewport: { width: 1920, height: 1080 } })
   ).newPage();
   await tv.goto("/holiday-2026/display");
-  await expect(tv.getByRole("list", { name: "Leaderboard" })).toContainText(name);
+  // The slideshow's top players (the TV's main screen) or the leaderboard.
+  await expect(tv.getByRole("list", { name: /^(Top players|Leaderboard)$/ }).first()).toContainText(
+    name,
+  );
 
   await phone.goto("/holiday-2026/leaderboard");
   await expect(phone.getByRole("list", { name: "Leaderboard" })).toContainText(name);

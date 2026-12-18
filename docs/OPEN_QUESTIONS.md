@@ -120,3 +120,5 @@ Move answered ones to the bottom with the answer.
 | A94 | The same raffle winner twice in a row? (spec 32) | Khai (2026-12-17): no; the last prize's winner sits out the next draw. |
 | A95 | Playing a team game again? (spec 24) | Khai (2026-12-17): every run adds to the team's score and nothing is removed; only the host starts showdowns, so they can't be farmed. |
 | A96 | The Sheet link without the Vercel setting? (spec 36) | Khai (2026-12-17): put it in the event file; the security doesn't matter to him (ADR-053). |
+| A97 | Which screen does the TV start on? (spec 35) | Khai (2026-12-18): the slideshow shows most of the night and when guests arrive, so it's the default, with the QR code; the leaderboard is the end-of-night reveal. Default taken: the Showdowns section's TV switch offers Slideshow or Showdown. |
+| A98 | How does the TV switch screens? (spec 35) | Khai (2026-12-18): a menu behind the banner's holly ("mistletoe"); each screen keeps only its own controls; in Controls, tap a card to show it. |

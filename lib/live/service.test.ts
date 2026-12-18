@@ -332,8 +332,8 @@ describe("live service (spec 11)", () => {
 });
 
 describe("showdown screen and Who's played (spec 24)", () => {
-  it("S24-AC9: the host switches the TV between the leaderboard and the showdown; starting a showdown switches to it", async () => {
-    expect((await phoneLiveView(deps, event, null, null)).screen).toBe("leaderboard");
+  it("S24-AC9 S35-AC10: the TV starts on the slideshow; the host switches the TV between the leaderboard and the showdown; starting a showdown switches to it", async () => {
+    expect((await phoneLiveView(deps, event, null, null)).screen).toBe("slideshow");
     await adminLiveAction(deps, event, { action: "screen", screen: "showdown" });
     expect(await phoneLiveView(deps, event, null, null)).toMatchObject({
       active: false,
