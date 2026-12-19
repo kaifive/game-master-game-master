@@ -13,7 +13,16 @@ import { SoloStatsCard, type Stats } from "./solo-stats";
 import { Links, type ShareLink } from "./link-card";
 import { SECTIONS, type SectionId } from "@/lib/admin";
 import { guestsApi } from "@/lib/guests";
-import { AdminButton, adminButtonLook, Card, field, PickAndGo, Stat, StatusBadge } from "./ui";
+import {
+  AdminButton,
+  adminButtonLook,
+  Card,
+  field,
+  PickAndGo,
+  Segmented,
+  Stat,
+  StatusBadge,
+} from "./ui";
 
 type Player = {
   id: string;
@@ -68,8 +77,11 @@ type Jar = {
   title: string;
   guesses: number;
   actual: number | null;
-  closest: { nickname: string; guess: number; points: number | null }[];
+  answer: number | null;
+  ranked: { nickname: string; guess: number; off: number | null; points: number | null }[];
 };
+type JarSort = "closest" | "name" | "guess";
+const PLACE = ["1st", "2nd", "3rd"];
 type Action =
   | { action: "start" | "end" | "reopen" | "rebuild" }
   | { action: "adjust"; playerId: string; points: number; reason: string }
@@ -142,8 +154,9 @@ function BoardSwitches({
 }
 
 /**
- * Guessing Jars: load the guesses (each costs a read), enter the real count
- * and score it; the closest guesses show after (S17-AC3).
+ * Guessing Jars: load the guesses (each costs a read), see the three closest,
+ * every guess sorted as you like, and release the scores with the real count,
+ * filled in from the event file when the host set it ahead (S17-AC3).
  */
 function JarsCard({
   jars,
@@ -157,6 +170,8 @@ function JarsCard({
   busy: boolean;
 }) {
   const [counts, setCounts] = useState<Record<string, string>>({});
+  const [sort, setSort] = useState<JarSort>("closest");
+  const [all, setAll] = useState<Record<string, boolean>>({});
   return (
     <Card title="Guessing Jar">
       <div className="grid gap-4">
@@ -172,8 +187,19 @@ function JarsCard({
           </AdminButton>
         </div>
         {jars?.map((j) => {
-          const count = Number(counts[j.gameId] ?? "");
-          const ready = (counts[j.gameId] ?? "") !== "" && Number.isInteger(count);
+          const typed = counts[j.gameId] ?? (j.actual ?? j.answer)?.toString() ?? "";
+          const count = Number(typed);
+          const ready = typed !== "" && Number.isInteger(count);
+          const scored = j.actual !== null;
+          const top = j.ranked.slice(0, 3);
+          const sorted = [...j.ranked].sort((a, b) =>
+            sort === "name"
+              ? a.nickname.localeCompare(b.nickname)
+              : sort === "guess"
+                ? a.guess - b.guess
+                : 0,
+          );
+          const title = titles.find((t) => t.id === j.gameId)?.title ?? j.title;
           return (
             <section
               key={j.gameId}
@@ -181,9 +207,85 @@ function JarsCard({
               className="grid gap-3 border-t border-gm-border pt-3"
             >
               <p className="m-0 font-bold">
-                {titles.find((t) => t.id === j.gameId)?.title ?? j.title}: {j.guesses} guesses
-                {j.actual !== null && ` · scored with ${String(j.actual)}`}
+                {title}: {j.guesses} {j.guesses === 1 ? "guess" : "guesses"}
+                {scored
+                  ? ` · scored with ${String(j.actual)}`
+                  : j.answer !== null && ` · the answer is ${String(j.answer)}`}
               </p>
+              {top.length > 0 && (j.actual ?? j.answer) !== null && (
+                <div className="grid gap-2">
+                  <h3 className="m-0 text-sm font-bold">{scored ? "Winners" : "Closest so far"}</h3>
+                  <ol
+                    aria-label={`${scored ? "Winners" : "Closest so far"} for ${j.title}`}
+                    className="m-0 grid list-none gap-2 p-0"
+                  >
+                    {top.map((g, i) => (
+                      <li
+                        key={`${g.nickname}-${String(i)}`}
+                        className="flex items-center gap-3 rounded-gm bg-gm-bg px-3 py-2"
+                      >
+                        <span className="w-9 shrink-0 font-bold text-gm-text-muted tabular-nums">
+                          {PLACE[i]}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-lg font-bold">
+                          {g.nickname}
+                        </span>
+                        <span className="shrink-0 text-right text-sm tabular-nums">
+                          <span className="font-bold">{g.guess}</span>
+                          {g.off !== null &&
+                            (g.off === 0 ? " · exact!" : ` · off by ${String(g.off)}`)}
+                          {scored && ` · ${String(g.points ?? 0)} pts`}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+              {j.ranked.length > 3 && (
+                <div>
+                  <AdminButton
+                    tone="secondary"
+                    onClick={() => {
+                      setAll((x) => ({ ...x, [j.gameId]: !x[j.gameId] }));
+                    }}
+                  >
+                    {all[j.gameId]
+                      ? "Hide the full list"
+                      : `Show all ${String(j.ranked.length)} guesses`}
+                  </AdminButton>
+                </div>
+              )}
+              {all[j.gameId] && (
+                <div className="grid gap-2">
+                  <Segmented
+                    label="Sort by"
+                    value={sort}
+                    onChange={setSort}
+                    options={[
+                      { value: "closest", label: "Closest" },
+                      { value: "name", label: "Name" },
+                      { value: "guess", label: "Guess" },
+                    ]}
+                  />
+                  <ol aria-label={`Every guess for ${j.title}`} className="m-0 grid list-none p-0">
+                    {sorted.map((g, i) => (
+                      <li
+                        key={`${g.nickname}-${String(i)}`}
+                        className="flex items-baseline gap-3 border-b border-gm-border py-2 last:border-b-0"
+                      >
+                        <span className="min-w-0 flex-1 truncate">{g.nickname}</span>
+                        <span className="shrink-0 text-sm text-gm-text-muted tabular-nums">
+                          {g.off !== null && (g.off === 0 ? "exact" : `off by ${String(g.off)}`)}
+                          {scored && ` · ${String(g.points ?? 0)} pts`}
+                        </span>
+                        <span className="w-16 shrink-0 text-right font-bold tabular-nums">
+                          {g.guess}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 <label className="sr-only" htmlFor={`count-${j.gameId}`}>
                   Real count
@@ -192,14 +294,14 @@ function JarsCard({
                   id={`count-${j.gameId}`}
                   inputMode="numeric"
                   placeholder="Real count"
-                  value={counts[j.gameId] ?? ""}
+                  value={typed}
                   onChange={(e) => {
                     setCounts((c) => ({ ...c, [j.gameId]: e.target.value.replace(/\D/g, "") }));
                   }}
                   className={`${field} max-w-40`}
                 />
                 <Confirm
-                  label={j.actual === null ? "Release the scores" : "Release them again"}
+                  label={scored ? "Release them again" : "Release the scores"}
                   sure={`Yes, the jar has ${String(count)}`}
                   tone="primary"
                   disabled={busy || !ready}
@@ -208,15 +310,6 @@ function JarsCard({
                   }}
                 />
               </div>
-              {j.closest.length > 0 && j.actual !== null && (
-                <ol aria-label={`Closest guesses for ${j.title}`} className="m-0 grid gap-1 pl-5">
-                  {j.closest.map((g) => (
-                    <li key={g.nickname}>
-                      <strong>{g.nickname}</strong> guessed {g.guess} · {g.points ?? 0} points
-                    </li>
-                  ))}
-                </ol>
-              )}
             </section>
           );
         })}
@@ -1123,7 +1216,7 @@ export function Controls({
 
       {section === "tv" && (
         <>
-          <Links links={link("tv")} />
+          <Links links={link("tv", "photos")} />
           <LiveControls slug={slug} show="screens" photosUrl={photosUrl} />
         </>
       )}

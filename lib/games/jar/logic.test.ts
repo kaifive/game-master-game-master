@@ -8,6 +8,13 @@ describe("Guessing Jar", () => {
   it("S17-AC1: content has a default prompt and validates its picture", () => {
     expect(jar.instructions(c).lines[0]).toBe("How many candies are in the jar?");
     expect(JarContent.safeParse({ image: { src: "nope", alt: "" } }).success).toBe(false);
+    // The host's answer is allowed, and never reaches a phone, before or after the guess.
+    const known = JarContent.parse({ answer: 183 });
+    const s = jar.create(known, 1, at);
+    expect(JSON.stringify(jar.view(s, known, at))).not.toMatch(/183/);
+    const guessed = jar.move(s, known, { type: "guess", value: 7 }, at);
+    if (!guessed.ok) throw new Error(guessed.message);
+    expect(JSON.stringify(jar.view(guessed.state, known, at))).not.toMatch(/183/);
   });
 
   it("S17-AC2: one whole-number guess, final, waiting for the reveal, and no replays", () => {

@@ -102,7 +102,10 @@ export type ControlsJar = {
   title: string;
   guesses: number;
   actual: number | null;
-  closest: { nickname: string; guess: number; points: number | null }[];
+  /** The real count from the event file, if the host set it ahead. */
+  answer: number | null;
+  /** Every guess, closest to the real count first (or to the answer, before it's scored). */
+  ranked: { nickname: string; guess: number; off: number | null; points: number | null }[];
 };
 
 /** End the night and Reopen: there's no Start, a party is live from the outset (ADR-049). */
@@ -351,7 +354,7 @@ async function drawingList(
 const isJar = (event: EventConfig, gameId: string) =>
   event.games.find((g) => g.id === gameId && g.type === "jar");
 
-/** Every jar's guesses, closest first once it's scored (S17-AC3). */
+/** Every jar's guesses, closest first: to the real count once scored, else to the answer (S17-AC3). */
 export async function jarResults(deps: AdminDeps, event: EventConfig): Promise<ControlsJar[]> {
   const jars = event.games.filter((g) => g.type === "jar");
   if (jars.length === 0) return [];
@@ -369,13 +372,21 @@ export async function jarResults(deps: AdminDeps, event: EventConfig): Promise<C
         : [];
     });
     const actual = guesses.find((x) => x.actual !== null)?.actual ?? null;
-    const closest = [...guesses]
+    const answer = (g.content as { answer?: number }).answer ?? null;
+    const against = actual ?? answer;
+    const ranked = guesses
+      .map(({ nickname: n, guess, points }) => ({
+        nickname: n,
+        guess,
+        off: against === null ? null : Math.abs(guess - against),
+        points,
+      }))
       .sort((a, b) =>
-        actual === null ? 0 : Math.abs(a.guess - actual) - Math.abs(b.guess - actual),
-      )
-      .slice(0, 5)
-      .map(({ nickname: n, guess, points }) => ({ nickname: n, guess, points }));
-    return { gameId: g.id, title: g.title, guesses: guesses.length, actual, closest };
+        a.off === null || b.off === null
+          ? a.guess - b.guess
+          : a.off - b.off || a.nickname.localeCompare(b.nickname),
+      );
+    return { gameId: g.id, title: g.title, guesses: guesses.length, actual, answer, ranked };
   });
 }
 

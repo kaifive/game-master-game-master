@@ -4,7 +4,15 @@ import { Media } from "../trivia/content";
 
 /** Guessing Jar (spec 17): one guess; points come when the host enters the real count. */
 export const JarContent = z
-  .object({ prompt: z.string().min(1).max(200).optional(), image: Media.optional() })
+  .object({
+    prompt: z.string().min(1).max(200).optional(),
+    image: Media.optional(),
+    /**
+     * The real count, if the host knows it ahead: Controls fills it in and ranks
+     * guesses by it. Never sent to phones; points still wait for the host's reveal.
+     */
+    answer: z.number().int().min(0).max(1_000_000).optional(),
+  })
   .strict();
 export type JarContent = z.infer<typeof JarContent>;
 

@@ -233,7 +233,12 @@ describe("controls", () => {
         title: "Guessing Jar",
         guesses: 2,
         actual: null,
-        closest: expect.any(Array) as unknown,
+        // The event file's answer (183) ranks the guesses before the reveal; phones never get it.
+        answer: 183,
+        ranked: [
+          { nickname: "Mai", guess: 300, off: 117, points: null },
+          { nickname: "Bao", guess: 400, off: 217, points: null },
+        ],
       },
     ]);
     await scoreJar(deps, event, "guessing-jar", 300);
@@ -241,7 +246,10 @@ describe("controls", () => {
     expect(await total(bao.id)).toBe(33);
     const jars = (await controlsView(deps, event, { jars: true })).jars;
     expect(jars?.[0]).toMatchObject({ actual: 300 });
-    expect(jars?.[0]?.closest.map((c) => c.nickname)).toEqual(["Mai", "Bao"]);
+    expect(jars?.[0]?.ranked).toEqual([
+      { nickname: "Mai", guess: 300, off: 0, points: 100 },
+      { nickname: "Bao", guess: 400, off: 100, points: 33 },
+    ]);
     expect((await deps.plays.get(SLUG, "guessing-jar", mai.id))?.best).toBe(100);
     // The host miscounted: scoring again replaces the old points.
     await scoreJar(deps, event, "guessing-jar", 400);
