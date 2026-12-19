@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { MomentsProvider, MomentsStage, ToastChainView, useCelebrate } from "@/components/motion";
 import { usePoll } from "@/components/leaderboard/use-poll";
 import { Finale } from "./finale";
 import { RaffleScreen } from "./raffle-screen";
-import { SlideshowMain, useSlideshowPhotos } from "./slideshow";
-import { AmbientShow, CandyEdge, CandyPile, PolaroidShow } from "./slideshow-looks";
+import { SlideshowMain } from "./slideshow";
 import { SIDE_TOP } from "@/lib/slideshow";
 import type { RaffleView } from "@/lib/guests";
 import { TvHostBar, TvViewMenu, type MenuGame, type TvHost } from "@/components/live/game-menu";
@@ -271,7 +270,6 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
       }
     : null;
   const ended = Boolean(data?.finale && data.finale.teams.length > 0);
-  const look = useLook();
   const view = live.view;
   const hostBar = host && view && (
     <TvHostBar host={host} running={view.active} screen={view.screen} />
@@ -349,173 +347,36 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
           score: p.points,
         }))
       : [];
-  // Prototype looks for Khai to pick from (2026-12-19): ?look=ambient or ?look=polaroid.
-  // The prints get the whole left of the screen; the right column holds the name, a
-  // big QR code near the top and the top 5 (Khai, 2026-12-19).
-  if (look === "polaroid")
-    return (
-      <div className="grid h-dvh grid-cols-[minmax(0,1fr)_28vw] overflow-hidden">
-        <main aria-label="Slideshow" className="relative min-h-0 overflow-hidden">
-          <LookShow slug={slug} hint={signedIn} look={look} />
-        </main>
-        <aside className="grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] overflow-hidden bg-gm-bg shadow-[-1vh_0_4vh_rgb(0_0_0/0.45)]">
-          {bannerOf("md")}
-          {!ended ? (
-            <section
-              aria-label="Join the party"
-              className="grid justify-items-center gap-[1.2vh] px-[3vh] pt-[3vh] pb-[2vh] text-center"
-            >
-              <p className="m-0 font-gm-display text-[4.4vh] leading-none font-bold">
-                Scan to join
-              </p>
-              <div className="relative">
-                <BigQr value={joinUrl} shortUrl={shortUrl} size="w-[27vh]" />
-                {/* Overlaps the card's corner only, clear of the code and its quiet zone. */}
-                <CandyPile className="-right-[12vh] -bottom-[1vh]" />
-              </div>
-              <p className="m-0 text-[1.9vh] text-gm-text-muted">{shortUrl}</p>
-            </section>
-          ) : (
-            <div />
-          )}
-          <div className="relative grid min-h-0 content-start gap-[2vh] overflow-hidden px-[3vh] pb-[3vh]">
-            {top.length > 0 && (
-              <Results label="Top players" rows={top} podium={false} columns={1} />
-            )}
-            <ToastChainView />
-          </div>
-        </aside>
-        {hostBar}
-      </div>
-    );
-  if (look !== "frame")
-    return (
-      <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
-        {bannerOf("md")}
-        <main aria-label="Slideshow" className="relative min-h-0 overflow-hidden">
-          <LookShow slug={slug} hint={signedIn} look={look} />
-          <aside className="absolute right-[3vh] bottom-[3vh] z-10 grid justify-items-end gap-[1.5vh]">
-            <ToastChainView />
-            {!ended && <CornerCard joinUrl={joinUrl} shortUrl={shortUrl} top={top} />}
-          </aside>
-        </main>
-        <CandyEdge />
-        {hostBar}
-      </div>
-    );
-  // Most of the night, and when guests arrive: photos, how to join, the top
-  // players and the latest points as toasts (spec 35, QA 2026-12-18).
+  // Most of the night, and when guests arrive: the prints take the whole left of the
+  // screen; the right column holds the event's name, a big QR code near the top (to
+  // scan from across the room), the top 5 and the latest points as toasts (spec 35,
+  // Khai 2026-12-19).
   return (
-    <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
-      {banner}
-      <div className="grid min-h-0 grid-cols-[1fr_minmax(0,18rem)] gap-6 px-6 py-4">
-        <main aria-label="Slideshow" className="min-h-0 overflow-hidden">
-          <SlideshowMain slug={slug} hint={signedIn} />
-        </main>
-        <aside className="grid min-h-0 content-start gap-4 overflow-hidden">
-          {!ended && <JoinCard joinUrl={joinUrl} shortUrl={shortUrl} />}
-          {data && !data.hidden && !ended && data.players.length > 0 && (
-            <Results
-              label="Top players"
-              rows={data.players.slice(0, SIDE_TOP).map((p) => ({
-                id: p.id,
-                rank: p.rank,
-                name: p.nickname,
-                score: p.points,
-              }))}
-              podium={false}
-              columns={1}
-            />
-          )}
+    <div className="grid h-dvh grid-cols-[minmax(0,1fr)_28vw] overflow-hidden">
+      <main aria-label="Slideshow" className="relative min-h-0 overflow-hidden">
+        <SlideshowMain slug={slug} hint={signedIn} />
+      </main>
+      <aside className="grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] overflow-hidden bg-gm-bg shadow-[-1vh_0_4vh_rgb(0_0_0/0.45)]">
+        {bannerOf("md")}
+        {!ended ? (
+          <section
+            aria-label="Join the party"
+            className="grid justify-items-center gap-[1.2vh] px-[3vh] pt-[3vh] pb-[2vh] text-center"
+          >
+            <p className="m-0 font-gm-display text-[4.4vh] leading-none font-bold">Scan to join</p>
+            <BigQr value={joinUrl} shortUrl={shortUrl} />
+            <p className="m-0 text-[1.9vh] text-gm-text-muted">{shortUrl}</p>
+          </section>
+        ) : (
+          <div />
+        )}
+        <div className="relative grid min-h-0 content-start gap-[2vh] overflow-hidden px-[3vh] pb-[3vh]">
+          {top.length > 0 && <Results label="Top players" rows={top} podium={false} columns={1} />}
           <ToastChainView />
-        </aside>
-      </div>
+        </div>
+      </aside>
       {hostBar}
     </div>
-  );
-}
-
-type Look = "frame" | "ambient" | "polaroid";
-const noSubscribe = () => () => undefined;
-
-/** The slideshow's look, from the address (?look=), for trying the prototypes on the real TV. */
-function useLook(): Look {
-  return useSyncExternalStore(
-    noSubscribe,
-    () => {
-      const l = new URLSearchParams(window.location.search).get("look");
-      return l === "ambient" || l === "polaroid" ? l : "frame";
-    },
-    () => "frame",
-  );
-}
-
-function LookShow({ slug, hint, look }: { slug: string; hint: boolean; look: Look }) {
-  const photos = useSlideshowPhotos(slug);
-  return look === "ambient" ? (
-    <AmbientShow photos={photos} hint={hint} />
-  ) : (
-    <PolaroidShow photos={photos} hint={hint} />
-  );
-}
-
-/**
- * The prototype looks' one small card in the corner: Scan to join (a QR code
- * big enough to scan across the room) beside the top 5, frosted over the photo.
- */
-function CornerCard({
-  joinUrl,
-  shortUrl,
-  top,
-}: {
-  joinUrl: string;
-  shortUrl: string;
-  top: { id: string; rank: number; name: string; score: number }[];
-}) {
-  return (
-    <section
-      aria-label="Join the party"
-      className="flex items-stretch gap-[2.2vh] rounded-gm bg-gm-surface/80 p-[1.8vh] shadow-2xl ring-1 ring-gm-border backdrop-blur-md"
-    >
-      <div className="grid justify-items-center gap-[0.8vh]">
-        <p className="m-0 font-gm-display text-[2.6vh] leading-none font-bold">Scan to join</p>
-        <BigQr value={joinUrl} shortUrl={shortUrl} size="w-[16vh]" />
-        <p className="m-0 text-[1.5vh] text-gm-text-muted">{shortUrl}</p>
-      </div>
-      {top.length > 0 && (
-        <ol
-          aria-label="Top players"
-          className="m-0 grid w-[26vh] list-none content-center gap-[0.7vh] border-l border-gm-border p-0 pl-[2.2vh]"
-        >
-          {top.map((p) => (
-            <li key={p.id} className="flex items-baseline gap-[1vh] text-[2.1vh]">
-              <span className="w-[2.2vh] shrink-0 font-gm-display font-bold text-gm-text-muted">
-                {p.rank}
-              </span>
-              <span className="min-w-0 flex-1 font-bold break-words">{p.name}</span>
-              <span className="shrink-0 tabular-nums">{p.score.toLocaleString()}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  );
-}
-
-/**
- * How to join: the QR code and the short address. The QR code carries the
- * party code, so the code itself isn't shown (QA, 2026-12-18).
- */
-function JoinCard({ joinUrl, shortUrl }: { joinUrl: string; shortUrl: string }) {
-  return (
-    <section
-      aria-label="Join the party"
-      className="grid gap-2 rounded-gm bg-gm-surface p-4 text-center shadow-xl ring-1 ring-gm-border"
-    >
-      <p className="m-0 font-gm-display text-2xl font-bold">Scan to join</p>
-      <BigQr value={joinUrl} shortUrl={shortUrl} />
-      <p className="m-0 text-base break-all text-gm-text-muted">{shortUrl}</p>
-    </section>
   );
 }
 
@@ -523,15 +384,7 @@ function JoinCard({ joinUrl, shortUrl }: { joinUrl: string; shortUrl: string }) 
  * The join QR code, which opens big in the middle of the TV when clicked, for
  * phones at the back of the room (Khai, 2026-11-25). Any click or Escape closes it.
  */
-function BigQr({
-  value,
-  shortUrl,
-  size = "w-full max-w-[11rem]",
-}: {
-  value: string;
-  shortUrl: string;
-  size?: string;
-}) {
+function BigQr({ value, shortUrl }: { value: string; shortUrl: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -551,7 +404,7 @@ function BigQr({
         onClick={() => {
           setOpen(true);
         }}
-        className={cx("mx-auto block cursor-zoom-in rounded-gm", size)}
+        className="mx-auto block w-[27vh] cursor-zoom-in rounded-gm"
       >
         <QrCode value={value} label={`QR code for ${shortUrl}`} />
       </button>

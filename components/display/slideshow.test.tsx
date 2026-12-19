@@ -2,16 +2,23 @@ import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { PackRoot } from "@/components/packs/judges-table/root";
 import { holiday2026 } from "@/content/events/holiday-2026";
-import { RELIST_MS, SLIDE_MS, type Photo } from "@/lib/slideshow";
+import { DROP_MS, PAIR_DELAY_MS, RELIST_MS, SLIDE_MS, type Photo } from "@/lib/slideshow";
 import { resetReducedMotion, setReducedMotion } from "@/tests/motion";
 import { DisplayView, SCREEN_POLL_MS } from "./display-view";
-import { Slideshow, SlideshowMain } from "./slideshow";
+import { Slideshow, SlideshowMain, tapeFor } from "./slideshow";
 
 vi.mock("@/components/motion/confetti", () => ({ fireConfetti: vi.fn() }));
 
 const photo = (id: string): Photo => ({ id, src: `https://drive.example/${id}` });
 const shown = () =>
   screen.getAllByRole("img", { name: "A photo from the night" }).map((i) => i.getAttribute("src"));
+/** The prints on the table, bottom to top. */
+const prints = () => [...document.querySelectorAll<HTMLElement>("[data-prints] figure")];
+/** The stack's slides, bottom to top, each as its photos' ids. */
+const stack = () =>
+  [...document.querySelectorAll("[data-prints]")].map((s) =>
+    [...s.querySelectorAll("img")].map((i) => i.getAttribute("src")?.split("/").pop()),
+  );
 /** A "random" that leaves every shuffle in the folder's order, for tests about timing. */
 const inOrder = () => 0.999;
 const wrap = (node: React.ReactNode) =>
@@ -28,22 +35,55 @@ afterEach(() => {
 });
 
 describe("the TV slideshow (spec 35)", () => {
-  test("S35-AC6: one framed photo at a time, 8 seconds each, fading in over the last, and looping", async () => {
+  test("S35-AC6: one slide every 8 seconds, each print dropping onto the last, and looping", async () => {
     vi.useFakeTimers();
     wrap(<Slideshow photos={[photo("a"), photo("b"), photo("c")]} random={inOrder} />);
     expect(shown()).toEqual(["https://drive.example/a"]);
     await tick(SLIDE_MS - 100);
     expect(shown()).toEqual(["https://drive.example/a"]);
     await tick(100);
-    // b fades in over a, then a goes.
-    expect(shown()).toEqual(["https://drive.example/a", "https://drive.example/b"]);
-    expect(screen.getAllByRole("img")[1]?.closest("[class*='gm-photo-in']")).not.toBeNull();
-    await tick(1500);
+    // b drops onto a, which stays underneath.
     expect(shown()).toEqual(["https://drive.example/b"]);
+    expect(stack()).toEqual([["a"], ["b"]]);
+    expect(prints().at(-1)?.className).toContain("gm-print-drop");
+    await tick(DROP_MS + PAIR_DELAY_MS);
+    expect(prints().at(-1)?.className).not.toContain("gm-print-drop");
     await tick(SLIDE_MS);
-    expect(shown().at(-1)).toBe("https://drive.example/c");
+    expect(shown()).toEqual(["https://drive.example/c"]);
     await tick(SLIDE_MS);
-    expect(shown().at(-1)).toBe("https://drive.example/a");
+    expect(shown()).toEqual(["https://drive.example/a"]);
+  });
+
+  test("S35-AC19: the stack keeps the last 4 slides, newest on top, each a white print at its own tilt", async () => {
+    vi.useFakeTimers();
+    setReducedMotion(true);
+    const ids = ["a", "b", "c", "d", "e", "f"];
+    wrap(<Slideshow photos={ids.map(photo)} random={inOrder} />);
+    for (let i = 0; i < 5; i++) await tick(SLIDE_MS);
+    expect(stack()).toEqual([["c"], ["d"], ["e"], ["f"]]);
+    // Only the newest is announced; the prints under it are decoration.
+    expect(shown()).toEqual(["https://drive.example/f"]);
+    const tilts = new Set(prints().map((f) => f.style.getPropertyValue("--tilt")));
+    expect(tilts.size).toBe(4);
+    // Each photo keeps its own shape, never cropped.
+    for (const img of document.querySelectorAll("[data-prints] img"))
+      expect(img.className).not.toMatch(/object-cover/);
+  });
+
+  test("S35-AC20: each print is taped across two to four of its corners with candy-cane tape", async () => {
+    vi.useFakeTimers();
+    setReducedMotion(true);
+    const ids = ["a", "b", "c", "d"];
+    wrap(<Slideshow photos={ids.map(photo)} random={inOrder} />);
+    for (let i = 0; i < 3; i++) await tick(SLIDE_MS);
+    for (const print of prints()) {
+      const id = print.querySelector("img")?.getAttribute("src")?.split("/").pop() ?? "";
+      const corners = [...print.querySelectorAll<HTMLElement>("[data-tape]")].map(
+        (t) => t.dataset.tape,
+      );
+      expect(corners).toEqual(tapeFor(id).map((t) => t.corner));
+      expect(corners.length).toBeGreaterThanOrEqual(2);
+    }
   });
 
   test("S35-AC6: the next photo is loaded before it's shown", async () => {
@@ -73,13 +113,13 @@ describe("the TV slideshow (spec 35)", () => {
     expect(shown()).toContain("https://drive.example/b");
   });
 
-  test("S35-AC6: under reduced motion it switches without fading", async () => {
+  test("S35-AC6: under reduced motion each print is simply there, without dropping", async () => {
     setReducedMotion(true);
     vi.useFakeTimers();
     wrap(<Slideshow photos={[photo("a"), photo("b")]} random={inOrder} />);
     await tick(SLIDE_MS);
     expect(shown()).toEqual(["https://drive.example/b"]);
-    expect(document.querySelector("[class*='gm-photo-in']")).toBeNull();
+    expect(document.querySelector("[class*='gm-print-drop']")).toBeNull();
   });
 
   test("S35-AC18: the next 3 photos load ahead, and a slow one is passed over so the loop keeps its 8-second pace", async () => {
@@ -133,7 +173,7 @@ describe("the TV slideshow (spec 35)", () => {
     expect(names).not.toEqual(ids);
   });
 
-  test("S35-AC17: two portraits in a row share the frame; a landscape fills it alone", async () => {
+  test("S35-AC17: two portraits in a row land as a pair, the second half a second after the first; a landscape lands alone", async () => {
     vi.useFakeTimers();
     const shape: Record<string, [number, number]> = {
       "https://drive.example/l1": [1600, 1200],
@@ -151,24 +191,28 @@ describe("the TV slideshow (spec 35)", () => {
       }
     }
     vi.stubGlobal("Image", SizedImage);
-    setReducedMotion(true);
     wrap(<Slideshow photos={[photo("l1"), photo("p1"), photo("p2")]} random={inOrder} />);
     expect(shown()).toEqual(["https://drive.example/l1"]);
-    expect(document.querySelector("[data-prints]")).toHaveAttribute("data-prints", "1");
+    expect(stack()).toEqual([["l1"]]);
     await tick(SLIDE_MS);
     expect(shown()).toEqual(["https://drive.example/p1", "https://drive.example/p2"]);
-    expect(document.querySelector("[data-prints]")).toHaveAttribute("data-prints", "2");
-    // Each photo is shown whole, over a blurred copy of itself that fills the frame.
-    expect(document.querySelectorAll('[data-prints] img[aria-hidden="true"]')).toHaveLength(2);
+    expect(stack()).toEqual([["l1"], ["p1", "p2"]]);
+    const [first, second] = prints().slice(-2);
+    expect(first?.className).toContain("gm-print-drop");
+    expect(first?.style.animationDelay).toBe("");
+    expect(second?.className).toContain("gm-print-drop");
+    expect(second?.style.animationDelay).toBe(`${String(PAIR_DELAY_MS)}ms`);
+    // Each leans its own way.
+    expect(first?.style.getPropertyValue("--tilt")).not.toBe(
+      second?.style.getPropertyValue("--tilt"),
+    );
     await tick(SLIDE_MS);
     expect(shown()).toEqual(["https://drive.example/l1"]);
   });
 
-  test("S35-AC8: with no photos the frame says Photos coming soon; a signed-in TV says where to add them", () => {
+  test("S35-AC8: with no photos the table says Photos coming soon; a signed-in TV says where to add them", () => {
     const { rerender } = wrap(<Slideshow photos={[]} />);
     expect(screen.getByText("Photos coming soon")).toBeInTheDocument();
-    // The holiday frame: a candy-cane border (Khai, 2026-12-17).
-    expect(document.querySelector('[data-frame="candy-cane"]')).not.toBeNull();
     expect(screen.queryByText(/Drive folder/)).toBeNull();
     rerender(
       <PackRoot styleRef={holiday2026.style}>
@@ -194,7 +238,7 @@ describe("the TV slideshow (spec 35)", () => {
     );
   });
 
-  test("S35-AC7: beside the photo, the top 5 players and the join code; no board when scores are hidden", async () => {
+  test("S35-AC7 S35-AC21: beside the prints, the event name, the join QR code and the top 5 players; no board when scores are hidden", async () => {
     let hidden = false;
     const players = Array.from({ length: 8 }, (_, i) => ({
       id: `p${String(i)}`,
@@ -235,7 +279,15 @@ describe("the TV slideshow (spec 35)", () => {
     await tick(SCREEN_POLL_MS);
     const board = await screen.findByRole("list", { name: "Top players" });
     expect(within(board).getAllByRole("listitem")).toHaveLength(5);
-    expect(screen.getByRole("region", { name: "Join the party" })).toHaveTextContent("WUSH7");
+    const join = screen.getByRole("region", { name: "Join the party" });
+    expect(join).toHaveTextContent("WUSH7");
+    // S35-AC21: the right column, top to bottom: the event's name, the QR code, the top players.
+    const column = screen.getByRole("complementary");
+    expect(within(column).getByText("Party")).toBeInTheDocument();
+    expect(column).toContainElement(join);
+    expect(column).toContainElement(board);
+    expect(join.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(join).getByRole("button", { name: "Show the QR code big" })).toBeInTheDocument();
     expect(await screen.findByRole("img", { name: "A photo from the night" })).toBeInTheDocument();
     first.unmount();
     hidden = true;
