@@ -18,7 +18,7 @@ async function stubPhotos(page: Page) {
   );
 }
 
-test("S35-AC1 S35-AC3 S35-AC6 S35-AC7 S35-AC9: the TV section puts the slideshow on the TV, framed, with the top players beside it", async ({
+test("S35-AC1 S35-AC3 S35-AC6 S35-AC7 S35-AC9 S35-AC16: the TV section puts the slideshow on the TV, framed, with the top players beside it", async ({
   page,
   browser,
 }) => {
@@ -49,12 +49,18 @@ test("S35-AC1 S35-AC3 S35-AC6 S35-AC7 S35-AC9: the TV section puts the slideshow
   await tv.goto("/holiday-2026/display");
   await expect(tv.getByRole("main", { name: "Slideshow" })).toBeVisible();
   const photo = tv.getByRole("img", { name: "A photo from the night" });
-  await expect(photo).toHaveAttribute("src", PHOTOS[0] ?? "");
+  await expect(photo.first()).toBeVisible();
+  // The photos play shuffled (S35-AC16): the first is either one.
+  const first = (await photo.first().getAttribute("src")) ?? "";
+  expect(PHOTOS).toContain(first);
   // The QR code carries the code (S35-AC11).
   await expect(tv.getByRole("region", { name: "Join the party" })).toContainText("Scan to join");
   for (const p of await layoutProblems(tv)) problems.push(`tv 1920: ${p}`);
   // The next photo after 8 seconds (S35-AC6).
-  await expect(photo.last()).toHaveAttribute("src", PHOTOS[1] ?? "", { timeout: 12_000 });
+  const other = PHOTOS.find((src) => src !== first) ?? "";
+  await expect(tv.locator(`img[alt="A photo from the night"][src="${other}"]`).first()).toBeVisible(
+    { timeout: 12_000 },
+  );
   await tv.screenshot({ path: test.info().outputPath("slideshow-tv.png") });
   for (const e of errors.splice(0)) problems.push(`tv: ${e}`);
 
