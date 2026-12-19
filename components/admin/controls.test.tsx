@@ -303,10 +303,9 @@ describe("Admin sign-in and library", () => {
       />,
     );
     const card = within(screen.getByRole("listitem", { name: "Nova Wushu Holiday Party" }));
-    expect(card.getByRole("link", { name: "Open Controls" })).toHaveAttribute(
-      "href",
-      "/admin/holiday-2026",
-    );
+    expect(
+      card.getByRole("link", { name: "Open Controls for Nova Wushu Holiday Party" }),
+    ).toHaveAttribute("href", "/admin/holiday-2026");
     expect(card.getByText("live")).toBeInTheDocument();
     // S33-AC21: what it holds, and the TV in a new tab.
     expect(card.getByText("15 solo games · 1 showdown · Teams")).toBeInTheDocument();
