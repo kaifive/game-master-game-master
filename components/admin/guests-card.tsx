@@ -4,7 +4,7 @@ import { Toggle } from "@/components/ui/toggle";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import { guestsApi, MAX_EXTRA, type GuestAdminAct, type GuestsView } from "@/lib/guests";
-import { AllergyBadge, Highlight, stillToCome } from "@/components/guests/highlight";
+import { AllergyTip, Highlight, stillToCome } from "@/components/guests/highlight";
 import { CrossIcon } from "@/components/icons/game";
 import { AdminButton, Card, field } from "./ui";
 
@@ -219,15 +219,17 @@ export function GuestsCard({ slug, sheetUrl = null }: { slug: string; sheetUrl?:
                       className="size-5 shrink-0 accent-gm-accent"
                     />
                     <span className="grid min-w-0 justify-items-start gap-0.5 py-1">
-                      <span className="max-w-full font-bold break-words">
-                        <Highlight text={g.name} query={query} />
+                      <span className="flex max-w-full items-center gap-1">
+                        <span className="min-w-0 font-bold break-words">
+                          <Highlight text={g.name} query={query} />
+                        </span>
+                        {g.allergies && <AllergyTip text={g.allergies} />}
                       </span>
                       {g.family && (
                         <span className="max-w-full text-sm break-words text-gm-text-muted">
                           <Highlight text={g.family} query={query} />
                         </span>
                       )}
-                      {g.allergies && <AllergyBadge text={g.allergies} />}
                     </span>
                   </label>
                   {removing === g.id ? (

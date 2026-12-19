@@ -105,4 +105,27 @@ describe("Controls' Guests card with a guest Sheet (spec 36)", () => {
     expect(await screen.findByLabelText(/Upload the RSVP list/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Open the Sheet/ })).not.toBeInTheDocument();
   });
+
+  test("S33-AC22: a guest's allergies show as just the ⚠️, with the words on hover or a tap", async () => {
+    const user = userEvent.setup();
+    render(
+      <AdminRoot>
+        <GuestsCard slug={holiday2026.slug} />
+      </AdminRoot>,
+    );
+    const file = new File(["Family,Name,Allergies\nHoa,Nam,Walnuts"], "rsvp.csv", {
+      type: "text/csv",
+    });
+    await user.upload(await screen.findByLabelText(/Upload the RSVP list/), file);
+    const badge = await screen.findByRole("button", { name: "Allergies: Walnuts" });
+    expect(badge).toHaveAttribute("title", "Allergies: Walnuts");
+    expect(badge).toHaveTextContent(/^\u26A0\uFE0F$/);
+    expect(screen.queryByText("Walnuts")).toBeNull();
+    await user.click(badge);
+    expect(badge).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Walnuts")).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: /Nam/ })).not.toBeChecked();
+    await user.click(badge);
+    expect(screen.queryByText("Walnuts")).toBeNull();
+  });
 });
