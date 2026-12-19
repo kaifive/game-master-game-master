@@ -89,7 +89,9 @@ export function perceptionShowdown<T, A>(core: PerceptionCore<T, A>): AnyShowdow
       return { ok: true, state: { ...s, answers: { ...s.answers, [teamId]: answer } } };
     },
     tick: (s) => s,
-    over: (s, _c, now) => now > s.closesAt || s.teams.every((t) => s.answers[t] !== undefined),
+    // The phone sends the staff or the cut as it moves, so every team being in means
+    // nothing: the round runs its full time (Khai, 2026-12-19; S28-AC7).
+    over: (s, _c, now) => now > s.closesAt,
     // How close each team got, whatever the others did (ADR-045).
     score: (s, _c, teams) =>
       Object.fromEntries(

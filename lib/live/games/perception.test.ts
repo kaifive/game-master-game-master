@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PERCEPTION_CORES,
+  ribbonCore,
   staffangleCore,
   type AngleTask,
   type PerceptionCore,
@@ -85,6 +86,29 @@ describe("perception showdowns (spec 28)", () => {
         }) as PerceptionView
       ).scene,
     ).toBeNull();
+  });
+});
+
+describe("perception showdowns run their full time (spec 28)", () => {
+  it("S28-AC7: every team's staff or cut can still move until time's up, so the round never ends the moment the last team touches theirs", () => {
+    for (const core of [staffangleCore, ribbonCore]) {
+      const game = perceptionShowdown(core as never);
+      const c = game.content.parse({});
+      let s = game.deal(c, { seed: 3, round: 1, teams, startsAt: T0, prev: null }) as {
+        closesAt: number;
+      };
+      for (const t of teams) {
+        const r = game.move(s, c, {
+          teamId: t,
+          move: { answer: core === staffangleCore ? 30 : 0.3 },
+          now: T0 + 1000,
+        });
+        if (!r.ok) throw new Error(r.message);
+        s = r.state as typeof s;
+      }
+      expect(game.over(s, c, T0 + 1100)).toBe(false);
+      expect(game.over(s, c, s.closesAt + 1)).toBe(true);
+    }
   });
 });
 

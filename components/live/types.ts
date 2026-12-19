@@ -15,7 +15,8 @@ export type LiveTvProps = {
 
 /** What a showdown's phone controller gets: the captain's view and a way to send a move. */
 export type LiveControllerProps = LiveTvProps & {
-  send: (move: unknown) => Promise<void>;
+  /** Sends a move; resolves to the reply's live view, or null if it was refused. */
+  send: (move: unknown) => Promise<unknown>;
   busy: boolean;
 };
 
@@ -47,6 +48,15 @@ export type PhoneDemo = {
   cols?: number;
   /** How long one loop of the game's demo takes, so the tap lands with it. */
   loopMs?: number;
+  /**
+   * A phone that answers on a drawing, not buttons: the ribbon tapped where to
+   * cut, or the staff turned, as on the real phone, under the ask and over its
+   * one line of help; nothing says Sent, as the real one goes in at time's up
+   * (Khai, 2026-12-19). `keys` is left empty.
+   */
+  scene?:
+    | { kind: "ribbon"; at: number; line: string }
+    | { kind: "staff"; angle: number; max: number; line: string };
 };
 
 /** One showdown type's screens. */

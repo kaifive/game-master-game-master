@@ -149,10 +149,111 @@ describe("Memory Path (spec 27)", () => {
     // The next team starts after the "stepped off" beat.
     show("path", r.view(tv, after + 10), after + 10, "tv");
     expect(screen.getByRole("status")).toHaveTextContent("Reds stepped off the path!");
-    for (const [i, sq] of r.state.path.slice(1).entries())
+    // Blues carry on from Reds' last right square (S27-AC5).
+    for (const [i, sq] of r.state.path.slice(2).entries())
       r.play("t2", { square: sq }, after + 3000 + i);
     show("path", r.view(tv, after + 100, true), after + 100, "tv");
     expect(screen.getByText("Blues made it across!")).toBeInTheDocument();
+  });
+});
+
+describe("Memory Path keeps up (spec 27)", () => {
+  type P = { path: [number, number][]; showEndsAt: number; startsAt: number };
+  const pathR = () => {
+    const R = LIVE_RENDERERS.path;
+    if (!R) throw new Error("path");
+    return R;
+  };
+
+  test("S27-AC7: arrows tapped while a step is on its way aren't lost: they go in, in order", async () => {
+    const user = userEvent.setup();
+    const { Controller } = pathR();
+    const r = round<P>("path");
+    const after = r.state.showEndsAt + 10;
+    const v = r.view(cap("t1"), after);
+    const pending: (() => void)[] = [];
+    const send = vi.fn(
+      () =>
+        new Promise<unknown>((done) => {
+          pending.push(() => {
+            done(v);
+          });
+        }),
+    );
+    render(
+      <PackRoot styleRef={holiday2026.style}>
+        <Controller
+          view={v}
+          game={v.game}
+          serverNow={() => after}
+          revealed={false}
+          send={send}
+          busy={false}
+        />
+      </PackRoot>,
+    );
+    await user.click(screen.getByRole("button", { name: "Up" }));
+    await user.click(screen.getByRole("button", { name: "Right" }));
+    expect(screen.getByRole("button", { name: "Right" })).toBeEnabled();
+    expect(send).toHaveBeenCalledTimes(1);
+    // The count on the phone moves with the taps.
+    expect(screen.getByText(/Your turn! 3 of/)).toBeInTheDocument();
+    pending.shift()?.();
+    await vi.waitFor(() => {
+      expect(send).toHaveBeenCalledTimes(2);
+    });
+    expect(send).toHaveBeenNthCalledWith(1, { dir: "up" });
+    expect(send).toHaveBeenNthCalledWith(2, { dir: "right" });
+  });
+
+  test("S27-AC7: a step that knocks the team out drops the taps after it", async () => {
+    const user = userEvent.setup();
+    const { Controller } = pathR();
+    const r = round<P>("path");
+    const after = r.state.showEndsAt + 10;
+    const v = r.view(cap("t1"), after);
+    // The reply to the first tap: the team stepped off.
+    r.play("t1", { square: [-1, -1] }, after + 1);
+    const outView = r.view(cap("t1"), after + 2);
+    const pending: (() => void)[] = [];
+    const send = vi.fn(
+      () =>
+        new Promise<unknown>((done) => {
+          pending.push(() => {
+            done(outView);
+          });
+        }),
+    );
+    render(
+      <PackRoot styleRef={holiday2026.style}>
+        <Controller
+          view={v}
+          game={v.game}
+          serverNow={() => after}
+          revealed={false}
+          send={send}
+          busy={false}
+        />
+      </PackRoot>,
+    );
+    await user.click(screen.getByRole("button", { name: "Left" }));
+    await user.click(screen.getByRole("button", { name: "Up" }));
+    pending.shift()?.();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  test("S27-AC7: the TV hides the path the moment the show ends, even from a view fetched during it", () => {
+    const { Tv } = pathR();
+    const r = round<P>("path");
+    const during = r.view(tv, r.state.showEndsAt - 100);
+    const late = r.state.showEndsAt + 50;
+    const { container } = render(
+      <PackRoot styleRef={holiday2026.style}>
+        <Tv view={during} game={during.game} serverNow={() => late} revealed={false} />
+      </PackRoot>,
+    );
+    expect(container.querySelectorAll(".bg-gm-tile-correct")).toHaveLength(0);
   });
 });
 

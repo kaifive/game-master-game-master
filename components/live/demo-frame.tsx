@@ -5,6 +5,7 @@ import { CheckIcon } from "@/components/icons/game";
 import { useReducedMotion } from "@/components/motion";
 import { cx } from "@/lib/ui";
 import { DEMO_LOOP_MS } from "./games/demo-kit";
+import { RibbonStrip, ribbonLeft, StaffDial } from "@/components/games/perception/scenes";
 import { Present } from "./games/flyby";
 import type { LiveRenderer, PhoneDemo } from "./types";
 
@@ -50,6 +51,7 @@ function TeamPhone({
               <p className="m-0 text-center font-gm-display text-[7.5cqh] leading-tight font-bold text-balance text-gm-text">
                 {demo.top}
               </p>
+              {demo.scene && <PhoneScene scene={demo.scene} still={still} anim={anim} />}
               {demo.field !== undefined && (
                 <span className="grid place-items-center rounded-gm bg-gm-tile-present py-[1.5cqh] font-gm-display text-[11cqh] leading-none font-bold text-gm-tile-present-ink tabular-nums">
                   {moving && demo.before !== undefined && (
@@ -129,20 +131,22 @@ function TeamPhone({
             It flashes over the buttons on purpose, like a status (the layout sweep
             leaves those out).
           */}
-          <span
-            aria-live="off"
-            className={cx(
-              "absolute grid place-items-center bg-gm-tile-correct font-gm-display leading-none font-bold text-gm-tile-correct-ink",
-              moving
-                ? cx("inset-0 text-[clamp(1.2rem,4.4vh,3rem)] opacity-0", anim("gm-phone-sent"))
-                : "inset-x-[8%] bottom-[4%] rounded-full py-[0.3em] text-[clamp(1rem,3vh,2rem)] shadow-md",
-            )}
-          >
-            <span className="inline-flex items-center gap-[0.25em]">
-              <CheckIcon size={size === "tv" ? 36 : 22} />
-              Sent
+          {!demo.scene && (
+            <span
+              aria-live="off"
+              className={cx(
+                "absolute grid place-items-center bg-gm-tile-correct font-gm-display leading-none font-bold text-gm-tile-correct-ink",
+                moving
+                  ? cx("inset-0 text-[clamp(1.2rem,4.4vh,3rem)] opacity-0", anim("gm-phone-sent"))
+                  : "inset-x-[8%] bottom-[4%] rounded-full py-[0.3em] text-[clamp(1rem,3vh,2rem)] shadow-md",
+              )}
+            >
+              <span className="inline-flex items-center gap-[0.25em]">
+                <CheckIcon size={size === "tv" ? 36 : 22} />
+                Sent
+              </span>
             </span>
-          </span>
+          )}
         </div>
       </div>
       <span
@@ -154,6 +158,64 @@ function TeamPhone({
         Your team&apos;s phone
       </span>
     </div>
+  );
+}
+
+type Anim = (name: "gm-phone-before" | "gm-phone-after" | "gm-phone-finger") => string;
+
+/**
+ * The real phone's drawing in the demo (S24-AC16): the ribbon uncut then
+ * cut where the finger taps, or the staff lying flat then turned, over the
+ * real phone's line of help.
+ */
+function PhoneScene({
+  scene,
+  still,
+  anim,
+}: {
+  scene: NonNullable<PhoneDemo["scene"]>;
+  still: boolean;
+  anim: Anim;
+}) {
+  const moving = !still;
+  const draw = (done: boolean) =>
+    scene.kind === "ribbon" ? (
+      <RibbonStrip cut={done ? scene.at : null} />
+    ) : (
+      <StaffDial angle={done ? scene.angle : 0} max={scene.max} />
+    );
+  // The fingertip comes down on the cut, or on the staff's end.
+  const finger =
+    scene.kind === "ribbon"
+      ? { left: `${String(ribbonLeft(scene.at))}%`, top: "45%" }
+      : { left: "68%", top: "30%" };
+  return (
+    <>
+      <div className="relative grid">
+        {moving && (
+          <div className={cx("col-start-1 row-start-1", anim("gm-phone-before"))}>
+            {draw(false)}
+          </div>
+        )}
+        <div
+          className={cx("col-start-1 row-start-1", moving && "opacity-0", anim("gm-phone-after"))}
+        >
+          {draw(true)}
+        </div>
+        {moving && (
+          <span
+            className={cx(
+              "absolute size-[9cqh] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gm-text/45 opacity-0 ring-[0.6cqh] ring-gm-text/70",
+              anim("gm-phone-finger"),
+            )}
+            style={finger}
+          />
+        )}
+      </div>
+      <p className="m-0 text-center text-[5.5cqh] leading-tight font-bold text-balance text-gm-text-muted">
+        {scene.line}
+      </p>
+    </>
   );
 }
 

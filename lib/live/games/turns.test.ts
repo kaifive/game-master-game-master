@@ -4,7 +4,7 @@ import type { AnyShowdown, MoveResult, Role } from "../model";
 import { PLAYTEST_TEAM_COUNTS, playtest, type Bot, type BotContext } from "../playtest";
 import {
   dealPath,
-  MAX_RUN,
+  MAX_LINE,
   OUT_MS,
   PATH_HOLD_MS,
   PATH_LEVELS,
@@ -154,22 +154,24 @@ describe("Memory Path", () => {
     }
   });
 
-  it("S27-AC1: never goes more than 4 squares in a row the same way, at every level", () => {
+  it("S27-AC1: never more than 4 squares in a straight line, at every level, for any seed", () => {
+    // Khai counts squares in a line, the start square too: 4 squares is 3 steps the same way.
+    expect(MAX_LINE).toBe(4);
     for (const level of PATH_LEVELS)
-      for (let seed = 1; seed < 300; seed++) {
+      for (let seed = 1; seed < 600; seed++) {
         const p = dealPath(seed, { cols: 5, rows: 9, ...level });
         expect(p.length).toBeGreaterThanOrEqual(level.minLength);
         expect(p.length).toBeLessThanOrEqual(level.maxLength);
-        let run = 1;
+        let line = 2;
         for (let i = 2; i < p.length; i++) {
           const d = (k: number) => {
             const a: Square = p[k - 1] ?? [0, 0];
             const b: Square = p[k] ?? [0, 0];
             return [b[0] - a[0], b[1] - a[1]].join();
           };
-          run = d(i) === d(i - 1) ? run + 1 : 1;
-          expect(run, `seed ${String(seed)} path ${JSON.stringify(p)}`).toBeLessThanOrEqual(
-            MAX_RUN,
+          line = d(i) === d(i - 1) ? line + 1 : 2;
+          expect(line, `seed ${String(seed)} path ${JSON.stringify(p)}`).toBeLessThanOrEqual(
+            MAX_LINE,
           );
         }
       }
@@ -203,7 +205,7 @@ describe("Memory Path", () => {
     for (let i = 1; i <= 3; i++) s = g.step(s, "t1", { dir: dirTo(i) }, after + i);
     const wrong = (["up", "left", "right"] as const).find((d) => d !== dirTo(4)) ?? "up";
     s = g.step(s, "t1", { dir: wrong }, after + 10);
-    expect(s.results.t1).toEqual({ reached: 4, crossed: false });
+    expect(s.results.t1).toMatchObject({ reached: 4, crossed: false });
     expect((g.view(s, cap("t2"), after + 20).lit as Square[]).length).toBe(4);
     // A beat to say who went out before the next team starts (Khai, 2026-12-18).
     expect(g.view(s, tv, after + 20)).toMatchObject({
@@ -216,12 +218,13 @@ describe("Memory Path", () => {
       crossing: "t2",
       myTurn: true,
     });
-    // t2 is too slow on its first step: time's up.
+    // t2 carries on from t1's last right square (S27-AC5), then is too slow: time's up.
+    expect((g.view(s, cap("t2"), after + 10 + OUT_MS).progress as Square[]).length).toBe(4);
     s = g.tick(s, after + 10 + OUT_MS + 5001);
-    expect(s.results.t2).toEqual({ reached: 1, crossed: false });
+    expect(s.results.t2).toMatchObject({ reached: 4, crossed: false });
     expect(g.view(s, tv, after + 10 + OUT_MS + 5100).out).toEqual({ teamId: "t2", why: "time" });
-    // t3 crosses.
-    for (let i = 1; i < s.path.length; i++)
+    // t3 crosses, from where t2 stopped.
+    for (let i = 4; i < s.path.length; i++)
       s = g.step(s, "t3", { dir: dirTo(i) }, after + 2 * OUT_MS + 6000 + i);
     expect(s.winner).toBe("t3");
     // Of three rounds' 50: across 50, some squares right 40, none 25 (Khai, 2026-11-24).
@@ -233,6 +236,55 @@ describe("Memory Path", () => {
       t3: 50,
     });
     expect((g.view(s, tv, after + 9000, true).shown as Square[]).length).toBe(s.path.length);
+  });
+});
+
+describe("Memory Path, carrying on", () => {
+  it("S27-AC6: a team that goes out leaves its squares for the next team, who carries on from there and scores only the squares it gets itself", () => {
+    const g = rig<PathState>(path);
+    let s = g.deal();
+    const after = s.showEndsAt + 10;
+    const dirTo = (i: number): "up" | "left" | "right" => {
+      const [ac, ar] = s.path[i - 1] ?? [0, 0];
+      const [bc, br] = s.path[i] ?? [0, 0];
+      return br < ar ? "up" : bc < ac ? "left" : "right";
+    };
+    const wrongAt = (i: number) =>
+      (["up", "left", "right"] as const).find((d) => d !== dirTo(i)) ?? "up";
+    // t1 gets 2 steps right, then steps off: 3 squares.
+    s = g.step(s, "t1", { dir: dirTo(1) }, after + 1);
+    s = g.step(s, "t1", { dir: dirTo(2) }, after + 2);
+    s = g.step(s, "t1", { dir: wrongAt(3) }, after + 3);
+    expect(s.results.t1).toEqual({ reached: 3, from: 1, crossed: false });
+    // t2 starts on t1's last right square, and its next step goes on from there.
+    const t2At = after + 3 + OUT_MS;
+    expect(g.view(s, cap("t2"), t2At)).toMatchObject({ myTurn: true });
+    expect((g.view(s, tv, t2At).progress as Square[]).length).toBe(3);
+    s = g.step(s, "t2", { dir: dirTo(3) }, t2At + 1);
+    s = g.step(s, "t2", { dir: dirTo(4) }, t2At + 2);
+    s = g.step(s, "t2", { dir: wrongAt(5) }, t2At + 3);
+    expect(s.results.t2).toEqual({ reached: 5, from: 3, crossed: false });
+    // A slow team carries its squares over too.
+    const t3At = t2At + 3 + OUT_MS;
+    s = g.tick(s, t3At + s.stepMs + 1);
+    expect(s.results.t3).toEqual({ reached: 5, from: 5, crossed: false });
+    // Points are for the squares a team got itself, out of those left when it started.
+    const L = s.path.length;
+    expect(g.score(s)).toEqual({
+      t1: Math.round(50 * (0.1 + (0.6 * 2) / (L - 1))),
+      t2: Math.round(50 * (0.1 + (0.6 * 2) / (L - 3))),
+      t3: 5,
+    });
+  });
+});
+
+describe("Memory Path on time", () => {
+  it("S27-AC7: the TV has the path before the start, so its first square lights on time; phones never get it", () => {
+    const g = rig<PathState>(path);
+    const s = g.deal();
+    expect((g.view(s, tv, T0 - 500).shown as Square[]).length).toBe(s.path.length);
+    expect((g.view(s, cap("t1"), T0 - 500).shown as Square[]).length).toBe(0);
+    expect((g.view(s, cap("t1"), T0 + 1000).shown as Square[]).length).toBe(0);
   });
 });
 
