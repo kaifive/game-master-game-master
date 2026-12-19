@@ -12,8 +12,9 @@ import { LivePanel } from "./live-phone";
 import { LiveTv, ShowdownScreen, standingsRows, TEAM_IN_MS, TEAMS_HOLD_MS } from "./live-tv";
 import { ANSWERS_MS, REVEAL_WAIT_MS, Reveal, RevealWait, TRUTH_MS } from "./games/shared";
 import { STANDINGS_HOLD_MS, STANDINGS_ROLL_MS, StandingsUpdate } from "./standings-update";
+import { LIVE_RENDERERS } from "./renderers";
 import type { ActiveLiveView, LiveRenderer } from "./types";
-import { IDLE_POLL_MS, LIVE_POLL_MS, useLive } from "./use-live";
+import { crossingPath, FAST_POLL_MS, IDLE_POLL_MS, LIVE_POLL_MS, useLive } from "./use-live";
 
 const wrap = (ui: React.ReactNode) =>
   render(<PackRoot styleRef={holiday2026.style}>{ui}</PackRoot>);
@@ -116,6 +117,30 @@ describe("live hooks (spec 11)", () => {
     });
     expect(load.mock.calls.length).toBe(hidden);
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
+  });
+
+  test("S27-AC6: the TV polls about every 300 ms while Memory Path is played, so a step shows at once", async () => {
+    const path = active({ session: { ...active().session, type: "path" } });
+    expect(crossingPath(path)).toBe(true);
+    expect(crossingPath(active())).toBe(false);
+    expect(crossingPath({ ...path, session: { ...path.session, step: "results" } })).toBe(false);
+    expect(FAST_POLL_MS).toBeLessThanOrEqual(300);
+    const load = vi.fn((): Promise<{ ok: true; data: LiveView }> =>
+      Promise.resolve({ ok: true, data: path }),
+    );
+    function Fast() {
+      const { view } = useLive(load, { fast: crossingPath });
+      return <p>{view?.active ? "on" : "off"}</p>;
+    }
+    render(<Fast />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const before = load.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(FAST_POLL_MS * 6);
+    });
+    expect(load.mock.calls.length - before).toBeGreaterThanOrEqual(5);
   });
 
   test("S11-AC5: the device's clock follows the server's time from the replies", async () => {
@@ -524,6 +549,21 @@ describe("the TV (spec 24)", () => {
     expect(screen.getByText("Your captain puts it in on their phone.")).toBeInTheDocument();
     // No drawn people calling out answers any more (Khai, 2026-12-19).
     expect(screen.queryByText("7!")).toBeNull();
+  });
+
+  test("S24-AC16: Cut the Ribbon's demo phone is the real phone: the ask, the ribbon tapped where to cut, no buttons and no Sent", () => {
+    const ribbon = LIVE_RENDERERS.ribbon;
+    if (!ribbon) throw new Error("ribbon");
+    setReducedMotion(true);
+    wrap(<DemoFrame renderer={ribbon} line="Cut it." />);
+    setReducedMotion(false);
+    const phone = screen.getByTestId("demo-phone");
+    expect(phone).toHaveTextContent("Cut it 1/3 of the way along");
+    expect(phone).toHaveTextContent("Tap where to cut. Tap again to move.");
+    expect(phone.querySelector("svg")).not.toBeNull();
+    expect(phone.querySelector("[data-tapped]")).toBeNull();
+    expect(phone).not.toHaveTextContent("Sent");
+    expect(phone).not.toHaveTextContent("%");
   });
 
   const rows = standingsRows(

@@ -148,7 +148,8 @@ export const controlsView = (
       };
 
 /** The moments in a round's timeline where its view changes by itself. */
-const BOUNDARIES = ["startsAt", "showEndsAt", "closesAt"] as const;
+// Memory Path's step closing and next team starting too (S27-AC6), so a crossing never lags a poll behind.
+const BOUNDARIES = ["startsAt", "showEndsAt", "closesAt", "stepEndsAt", "nextAt"] as const;
 
 /**
  * When a screen should fetch again without waiting for its next poll: the

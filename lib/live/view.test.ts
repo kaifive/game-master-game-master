@@ -34,6 +34,15 @@ describe("when a live screen fetches again (spec 11)", () => {
     expect(wakeAt(active(null))).toBeNull();
     expect(wakeAt({ active: false, serverNow: 1, screen: "leaderboard" })).toBeNull();
   });
+
+  it("S27-AC6: in Memory Path a screen also fetches again the moment a step's time runs out or the next team starts", () => {
+    expect(wakeAt(active({ startsAt: 500, showEndsAt: 900, stepEndsAt: 4000, nextAt: 0 }))).toBe(
+      4000,
+    );
+    expect(wakeAt(active({ startsAt: 500, showEndsAt: 900, stepEndsAt: 8000, nextAt: 2500 }))).toBe(
+      2500,
+    );
+  });
 });
 
 describe("Controls' view of a showdown (spec 24)", () => {

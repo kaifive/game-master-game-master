@@ -11,7 +11,7 @@ import type { RaffleView } from "@/lib/guests";
 import { TvHostBar, TvViewMenu, type MenuGame, type TvHost } from "@/components/live/game-menu";
 import { ShowdownScreen } from "@/components/live/live-tv";
 import type { LiveRenderer } from "@/components/live/types";
-import { useLive } from "@/components/live/use-live";
+import { crossingPath, useLive } from "@/components/live/use-live";
 
 /** How often the TV checks which screen to show between showdowns, so a switch lands quickly. */
 export const SCREEN_POLL_MS = 1500;
@@ -245,6 +245,7 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
   const live = useLive<LiveView | AdminLiveView>(loadLive, {
     idleMs: SCREEN_POLL_MS,
     busy: rafflePolling,
+    fast: crossingPath,
   });
   const [busy, setBusy] = useState(false);
   const admin = signedIn && live.view && "games" in live.view ? live.view : null;

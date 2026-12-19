@@ -60,6 +60,7 @@ full 1 GB.
 | Controls open all night, refreshing every minute (~55 reads each) | 180 | ~10,000 | 0 | small |
 | Solo games dashboard in Controls, opened or refreshed (one read per play, ~750 each; never polled, spec 33) | ~10 | ~7,500 | 0 | none |
 | Showdowns: 50 phones, TV and Controls polling the live view every 700 ms for 30 minutes (ADR-037) | ~130,000 fetches | 0 | ~2,000 | ~300 MB |
+| Memory Path: the TV alone polls every 300 ms while it's played (S27-AC6), about 5 minutes a game | ~1,000 fetches | 0 | 0 | ~3 MB |
 | **Total** | | **~33,500** | **~9,000** | **< 1 GB** |
 
 About two thirds of Firestore's daily read limit, 45% of writes. Fine, with room

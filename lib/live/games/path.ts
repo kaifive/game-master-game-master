@@ -25,9 +25,10 @@ const Level = z
   .refine((l) => l.minLength <= l.maxLength, "minLength must not be above maxLength");
 
 export const PATH_LEVELS = [
-  { minLength: 9, maxLength: 10, showMs: 5000 },
-  { minLength: 13, maxLength: 14, showMs: 6200 },
-  { minLength: 17, maxLength: 18, showMs: 7400 },
+  // At most 4 squares in a line, so even the shortest crossing turns twice: 11 squares.
+  { minLength: 11, maxLength: 11, showMs: 5200 },
+  { minLength: 14, maxLength: 14, showMs: 6200 },
+  { minLength: 17, maxLength: 17, showMs: 7400 },
   // About as long as a clean path on the 5 by 9 board gets.
   { minLength: 18, maxLength: 19, showMs: 7600 },
   { minLength: 19, maxLength: 20, showMs: 7800 },
@@ -60,13 +61,18 @@ export const levelFor = (levels: readonly z.infer<typeof Level>[], round: number
 
 export type Square = [number, number]; // [col, row], row 0 at the top
 
-/** The most squares in a row a path goes the same way (Khai, 2026-12-19). */
-export const MAX_RUN = 4;
+/**
+ * The most squares a path has in a straight line, the square it turns on
+ * counted in both lines (Khai, 2026-12-19: "no more than 4 in the same
+ * direction"; he counts the squares, so 4 squares is 3 steps the same way).
+ */
+export const MAX_LINE = 4;
+const MAX_RUN = MAX_LINE - 1;
 
 /**
  * A path from the seed: starts on the bottom row, moves one square up, left
  * or right at a time, never onto a square it's been, never more than
- * MAX_RUN steps in a row the same way, and ends on the top row, with a length
+ * MAX_LINE squares in a straight line, and ends on the top row, with a length
  * in range (S27-AC1).
  */
 export function dealPath(
@@ -142,7 +148,13 @@ export type PathState = {
   stepEndsAt: number;
   /** The most squares any team got right before going out: lit for the rest. */
   lit: number;
-  results: Record<string, { reached: number; crossed: boolean }>;
+  /**
+   * Each team's turn: the squares right when it ended, from the square it
+   * started on (S27-AC5). `from` is missing on states from before it was kept.
+   */
+  results: Record<string, { reached: number; from?: number; crossed: boolean }>;
+  /** Where the crossing team started: the last right square of the team before it. */
+  from?: number;
   lastMiss: { teamId: string; square: Square } | null;
   winner: string | null;
   /** When the lighting up ends; the whole path then holds until showEndsAt. */
@@ -170,16 +182,23 @@ export function stepFrom(square: Square, dir: "up" | "left" | "right"): Square {
   return dir === "up" ? [col, row - 1] : dir === "left" ? [col - 1, row] : [col + 1, row];
 }
 
-/** The crossing team goes out (wrong or slow); the next team starts from the bottom. */
+/**
+ * The crossing team goes out (wrong or slow). The next team carries on from
+ * its last right square, not from the bottom (Khai, 2026-12-19; S27-AC5).
+ */
 function out(s: PathState, now: number, miss: Square | null): PathState {
   const teamId = s.order[s.at] ?? "";
   return {
     ...s,
-    results: { ...s.results, [teamId]: { reached: s.progress, crossed: false } },
+    results: {
+      ...s.results,
+      [teamId]: { reached: s.progress, from: s.from ?? START, crossed: false },
+    },
     lit: Math.max(s.lit, s.progress),
     lastMiss: miss ? { teamId, square: miss } : null,
     at: s.at + 1,
-    progress: START,
+    progress: s.progress,
+    from: s.progress,
     // A beat to say who went out before the next team starts.
     lastOut: { teamId, why: miss ? "miss" : "time" },
     nextAt: now + OUT_MS,
@@ -194,11 +213,9 @@ function view(s: PathState, _c: unknown, { role, revealed, now }: ViewCtx) {
   const showing = now < s.showEndsAt;
   // While it shows, only the TV gets the path; it lights one square at a time on
   // the TV's own clock, every frame, so nothing jumps between polls (Khai, 2026-12-18).
-  const shown = revealed
-    ? s.path
-    : showing && role.kind === "tv" && now >= s.startsAt
-      ? s.path
-      : [];
+  // The TV gets it ahead of the start too, so the first square lights on time, not a
+  // poll late; it draws nothing before the start (S27-AC6).
+  const shown = revealed ? s.path : showing && role.kind === "tv" ? s.path : [];
   const team = crossing(s);
   const between = now < s.nextAt;
   return {
@@ -256,6 +273,7 @@ const game: ShowdownGame<C, PathState> = {
       stepMs: c.stepMs,
       at: 0,
       progress: START,
+      from: START,
       stepEndsAt: startsAt + level.showMs + PATH_HOLD_MS + c.stepMs,
       lit: 0,
       results: {},
@@ -289,7 +307,10 @@ const game: ShowdownGame<C, PathState> = {
           ...s,
           progress,
           winner: teamId,
-          results: { ...s.results, [teamId]: { reached: progress, crossed: true } },
+          results: {
+            ...s.results,
+            [teamId]: { reached: progress, from: s.from ?? START, crossed: true },
+          },
         },
       };
     return { ok: true, state: { ...s, progress, stepEndsAt: now + s.stepMs, lastMiss: null } };
@@ -303,14 +324,15 @@ const game: ShowdownGame<C, PathState> = {
   },
   over: (s) => s.winner !== null || s.at >= s.order.length,
   // Crossing scores the round's share. Going out scores 10% for taking part plus up to
-  // 60% for how far along it got, so remembering counts (Khai, 2026-11-25).
+  // 60% for the squares it got itself, of those left when it started, so a team
+  // carrying on from another's squares isn't paid for them (Khai, 2026-11-25; S27-AC5).
   score: (s, c, teams) => {
     const full = c.points ?? roundShare(lapRounds(teams.length));
-    const squares = Math.max(1, s.path.length - START);
     return Object.fromEntries(
       teams.map((t) => {
         const r = s.results[t];
-        const got = r ? Math.max(0, r.reached - START) / squares : 0;
+        const from = r?.from ?? START;
+        const got = r ? Math.max(0, r.reached - from) / Math.max(1, s.path.length - from) : 0;
         const share = t === s.winner ? 1 : TAKING_PART + ALONG * Math.min(1, got);
         return [t, Math.round(full * share)];
       }),

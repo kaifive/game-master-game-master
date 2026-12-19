@@ -65,7 +65,9 @@ function AnswerScene({
         {askFor(type, scene)}
       </p>
       {type === "staffangle" && (
-        <Frame width="40vh">
+        // A full-turn dial is a whole circle, as tall as it's wide: smaller, so the
+        // teams below it stay on screen while the round runs (S28-AC7).
+        <Frame width={((scene as AngleScene | null)?.max ?? 180) > 180 ? "28vh" : "40vh"}>
           <StaffDial angle={null} max={(scene as AngleScene | null)?.max ?? 180} />
         </Frame>
       )}
@@ -82,7 +84,7 @@ function TruthScene({ view, g, type }: { view: ActiveLiveView; g: PerceptionView
   if (!scene) return null;
   if (type === "staffangle")
     return (
-      <Frame width="36vh">
+      <Frame width={((scene as AngleScene).max ?? 180) > 180 ? "24vh" : "36vh"}>
         <StaffDial
           angle={null}
           target={(scene as AngleScene).target}
@@ -119,10 +121,15 @@ function tv(type: string) {
             </div>
           }
           answer={(t) => g.said?.[t] ?? null}
-          note={(t) => {
-            const c = g.closeness?.[t];
-            return c === undefined ? null : percent(c);
-          }}
+          // Staff Angle shows just the angle and the points (Khai, 2026-12-19; S28-AC8).
+          {...(type === "staffangle"
+            ? {}
+            : {
+                note: (t: string) => {
+                  const c = g.closeness?.[t];
+                  return c === undefined ? null : percent(c);
+                },
+              })}
         />
       );
     // A view fetched before the start has no scene yet: hold on Get ready
