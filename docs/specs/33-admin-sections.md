@@ -120,6 +120,7 @@ Solo games opens on **How the games are going**: tiles for players playing (of a
 18. **No Who's played.** Controls no longer shows the Who's played card (spec 24 behavior 3).
 19. **The events library** (`/admin`, "ugly", Khai): a dark top bar like Controls' sidebar with Game Master and Sign out; then one card per event with its name, status, what it holds ("15 solo games · 12 showdowns · Teams"), **Open Controls** and **TV display ↗** (new tab); then the Game library as a row with its game count.
 20. **Allergies in Controls are just the ⚠️** (Khai: "just show the emoji for allergy and hover for tooltip"). In the admin Check-in section a guest with allergies shows a ⚠️ beside their name; hovering shows the words as a tooltip, and a tap (phones) shows them in a small bubble; a screen reader hears "Allergies: …". The door helpers' check-in page keeps the full badge with the words.
+21. **Sorting players.** The Players section has **Sort by: Score | Name** under the search. Score (the default) lists the highest first, ties by name; Name is alphabetical, ignoring case.
 
 ## Data
 
@@ -200,6 +201,7 @@ hard to set up, and the showdown dropdown hard to use. So:
 - [x] AC-19: The event's name heads the menu with a rule under it, and All events is the menu's last link.
 - [x] AC-20: The Showdowns section shows no Who's played card.
 - [x] AC-22: In the admin Check-in section a guest's allergies show as only the ⚠️, with the words as its tooltip and in a bubble on a tap.
+- [x] AC-23: Players sort by score, highest first (the default), or by name.
 - [x] AC-21: The events library shows each event's name, status and what it holds, with Open Controls and the TV link (new tab), and the game library with its count.
 
 ## Tests

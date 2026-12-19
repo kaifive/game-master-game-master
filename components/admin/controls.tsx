@@ -1076,6 +1076,7 @@ export function Controls({
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [playerSort, setPlayerSort] = useState<"score" | "name">("score");
   const [confirmText, setConfirmText] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const hydrated = useHydrated();
@@ -1139,9 +1140,13 @@ export function Controls({
   }, [slug, section]);
   const guestsHere = guests ? `${String(guests.here)} of ${String(guests.total)}` : "…";
 
-  const shown = view.players.filter((p) =>
-    p.nickname.toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  const shown = view.players
+    .filter((p) => p.nickname.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) =>
+      playerSort === "score" && b.points !== a.points
+        ? b.points - a.points
+        : a.nickname.localeCompare(b.nickname, undefined, { sensitivity: "base" }),
+    );
 
   const link = (...ids: ShareLink["id"][]) => links.filter((l) => ids.includes(l.id));
   const errorBox = error && (
@@ -1245,6 +1250,15 @@ export function Controls({
                   setSearch(e.target.value);
                 }}
                 className={field}
+              />
+              <Segmented
+                label="Sort by"
+                value={playerSort}
+                onChange={setPlayerSort}
+                options={[
+                  { value: "score", label: "Score" },
+                  { value: "name", label: "Name" },
+                ]}
               />
               {shown.length === 0 ? (
                 <p className="m-0 text-gm-text-muted">

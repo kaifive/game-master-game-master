@@ -149,6 +149,35 @@ describe("Controls", () => {
     expect(within(list).getByText("Bao")).toBeInTheDocument();
   });
 
+  test("S33-AC23: players sort by score (high first) or by name", async () => {
+    const user = userEvent.setup();
+    const three = [
+      ...players,
+      { id: "p3", nickname: "Anh", points: 40, restarts: 0, joinedAt: Date.now(), teamId: null },
+    ];
+    server(() => ({ status: 200, json: { status: "live", players: three } }));
+    render(
+      <AdminRoot>
+        <Controls
+          slug="holiday-2026"
+          name="Nova Wushu Holiday Party"
+          section="players"
+          games={[]}
+          initial={{ status: "live", players: three, teams: null }}
+        />
+      </AdminRoot>,
+    );
+    const names = () =>
+      within(screen.getByRole("list", { name: "Players" }))
+        .getAllByRole("button", { expanded: false })
+        .map((b) => b.querySelector(".truncate")?.textContent);
+    const sort = within(screen.getByRole("group", { name: "Sort by" }));
+    expect(sort.getByRole("button", { name: "Score" })).toHaveAttribute("aria-pressed", "true");
+    expect(names()).toEqual(["Mai", "Anh", "Bao"]);
+    await user.click(sort.getByRole("button", { name: "Name" }));
+    expect(names()).toEqual(["Anh", "Bao", "Mai"]);
+  });
+
   test("S07-AC4 S07-AC5 S07-AC6 S07-AC7: each fix-up sends its action", async () => {
     server(() => ({ status: 200, json: { status: "live", players } }));
     controls("live", "players");
