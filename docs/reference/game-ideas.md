@@ -39,7 +39,7 @@ Like Land Mass, the best ones make teams play against each other, not just
 side by side.
 
 Now in spec 24 (2026-11-17): Present Shuffle (from Shell Game), Auction (from
-Blind Bid), Snowball to 21, Stocking Stuffer and Snow Sum.
+Blind Bid), Snowball, Stocking Stuffer and Snow Sum.
 
 ### Outsmart the other teams
 
@@ -47,7 +47,7 @@ Blind Bid), Snowball to 21, Stocking Stuffer and Snow Sum.
 | ---- | ------------ | ---------- |
 | **White Elephant** | Wrapped presents with hidden point values sit on the TV. On its turn a team opens a new one or steals an opened one from another team (a present can be stolen twice, then it's locked). Values are revealed at the end. The holiday game. | (none: pure strategy) |
 | **Blind Bid** | Each round a prize card (worth 20 to 100) goes up; every team secretly bids from a shared budget of 100 for the whole game. Highest bid wins it; tied top bids both lose. | Guessing Jar |
-| **Snowball to 21** | A shared snowball count starts at 0; teams take turns adding 1, 2 or 3. Whoever makes it exactly 21 wins the round. A real strategy you can figure out, so it gets better each round. | (none: logic) |
+| **Snowball** | A shared snowball count starts at 0; teams take turns adding 1, 2 or 3. Whoever makes it exactly 21 wins the round. A real strategy you can figure out, so it gets better each round. | (none: logic) |
 | **Tower Topple** | One shared tower on the TV; teams take turns dropping a sliding present on it, Stack Attack style. Each row narrows; the team whose present misses loses points, and everyone who placed before them scores. | Stack Attack |
 | **Trap Path** | Memory Path, but before it starts each team secretly hides one trap square for the others. Step on a trap and you're out; your own trap is safe for you. | Pathfinder |
 

@@ -370,7 +370,11 @@ function StockingController({ view, game, serverNow, revealed, send, busy }: Liv
   const pot = g.pots[me] ?? 0;
   const status = g.status[me] ?? "in";
   if (status === "banked")
-    return <PhoneNote title={`Banked ${String(pot)}`}>Watch the others push their luck.</PhoneNote>;
+    return (
+      <PhoneNote title={`Banked ${String(pot)}`}>
+        You&apos;re done this round. Watch the others push their luck.
+      </PhoneNote>
+    );
   if (status === "coal")
     return <PhoneNote title="Coal!">You lost this round&apos;s haul. Back next round.</PhoneNote>;
   if (g.revealUntil !== null || now < g.startsAt)

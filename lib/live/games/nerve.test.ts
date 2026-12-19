@@ -121,18 +121,54 @@ describe("Stocking Stuffer", () => {
     });
   });
 
-  it("S26-AC2: the first stocking is coal for one team at most, however the seed falls", () => {
+  it("S26-AC4: every team finds the same stocking at the same opening, and the first stocking of a round is never coal", () => {
     const g = rig<StockingState>(stockings);
-    let tested = 0;
-    for (let seed = 1; seed <= 400; seed++) {
-      let s = g.deal(1, null, seed);
-      const coal = teams.filter((_, i) => stockingFor(s, i, 1).kind === "coal").length;
-      for (const t of teams) s = g.step(s, t, { choice: "open" });
-      expect(teams.filter((t) => s.status[t] === "coal").length).toBeLessThanOrEqual(1);
-      if (coal >= 2) tested++;
+    let coalSeen = false;
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = g.deal(1, null, seed);
+      for (let opening = 1; opening <= MAX_OPENINGS; opening++) {
+        const found = teams.map((_, i) => stockingFor(s, i, opening));
+        for (const f of found) expect(f).toEqual(found[0]);
+        if (opening === 1) expect(found[0]?.kind).toBe("stocking");
+        else if (found[0]?.kind === "coal") coalSeen = true;
+      }
+      // Everyone opening the first stocking: the same haul in every pot.
+      let all = s;
+      for (const t of teams) all = g.step(all, t, { choice: "open" });
+      expect(new Set(teams.map((t) => all.pots[t])).size).toBe(1);
+      expect(teams.every((t) => all.status[t] === "in")).toBe(true);
     }
-    // The seeds did put two or more coals first, so the rule was tested.
-    expect(tested).toBeGreaterThan(0);
+    // Coal does still turn up after the first opening.
+    expect(coalSeen).toBe(true);
+  });
+
+  it("S26-AC4: banking ends the round for that team at once: banked on the TV, no more moves, while the others play on", () => {
+    const g = rig<StockingState>(stockings);
+    let s = g.deal(1, null);
+    s = g.step(s, "t2", { choice: "bank" });
+    // Banked straight away, before the others choose.
+    expect(s.status.t2).toBe("banked");
+    expect(s.history).toHaveLength(0);
+    expect(g.view(s, { kind: "tv" })).toMatchObject({ status: { t2: "banked" } });
+    expect(g.move(s, "t2", { choice: "open" })).toMatchObject({
+      ok: false,
+      message: "You're done this round.",
+    });
+    for (const t of ["t1", "t3", "t4"]) s = g.step(s, t, { choice: "open" });
+    // The opening records the bank, and t2 stays out of every later opening.
+    expect(s.history[0]?.t2).toEqual({ kind: "bank" });
+    s = g.tick(s, T0 + 100 + REVEAL_MS + 1);
+    expect(s.opening).toBe(2);
+    expect(g.move(s, "t2", { choice: "open" }, T0 + 200 + REVEAL_MS)).toMatchObject({
+      ok: false,
+      message: "You're done this round.",
+    });
+    // The last team still in banking ends the round.
+    let end = s;
+    for (const t of ["t1", "t3", "t4"])
+      if (end.status[t] === "in") end = g.step(end, t, { choice: "bank" }, T0 + 200 + REVEAL_MS);
+    expect(teams.every((t) => end.status[t] !== "in")).toBe(true);
+    expect(g.over(end, T0 + 300 + 2 * REVEAL_MS)).toBe(true);
   });
 
   it("S26-AC2: no choice in time counts as Bank; the round ends when all have banked or busted, paying what was banked", () => {

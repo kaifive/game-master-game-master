@@ -249,6 +249,78 @@ describe("the TV (spec 24)", () => {
     expect(screen.getByText("moving demo")).toBeInTheDocument();
   });
 
+  test("S24-AC16: between rounds of a showdown the TV never brings the teams on again, even on a TV that can't store or was reloaded mid-intro", () => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    const teamsList = () => screen.queryByRole("list", { name: "Teams in this showdown" });
+    const at = (slug: string, view: LiveView) => (
+      <ShowdownScreen
+        slug={slug}
+        view={view}
+        serverNow={() => 0}
+        totals={[]}
+        renderers={{ tap: stand }}
+      />
+    );
+    const intro = active({ session: { ...active().session, step: "intro", round: 0 } });
+    const round2 = active({ session: { ...active().session, step: "play", round: 2 } });
+    const results = active({ session: { ...active().session, step: "results", round: 2 } });
+
+    // Coming to the screen mid-showdown: straight to the game, never the teams.
+    const mid = wrap(at("mid", round2));
+    expect(teamsList()).not.toBeInTheDocument();
+    expect(screen.getByText("tv board")).toBeInTheDocument();
+    mid.unmount();
+
+    // The intro is cut short by the round starting: gone, and not back between rounds.
+    const cut = wrap(at("cut", intro));
+    expect(teamsList()).toBeInTheDocument();
+    cut.rerender(<PackRoot styleRef={holiday2026.style}>{at("cut", round2)}</PackRoot>);
+    expect(teamsList()).not.toBeInTheDocument();
+    cut.rerender(<PackRoot styleRef={holiday2026.style}>{at("cut", results)}</PackRoot>);
+    cut.rerender(<PackRoot styleRef={holiday2026.style}>{at("cut", idle)}</PackRoot>);
+    expect(teamsList()).not.toBeInTheDocument();
+    cut.unmount();
+
+    // Reloaded part way through the intro: met already, so not again.
+    const half = wrap(at("half", intro));
+    expect(teamsList()).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(TEAM_IN_MS);
+    });
+    half.unmount();
+    wrap(at("half", round2)).unmount();
+    wrap(at("half", intro));
+    expect(teamsList()).not.toBeInTheDocument();
+  });
+
+  test("S24-AC16: a TV whose browser can't store still meets the teams only once a page load", () => {
+    vi.useFakeTimers();
+    const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const intro = active({ session: { ...active().session, step: "intro", round: 0 } });
+    const at = () => (
+      <ShowdownScreen
+        slug="nostore"
+        view={intro}
+        serverNow={() => 0}
+        totals={[]}
+        renderers={{ tap: stand }}
+      />
+    );
+    const first = wrap(at());
+    expect(screen.getByRole("list", { name: "Teams in this showdown" })).toBeInTheDocument();
+    first.unmount();
+    wrap(at());
+    expect(screen.queryByRole("list", { name: "Teams in this showdown" })).not.toBeInTheDocument();
+    get.mockRestore();
+    set.mockRestore();
+  });
+
   test("S24-AC14: a round's results come in beats: face down, each team's answer, the right answer, then the points", () => {
     vi.useFakeTimers();
     const results = active({

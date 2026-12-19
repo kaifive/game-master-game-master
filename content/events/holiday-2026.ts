@@ -294,7 +294,7 @@ export const holiday2026: EventConfig = {
         ["ribbon", "Cut the Ribbon"],
         ["stockings", "Stocking Stuffer"],
         ["lastsecond", "Last Second"],
-        ["to21", "Snowball to 21"],
+        ["to21", "Snowball"],
       ] as const
     ).map(([type, title]) => ({
       id: type,

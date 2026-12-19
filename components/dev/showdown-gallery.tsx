@@ -335,7 +335,7 @@ export const TITLES: Record<string, string> = {
   snatch: "Share or Snatch",
   path: "Memory Path",
   shuffle: "Present Shuffle",
-  to21: "Snowball to 21",
+  to21: "Snowball",
   buzzer: "Who Dis?",
   staffangle: "Staff Angle",
   ribbon: "Cut the Ribbon",

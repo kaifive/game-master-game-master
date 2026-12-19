@@ -29,7 +29,7 @@ captains' phones (`mode: "live"`). A game with both can run either way (ADR-040)
 | Secret Word | `word` | solo | Guess a hidden 5-letter word in 6 tries, with colored tiles as clues. |
 | Share or Snatch | `snatch` | showdown | two teams, one pot; both share and split it, one snatches and takes it all. |
 | Snow Sum | `snowsum` | solo, showdown | Snowflakes marked +3, -2 or x2 fall one at a time; keep the running total. |
-| Snowball to 21 | `to21` | showdown | teams take turns adding 1, 2 or 3; whoever makes exactly 21 wins. |
+| Snowball | `to21` | showdown | teams take turns adding 1, 2 or 3; whoever hits the round's target exactly wins. |
 | Stack Attack | `stacker` | solo | Tap to drop a sliding row and stack it as high as you can; overhangs get chopped. |
 | Staff Angle | `staffangle` | solo, showdown | Turn a wushu staff to an angle like 35 degrees by eye, with no number to read. |
 | Stocking Stuffer | `stockings` | showdown | open another stocking for points or bank them; coal loses the round's haul. |

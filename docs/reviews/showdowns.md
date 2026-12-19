@@ -65,12 +65,12 @@ unfair. This is what they found and what changed.
 | A team that shared and got robbed looked like it won (gold "Share · +0"). | A share that scores nothing is in muted ink. |
 | Open, Bank, Share and Snatch looked missing. | They weren't: the first packet caught phones that had already chosen. The second packet shows the controls. |
 
-### Memory Path, Present Shuffle, Snowball to 21, Land Mass
+### Memory Path, Present Shuffle, Snowball, Land Mass
 
 | Finding | Fix |
 | --- | --- |
-| Snowball to 21: "Your turn!" with live buttons during the 3, 2, 1, which the server refused (a real bug). | Nobody's turn shows until the round starts; a test covers it. |
-| Snowball to 21: what if a choice goes past 21? | Past-21 buttons were already off; the intro says "never past 21". |
+| Snowball: "Your turn!" with live buttons during the 3, 2, 1, which the server refused (a real bug). | Nobody's turn shows until the round starts; a test covers it. |
+| Snowball: what if a choice goes past 21? | Past-21 buttons were already off; the intro says "never past 21". |
 | Memory Path: the path could form 2 × 2 blocks and forks, so "square by square" was ambiguous. | Paths are now one clean line: a square never touches an earlier one except the one before it (a test checks 200 seeds). |
 | Memory Path: right squares in the team's color could match the gold path (Iron Cranes are gold); gold lit squares weren't explained; the 5-second step timer had no label; the TV board was small. | Right-so-far squares are white; the TV and phone explain gold and the 5 seconds; the board is bigger. |
 | Present Shuffle: "the big present" when every present is the same size. | "Follow the 100-point one"; the count before a round says "Find the 100-point present!" |
@@ -86,7 +86,7 @@ unfair. This is what they found and what changed.
 
 Also noted, not changed:
 - **Auction:** the last rounds are forced, and teams can gang up on the leader.
-- **Snowball to 21:** teams that can't win can pick the winner (kingmaking).
+- **Snowball:** teams that can't win can pick the winner (kingmaking).
 
 Both are part of how those games play.
 
@@ -109,7 +109,7 @@ and 1280 x 720, 2 to 6 teams) and on the captain's phone (375 px).
 | Blind Stop's demo only showed 2.71 and "?". | The clock counts up, hides at 3.00 and runs on, then stops at 9.87, "0.13 off". |
 | Stocking Stuffer's +12 and Coal sat off the stocking. | Drawn inside the stocking, centered on its leg, at any size. |
 | Present Shuffle didn't show teams taking turns from what's left. | Reds pick a present (marked theirs), then Blues pick a different one. |
-| Snowball to 21 didn't show the count adds up from every team. | The shared count grows turn by turn until Reds make 21. |
+| Snowball didn't show the count adds up from every team. | The shared count grows turn by turn until Reds make 21. |
 | Fly-by's demo screen sat empty after the presents passed. | The TV asks "How many presents?", as the real round does. |
 | Memory Path's demo only lit squares. | It lights the path, goes dark, then a team crosses it step by step. |
 | Words that didn't match play: "the big present", "Lock in" on showdown phones (they send when time's up), Auction not saying each number works once. | Rewritten; each line is 60 characters at most, and the captain's phone now says what to do on it. |

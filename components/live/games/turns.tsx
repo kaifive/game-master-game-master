@@ -17,7 +17,7 @@ import {
   useServerTime,
 } from "./shared";
 
-/** Memory Path, Present Shuffle, Snowball to 21 and Land Mass (spec 27): teams take turns. */
+/** Memory Path, Present Shuffle, Snowball and Land Mass (spec 27): teams take turns. */
 
 const nameOf = (view: ActiveLiveView, id: string | null) =>
   view.teams.find((t) => t.id === id)?.name ?? "";
@@ -64,7 +64,7 @@ function Order({
   );
 }
 
-// ---- Snowball to 21
+// ---- Snowball
 
 function To21Tv({ view, game, serverNow, revealed }: LiveTvProps) {
   const g = game as To21View | null;
@@ -100,7 +100,13 @@ function To21Tv({ view, game, serverNow, revealed }: LiveTvProps) {
       )}
       {/* The snowball holds the middle; the last turns fill in beside it, so nothing shifts (QA, 2026-12-18). */}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-[4vw]">
-        <span aria-hidden="true" />
+        {/* Each round has its own target (S27-AC5), so it's said big beside the snowball. */}
+        <p className="m-0 grid justify-items-end gap-[0.5vh] justify-self-end text-right font-gm-display font-bold">
+          <span className="text-[clamp(1.2rem,3.4vh,2.6rem)] text-gm-text-muted">Make exactly</span>
+          <span className="text-[clamp(3rem,13vh,9rem)] leading-none text-gm-tile-correct tabular-nums">
+            {g.target}
+          </span>
+        </p>
         <div
           aria-label={`The snowball is at ${String(g.count)}`}
           className={cx(
