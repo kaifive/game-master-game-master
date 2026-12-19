@@ -87,10 +87,10 @@ function show(type: string, v: ActiveLiveView, now: number, on: "phone" | "tv" =
   return send;
 }
 
-describe("Snowball to 21 (spec 27)", () => {
+describe("Snowball (spec 27)", () => {
   test("S27-AC3: on its turn a team adds 1, 2 or 3; a choice past 21 is off; others wait", async () => {
     const user = userEvent.setup();
-    const r = round<{ count: number }>("to21");
+    const r = round<{ count: number }>("to21", { target: 21 });
     const send = show("to21", r.view(cap("t1"), T0 + 100), T0 + 100);
     await user.click(screen.getByRole("button", { name: "+3" }));
     expect(send).toHaveBeenCalledWith({ add: 3 });
@@ -106,10 +106,21 @@ describe("Snowball to 21 (spec 27)", () => {
   });
 
   test("S27-AC3: the TV names the team that made 21", () => {
-    const r = round("to21");
+    const r = round("to21", { target: 21 });
     for (let i = 0; i < 7; i++) r.play(i % 2 ? "t2" : "t1", { add: 3 }, T0 + 100 + i);
     show("to21", r.view(tv, T0 + 500, true), T0 + 500, "tv");
     expect(screen.getByText("Reds made 21!")).toBeInTheDocument();
+  });
+
+  test("S27-AC5: the TV says the round's own target beside the snowball, and the phone aims for it", () => {
+    const r = round<{ target: number }>("to21");
+    const target = r.state.target;
+    show("to21", r.view(tv, T0 + 100), T0 + 100, "tv");
+    expect(screen.getByText("Make exactly").closest("p")).toHaveTextContent(
+      `Make exactly${String(target)}`,
+    );
+    show("to21", r.view(cap("t1"), T0 + 100), T0 + 100);
+    expect(screen.getByText(`Make exactly ${String(target)} to win!`)).toBeInTheDocument();
   });
 });
 

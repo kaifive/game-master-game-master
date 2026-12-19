@@ -58,7 +58,7 @@ A feature item needs its spec at `Ready` before it starts.
 - [x] Spec 24, showdown framework: Who's played, the Showdown screen, TV demos, fair leads and clocks, bot play tests
 - [x] Spec 25, showdowns: Fly-by Count, Snow Sum, Color Count, Blind Stop, Last Second
 - [x] Spec 26, showdowns: Auction, Stocking Stuffer, Share or Snatch
-- [x] Spec 27, showdowns: Memory Path, Present Shuffle, Snowball to 21 (Land Mass removed, ADR-044)
+- [x] Spec 27, showdowns: Memory Path, Present Shuffle, Snowball (Land Mass removed, ADR-044)
 - [x] Blind review of every showdown (docs/reviews/showdowns.md)
 - [x] Spec 28, perception games, solo and showdown: Staff Angle, Cut the Ribbon (Snow Pile, Sleigh Run, Lion Drum removed, ADR-044)
 - [x] Spec 30, second modes (ADR-041): Fly-by Count and Snow Sum as solo (Color Matcher showdown removed, ADR-044)
@@ -73,7 +73,7 @@ A feature item needs its spec at `Ready` before it starts.
 - [x] Spec 35, TV section and slideshow: switch the TV in one place; photos from a Drive folder in a frame, leaderboard to the side
 - [x] Spec 36, guest list from a Google Sheet: check-in follows the Sheet within a minute; no upload; the link lives in the event file (ADR-053)
 - [x] QA round D (Khai, 2026-11-24): TV crash fixes, removals (ADR-044), results as soon as a round is over, no Lock in on showdown phones, 150 points a game scored on how close, short demos
-- [x] QA round E (Khai, 2026-11-24): per-game fixes (Snow Sum, Blind Stop, Auction, Stocking Stuffer, Memory Path, Present Shuffle, Snowball to 21, Staff Angle)
+- [x] QA round E (Khai, 2026-11-24): per-game fixes (Snow Sum, Blind Stop, Auction, Stocking Stuffer, Memory Path, Present Shuffle, Snowball, Staff Angle)
 - QA round F (Khai, 2026-12-18), all to do before the party:
   - [x] F1 TV menu: the mistletoe in the TV header opens a small view menu (Slideshow, Leaderboard, Showdown, Raffle); the screen's own controls (Start, Stop, Next) stay where they don't cover content; a screen shows only its own controls
   - [x] F2 Slideshow is the main screen: bigger frame filling most of the page; Scan to join above the top players; the QR's link carries the party code so the code isn't shown; latest-points toasts appear here

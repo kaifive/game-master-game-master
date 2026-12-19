@@ -4,10 +4,12 @@ import { defineShowdown, type Role, type ShowdownGame } from "../model";
 import { roundShare } from "./scoring";
 
 /**
- * Stocking Stuffer (spec 26, S26-AC2): every team still in picks Open or
- * Bank at the same time. Openers get a stocking: points into their pot, or
- * coal, which empties it and puts them out for the round. Bankers keep their
- * pot. The round ends when everyone has banked or hit coal.
+ * Stocking Stuffer (spec 26, S26-AC2, S26-AC4): every team still in picks
+ * Open or Bank at the same time. Openers get a stocking: points into their
+ * pot, or coal, which empties it and puts them out for the round. Every team
+ * finds the same stocking at the same opening, so it's only nerve that
+ * differs (Khai, 2026-12-19). Banking ends a team's round at once. The round
+ * ends when everyone has banked or hit coal.
  */
 const Content = z.object({
   rounds: z.number().int().min(1).max(10).default(5),
@@ -47,27 +49,21 @@ export type StockingState = {
   coalOneIn: number;
 };
 
-/** The stocking a team finds at one opening: the same for a given seed, team and opening. */
+/**
+ * The stocking at one opening: the same for every team (S26-AC4), and never
+ * coal on the first, so a round starts with a haul (Khai, 2026-11-24). The
+ * team is taken only so callers read naturally; it doesn't change the find.
+ */
 export function stockingFor(
   s: Pick<StockingState, "seed" | "min" | "max" | "coalOneIn">,
-  teamIndex: number,
+  _teamIndex: number,
   opening: number,
 ): Found {
-  const random = seededRandom(
-    (s.seed ^ Math.imul(teamIndex + 1, 0x9e3779b1) ^ Math.imul(opening, 0x85ebca6b)) >>> 0,
-  );
+  const random = seededRandom((s.seed ^ Math.imul(opening, 0x85ebca6b)) >>> 0);
   random();
-  if (random() < 1 / s.coalOneIn) return { kind: "coal" };
-  return { kind: "stocking", value: s.min + Math.floor(random() * (s.max - s.min + 1)) };
-}
-
-/** What a team finds instead of a second coal on the first opening: a seeded stocking. */
-export function firstStockingFor(
-  s: Pick<StockingState, "seed" | "min" | "max">,
-  teamIndex: number,
-): Found {
-  const random = seededRandom((s.seed ^ Math.imul(teamIndex + 7, 0x27d4eb2d)) >>> 0);
-  return { kind: "stocking", value: s.min + Math.floor(random() * (s.max - s.min + 1)) };
+  const coal = random() < 1 / s.coalOneIn;
+  const value = s.min + Math.floor(random() * (s.max - s.min + 1));
+  return coal && opening > 1 ? { kind: "coal" } : { kind: "stocking", value };
 }
 
 const stillIn = (s: StockingState) => s.teams.filter((t) => s.status[t] === "in");
@@ -77,8 +73,12 @@ function resolve(s: StockingState, now: number, everyoneBanks = false): Stocking
   const pots = { ...s.pots };
   const status = { ...s.status };
   const got: Record<string, Opened> = {};
-  let coal = 0;
   s.teams.forEach((t, i) => {
+    // Banked by its own choice since the last opening (S26-AC4): recorded here.
+    if (status[t] === "banked" && s.choices[t] === "bank") {
+      got[t] = { kind: "bank" };
+      return;
+    }
     if (status[t] !== "in") return;
     const choice = everyoneBanks ? "bank" : (s.choices[t] ?? "bank");
     if (choice === "bank") {
@@ -86,9 +86,7 @@ function resolve(s: StockingState, now: number, everyoneBanks = false): Stocking
       got[t] = { kind: "bank" };
       return;
     }
-    let found = stockingFor(s, i, s.opening);
-    // The first stocking is coal for one team at most, so a round starts with a haul (Khai, 2026-11-24).
-    if (found.kind === "coal" && s.opening === 1 && coal++ > 0) found = firstStockingFor(s, i);
+    const found = stockingFor(s, i, s.opening);
     got[t] = found;
     if (found.kind === "coal") {
       pots[t] = 0;
@@ -152,7 +150,13 @@ const game: ShowdownGame<C, StockingState> = {
     if (s.revealUntil !== null || now < s.startsAt) return { ok: false, message: "Not yet!" };
     if (now > s.closesAt) return { ok: false, message: "Time's up." };
     if (s.choices[teamId]) return { ok: false, message: "You've chosen." };
-    const next = { ...s, choices: { ...s.choices, [teamId]: parsed.data.choice } };
+    const choice = parsed.data.choice;
+    const next = {
+      ...s,
+      choices: { ...s.choices, [teamId]: choice },
+      // Banking ends the team's round at once, before the others choose (S26-AC4).
+      status: choice === "bank" ? { ...s.status, [teamId]: "banked" as const } : s.status,
+    };
     // Everyone still in has chosen: open at once.
     return {
       ok: true,

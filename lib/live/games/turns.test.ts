@@ -13,7 +13,7 @@ import {
   type Square,
 } from "./path";
 import { afterSwaps, shuffle, TIMEUP_MS, type ShuffleState } from "./shuffle";
-import { to21, type To21State } from "./to21";
+import { targetRange, to21, type To21State } from "./to21";
 
 const T0 = 1_000_000;
 const teams = ["t1", "t2", "t3"];
@@ -45,12 +45,12 @@ function rig<S>(game: AnyShowdown, content: unknown = {}) {
   };
 }
 
-describe("Snowball to 21", () => {
-  it("S27-AC3: whole laps, each team starting equally often, always to 21; 1, 2 or 3 a turn, never past 21; 1 if too slow; making 21 scores the round's share of 150 and every other team half", () => {
-    const g = rig<To21State>(to21);
+describe("Snowball", () => {
+  it("S27-AC3: whole laps, each team starting equally often; 1, 2 or 3 a turn, never past the target; 1 if too slow; making the target scores the round's share of 150 and every other team half", () => {
+    const g = rig<To21State>(to21, { target: 21 });
     expect(to21.rounds(g.c, 4)).toBe(4);
     expect([1, 2, 3].map((r) => g.deal(r).order[0])).toEqual(["t1", "t2", "t3"]);
-    // 21 every round (Khai, 2026-11-25).
+    // A fixed target in the content holds every round.
     expect([1, 2, 3, 4].map((r) => g.deal(r).target)).toEqual([21, 21, 21, 21]);
     // Nobody's turn during the count before the start: no live buttons (blind review).
     expect(g.view(g.deal(), cap("t1"), T0 - 500)).toMatchObject({ turn: null, myTurn: false });
@@ -75,6 +75,42 @@ describe("Snowball to 21", () => {
     expect(s.winner).toBe("t1");
     expect(g.over(s, T0)).toBe(true);
     expect(g.score(s)).toEqual({ t1: 50, t2: 25, t3: 25 });
+  });
+
+  it("S27-AC5: each round has a different target, from a range set by the number of teams so every team gets a turn and a round stays short", () => {
+    const g = rig<To21State>(to21);
+    for (let n = 1; n <= 6; n++) {
+      const ts = Array.from({ length: n }, (_, i) => `t${String(i + 1)}`);
+      const { min, max } = targetRange(n);
+      // Even three at a time, every team gets a turn before the target is reached.
+      expect(Math.ceil(min / 3)).toBeGreaterThanOrEqual(n);
+      // About two adds a turn: no more than about two and a half laps on average.
+      expect(max / 2).toBeLessThanOrEqual(Math.max(8, n * 2.5));
+      expect(max - min).toBeGreaterThanOrEqual(6);
+      for (let seed = 1; seed <= 40; seed++) {
+        let prev: To21State | null = null;
+        const seen: number[] = [];
+        for (let round = 1; round <= to21.rounds(g.c, n); round++) {
+          const s: To21State = to21.deal(g.c, {
+            seed: seed * 31 + round,
+            round,
+            teams: ts,
+            startsAt: T0,
+            prev,
+          }) as To21State;
+          expect(s.target).toBeGreaterThanOrEqual(min);
+          expect(s.target).toBeLessThanOrEqual(max);
+          seen.push(s.target);
+          prev = s;
+        }
+        // No target comes up twice in a game.
+        expect(new Set(seen).size).toBe(seen.length);
+      }
+    }
+    // The same seed deals the same target.
+    const a = to21.deal(g.c, { seed: 9, round: 1, teams, startsAt: T0, prev: null }) as To21State;
+    const b = to21.deal(g.c, { seed: 9, round: 1, teams, startsAt: T0, prev: null }) as To21State;
+    expect(a.target).toBe(b.target);
   });
 });
 
@@ -335,12 +371,7 @@ function lineup(bots: Record<string, Bot>, n: number, shift: number) {
 /** The points a round can pay with n teams: its share of 150 over the game's rounds (ADR-045). */
 const share = (n: number) => 150 / lapRounds(n);
 const roundGames: [string, AnyShowdown, Record<string, Bot>, (n: number) => number[] | null][] = [
-  [
-    "Snowball to 21",
-    to21,
-    TO21,
-    (n) => [Math.round(share(n)), Math.round(Math.round(share(n)) / 2)],
-  ],
+  ["Snowball", to21, TO21, (n) => [Math.round(share(n)), Math.round(Math.round(share(n)) / 2)]],
   // A crossing's share, or less by how far along a team got (Khai, 2026-11-25).
   ["Memory Path", path, PATH, () => null],
   // Any present's value, up to the round's share.
@@ -404,7 +435,7 @@ describe("spec 27 play tests (S24-AC8, S24-AC6)", () => {
             const led = r.turnOrders.findIndex((o) => o[0] === id);
             if (game === path) expect(r.rounds[led]?.[id]).toBe(Math.round(share(n)));
           });
-          // Snowball: someone always makes 21.
+          // Snowball: someone always makes the target.
           if (game === to21)
             for (const round of r.rounds)
               expect(Object.values(round)).toContain(Math.round(share(n)));
