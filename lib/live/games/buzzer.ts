@@ -208,7 +208,7 @@ export function hostStep(s: BuzzerState, raw: unknown, now: number): MoveResult<
 }
 
 /** What everyone but the host sees: never the answer before it's revealed (S12-AC4). */
-function view(s: BuzzerState, role: Role | null, now: number) {
+function view(s: BuzzerState, role: Role | null) {
   const mine = role && role.kind !== "tv" ? role.teamId : null;
   const place = mine === null ? -1 : s.buzzes.findIndex((b) => b.teamId === mine);
   return {
@@ -222,7 +222,6 @@ function view(s: BuzzerState, role: Role | null, now: number) {
     points: s.points,
     phase: s.phase,
     openedAt: s.openedAt,
-    serverNow: now,
     lockoutMs: s.lockoutMs,
     buzzes: s.buzzes.map((b) => ({
       teamId: b.teamId,
@@ -284,9 +283,9 @@ const game: ShowdownGame<C, BuzzerState> = {
   tick: (s) => s,
   over: (s) => s.phase === "done",
   score: (s, _c, teams) => Object.fromEntries(teams.map((t) => [t, t === s.winner ? s.points : 0])),
-  view: (s, _c, { role, now }) => view(s, role, now),
-  hostView: (s, _c, { now }) => ({
-    ...view(s, null, now),
+  view: (s, _c, { role }) => view(s, role),
+  hostView: (s) => ({
+    ...view(s, null),
     answer: s.answer,
     canReopen: canReopen(s),
     canUndo: s.history.length > 0,

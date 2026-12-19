@@ -407,7 +407,10 @@ function Tv({ view, game }: LiveTvProps) {
   return (
     <div className="grid">
       {leaving && (
+        // Keyed by question, so the copy fading out is the element that was on screen,
+        // not a fresh one replaying its photo's pop (flash audit, 2026-12-19).
         <div
+          key={`q-${String(leaving.g.index)}`}
           aria-hidden="true"
           className="pointer-events-none [grid-area:1/1] motion-safe:animate-[gm-question-out_220ms_ease-in_both] motion-reduce:hidden"
         >
@@ -415,7 +418,7 @@ function Tv({ view, game }: LiveTvProps) {
         </div>
       )}
       <div
-        key={g.index}
+        key={`q-${String(g.index)}`}
         data-question={g.index}
         className={cx(
           "[grid-area:1/1]",
