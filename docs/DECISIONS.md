@@ -1027,3 +1027,27 @@ kept private. End-to-end runs set `GM_GUEST_SHEET=off` so CI never reads real gu
 included, can be read by anyone who finds the link in it. Moving the link back
 out means making a new Sheet (or turning link sharing off), since the old link
 stays in the repository's history.
+
+## ADR-054: Polled views land in order and keep what didn't change
+
+**Status:** accepted (2026-12-19).
+
+Every screen follows the server by polling (ADR-037), and each reply was set
+as a brand-new object. Two things made screens jump or flash (Khai, QA round I):
+on slow wifi, polls overlap and an older reply could land after a newer one,
+or after the device's own action's reply, flipping the screen back for a moment;
+and every reply was a new object even when nothing changed, so anything keyed
+on it, or an animation or effect that runs when it changes, could start over.
+
+**Decision:** the polling hooks (`useLive`, `usePoll`, Controls' refresh, the
+slideshow's relist) number each request and drop a reply older than the one on
+screen; `useLive` also drops a reply built at an earlier server time
+(`serverNow`) than what's shown, which covers polls sent before an action's
+reply. Each reply is merged with `keepSame` (`lib/live/same.ts`): parts that are
+deep-equal to what's on screen keep the old object. Views stay plain JSON.
+
+**Consequences:** a view field that changes on every poll (such as a timestamp
+inside a game's view) still gives that part a new object each time, so
+renderers shouldn't key or compare on objects that carry one. A server whose
+clock jumps backward would have its replies dropped until it catches up.
+

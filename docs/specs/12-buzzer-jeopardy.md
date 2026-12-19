@@ -70,8 +70,11 @@ the same pieces.
    - **Wrong:** no points are lost (Khai, 2026-11-19). The team is marked wrong on
      Controls and the TV, and the next team in the buzz order is highlighted
      (Khai, 2026-11-19: next in buzz order).
-   - When every team that buzzed has been judged wrong, Khai can **Reopen buzzers**
-     for the teams that haven't buzzed yet, or **Reveal the answer** and move on.
+   - When every team that buzzed has been judged wrong, Khai can **Reopen buzzers**,
+     which restarts the question: the buzz order, the verdicts and any lockouts are
+     cleared and every team can buzz again, even if every team was wrong (Khai,
+     2026-12-19: "re open buzzers should basically restart the round"). Wrong cost
+     nothing, so no points move. Or he can **Reveal the answer** and move on.
    - Nobody buzzes: Khai taps Reveal the answer.
 8. **Undo.** Until Next question, Khai can undo his last step, one at a time: a
    Right or Wrong (so its points aren't paid), a reveal, a reopen, or opening the
@@ -129,11 +132,15 @@ the same pieces.
   "Buzz now!", then the buzz order: the first team's name big in its color, the
   others in a row under it, wrong ones struck through with a drawn cross; at Right,
   the answer and the team's points held up on a score card.
-- **Controls:** the question with its answer under it in a highlighted box; one big
-  button for the next step (Show question, Open buzzers, Next question); the buzz
-  order as rows (place, team swatch and name, +time) with Right and Wrong on the
-  highlighted one; Reopen buzzers, Reveal the answer, Undo, Skip, End round below.
-  Works on a phone held in one hand.
+- **Controls:** the question with its answer under it in a highlighted box; a
+  one-line status ("Blues is up. Right or wrong?"); one big button slot: Open
+  buzzers, then Right and Wrong for the team that's up (greyed out while nobody
+  is); the buzz order as a row per team from the start (place, team swatch and
+  name, +time, Up / Right / Wrong), empty rows dashed until filled; then Reopen
+  buzzers, Reveal the answer and Undo, always there and greyed out until they
+  apply. Nothing appears, disappears or moves as buzzes arrive, so a flurry of
+  presses can't make the panel jump under Khai's thumb (Khai, 2026-12-19). The
+  Who Dis? photo sits in a fixed-height box. Works on a phone held in one hand.
 - **Captain's phone:** the buzzer, locked or live, then "You're 2nd!" and the result.
 
 ## Edge cases
@@ -148,12 +155,14 @@ the same pieces.
 
 - [x] AC-1: Khai steps each question: show it on the TV, open the buzzers, judge, and go to the next (the TV fades the last question out and the next one in, never a hard cut: Khai, 2026-12-19); buzzes before opening are refused.
 - [x] AC-2: Buzzes are ordered by the press time on the shared clock, checked by the server; each team buzzes once per question; Controls, the TV and the captain's phone show the order.
-- [x] AC-3: Right awards the question's points to the team through the ledger and reveals the answer; Wrong takes no points and passes to the next team that buzzed; when none are left Khai can reopen for teams that haven't buzzed or reveal the answer. Right and Wrong name the team judged, so a second device judging the same buzz a moment later does nothing.
+- [x] AC-3: Right awards the question's points to the team through the ledger and reveals the answer; Wrong takes no points and passes to the next team that buzzed; when none are left Khai can reopen (see AC-10) or reveal the answer. Right and Wrong name the team judged, so a second device judging the same buzz a moment later does nothing.
 - [x] AC-4: Controls always shows the current answer; the TV and phones never get it before it's revealed.
 - [x] AC-5: Khai can undo the last Right or Wrong (taking back its points), skip a question and end the round. After Right, Controls says the points land on Next ("+100 to Blues on Next").
 - [x] AC-6: The buzzer, the order and judging are built as pieces Jeopardy can reuse for a picked clue.
 - [x] AC-8: A Who Dis? question shows its photo on the TV with an arrow on the person and "Who dis?", loads the next question's photo ahead, keeps the answer off the TV and phones until revealed, and shows the photo and arrow in Controls; the round's content can word the intro's line.
 - [x] AC-9: From the first question, the TV starts loading every later photo in the round out of sight, so a big photo near the end shows at once on Next.
+- [x] AC-10: Reopen buzzers restarts the question: the order, verdicts and lockouts are cleared and every team can buzz again, even when every team was wrong; Undo takes the restart back.
+- [x] AC-11: Controls' buzzer panel keeps its shape as buzzes come in: a row per team from the start, Right and Wrong in one fixed place outside the order, and Reopen, Reveal and Undo always shown, greyed out until they apply.
 
 ## Tests
 

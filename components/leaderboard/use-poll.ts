@@ -23,9 +23,14 @@ export function usePoll<T>(
   }, [onData]);
   useEffect(() => {
     const alive = { current: true };
+    // Loads land in order (S11-AC9): one sent before the last shown is dropped.
+    let sent = 0;
+    let shown = 0;
     const run = async () => {
+      const seq = ++sent;
       const next = await load();
-      if (!alive.current || next === null) return;
+      if (!alive.current || next === null || seq < shown) return;
+      shown = seq;
       handler.current?.(next, last.current);
       last.current = next;
       setData(next);

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AdminRoot } from "@/components/theme";
-import { Controls, TEAMS_LIVE_MS } from "./controls";
+import { Controls, REFRESH_MS, TEAMS_LIVE_MS } from "./controls";
 import { shareLinks } from "@/lib/admin";
 import type { SectionId } from "@/lib/admin";
 import { EventLibrary } from "./library";
@@ -135,6 +135,40 @@ describe("Controls", () => {
     await user.click(await screen.findByRole("button", { name: "Reopen" }));
     await user.click(screen.getByRole("button", { name: "Yes, reopen it" }));
     expect(sent.at(-1)).toEqual({ action: "reopen" });
+  });
+
+  test("S07-AC12: a refresh asked for before a host action, landing after it, doesn't undo it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let refreshAnswer: ((r: Response) => void) | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        init?.method === "POST"
+          ? Promise.resolve(Response.json({ status: "ended", players }))
+          : url.endsWith("/api/admin/events/holiday-2026")
+            ? new Promise<Response>((resolve) => {
+                refreshAnswer = resolve;
+              })
+            : Promise.resolve(
+                Response.json({ guests: [], here: 0, total: 0, people: 0, tickets: 0 }),
+              ),
+      ),
+    );
+    controls("live");
+    // The minute's refresh goes out and is slow; meanwhile the host ends the night.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    });
+    expect(refreshAnswer).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "End the night" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, end it" }));
+    expect(await screen.findByRole("button", { name: "Reopen" })).toBeInTheDocument();
+    await act(async () => {
+      refreshAnswer?.(Response.json({ status: "live", players }));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByRole("button", { name: "Reopen" })).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   test("S33-AC25: End the night is in the TV and Showdowns sections too, saying what it does and that Reopen undoes it", () => {
@@ -428,6 +462,28 @@ describe("Controls teams", () => {
     expect(free.queryByText("Mai")).toBeNull();
     await userEvent.setup().click(free.getByRole("button", { name: "Make Lan captain" }));
     expect(sent).toEqual([{ action: "captain", playerId: "p3" }]);
+  });
+
+  test("S03-AC13: the host deletes a team from Teams, asked once more first", async () => {
+    server(() => ({ status: 200, json: { status: "live", players, teams } }));
+    render(
+      <AdminRoot>
+        <Controls
+          slug="holiday-2026"
+          name="Party"
+          section="teams"
+          games={[]}
+          initial={{ status: "live", players, teams }}
+        />
+      </AdminRoot>,
+    );
+    const list = within(screen.getByRole("list", { name: "Teams" }));
+    const user = userEvent.setup();
+    await user.click(list.getByRole("button", { name: "Delete Dragons" }));
+    expect(sent).toEqual([]);
+    expect(list.getByText(/Its members go back to no team/)).toBeInTheDocument();
+    await user.click(list.getByRole("button", { name: "Yes, delete Dragons" }));
+    expect(sent).toEqual([{ action: "deleteTeam", teamId: "t1" }]);
   });
 
   test("S03-AC12: a team a captain just created shows in Teams within seconds, without a refresh", async () => {

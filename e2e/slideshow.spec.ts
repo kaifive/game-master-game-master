@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { layoutProblems, watchErrors } from "./support/layout";
 import { PASS, section } from "./support/party";
+import { takeFlashes, watchFlashes } from "./support/flash";
 
 /**
  * Spec 35 end to end: the TV section switches the TV to the slideshow, which
@@ -94,4 +95,35 @@ test("S35-AC1 S35-AC3 S35-AC6 S35-AC7 S35-AC9 S35-AC16 S35-AC19 S35-AC20 S35-AC2
   await expect(phone.getByRole("list", { name: "TV screens" })).toBeVisible();
   for (const p of await layoutProblems(phone)) problems.push(`tv section 375: ${p}`);
   expect(problems).toEqual([]);
+});
+
+test("S11-AC9 S05-AC8: the TV and Controls sit still while their polls land: nothing is thrown away and drawn again, and nothing blinks", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  await stubPhotos(page);
+  await page.goto("/admin");
+  await page.getByLabel("Passphrase").fill(PASS);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: /Nova Wushu Holiday Party/ }).click();
+  await section(page, "tv");
+  const showSlides = page.getByRole("button", { name: "Show the slideshow on the TV" });
+  if (await showSlides.isVisible()) await showSlides.click();
+  const tv = await (
+    await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+  ).newPage();
+  await stubPhotos(tv);
+  await tv.goto("/holiday-2026/display");
+  await expect(tv.getByRole("main", { name: "Slideshow" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "TV screens" })).toBeVisible();
+  await watchFlashes(tv);
+  await watchFlashes(page);
+  // Several of every poll: the TV's screen (1.5 s), standings (3 s), Controls' view (4 s).
+  await tv.waitForTimeout(9000);
+  const flashes = [
+    ...(await takeFlashes(tv)).map((f) => `tv: ${f.kind} ${f.text}`),
+    ...(await takeFlashes(page)).map((f) => `controls: ${f.kind} ${f.text}`),
+  ].filter((f) => !f.includes(": shift"));
+  expect(flashes).toEqual([]);
 });

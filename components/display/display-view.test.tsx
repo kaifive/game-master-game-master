@@ -106,6 +106,166 @@ describe("DisplayView", () => {
     expect(await screen.findByRole("region", { name: "Join the party" })).toBeInTheDocument();
   });
 
+  test("S05-AC8: until the TV knows what the host put on, it shows only the banner: no slideshow flashes up first", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const waiting: ((r: Response) => void)[] = [];
+    let held = true;
+    const board = () => Response.json({ active: false, serverNow: 0, screen: "leaderboard" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        url.includes("/live")
+          ? held
+            ? new Promise<Response>((resolve) => {
+                waiting.push(resolve);
+              })
+            : Promise.resolve(board())
+          : Promise.resolve(
+              url.endsWith("/slideshow")
+                ? Response.json({ photos: [], folder: true })
+                : Response.json({
+                    hidden: false,
+                    phase: "individual",
+                    teams: [],
+                    players: [row("p1", 1, "Ann", 50)],
+                    recent: [],
+                  }),
+            ),
+      ),
+    );
+    show();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(screen.getByText("Nova Wushu Holiday Party")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Join the party" })).toBeNull();
+    expect(screen.queryByRole("main", { name: "Slideshow" })).toBeNull();
+    await act(async () => {
+      held = false;
+      for (const w of waiting) w(board());
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(await screen.findByRole("main", { name: "Leaderboard" })).toBeInTheDocument();
+    expect(screen.queryByRole("main", { name: "Slideshow" })).toBeNull();
+  });
+
+  test("S05-AC8: switching to the Leaderboard fetches the standings at once, so ending the night goes straight to Champions with no reveal first", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    localStorage.clear();
+    let ended = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.includes("/live")
+            ? Response.json({ active: false, serverNow: 0, screen: liveScreen })
+            : url.endsWith("/slideshow")
+              ? Response.json({ photos: [], folder: true })
+              : Response.json({
+                  hidden: false,
+                  phase: "team",
+                  players: [row("p1", 1, "Ann", 50)],
+                  recent: [],
+                  teams: [
+                    { id: "t1", rank: 1, name: "Reds", color: 2, points: 300 },
+                    { id: "t2", rank: 2, name: "Blues", color: 3, points: 100 },
+                  ],
+                  ...(ended
+                    ? {
+                        finale: {
+                          points: 300,
+                          teams: [
+                            { teamId: "t1", name: "Reds", color: 2, selfie: null, stickers: [] },
+                          ],
+                        },
+                      }
+                    : {}),
+                }),
+        ),
+      ),
+    );
+    liveScreen = "slideshow";
+    show();
+    expect(await screen.findByRole("region", { name: "Join the party" })).toBeInTheDocument();
+    // The host ends the night: the screen switches before the next standings poll is due.
+    ended = true;
+    liveScreen = "leaderboard";
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SCREEN_POLL_MS);
+    });
+    expect(screen.queryByRole("region", { name: "Team podium" })).toBeNull();
+    expect(screen.queryByText("Tonight's results")).toBeNull();
+    expect(await screen.findByRole("region", { name: "Champions" })).toBeInTheDocument();
+  });
+
+  test("S24-AC17: when a showdown comes to its final step, the TV fetches the standings at once and rolls from them, never from older totals", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    localStorage.setItem("gm-met-teams:holiday-2026", "t1,t2");
+    let step = "results";
+    let paid = false;
+    const view = () => ({
+      active: true,
+      serverNow: Date.now(),
+      screen: "showdown",
+      session: {
+        id: "s",
+        gameId: "g",
+        type: "tap",
+        title: "Tap Off",
+        step,
+        round: 1,
+        rounds: 1,
+        revision: 1,
+      },
+      demo: "",
+      teams: [
+        { id: "t1", name: "Reds", color: 2, score: 50, roundPoints: 50 },
+        { id: "t2", name: "Blues", color: 3, score: 0, roundPoints: 0 },
+      ],
+      game: null,
+      you: null,
+    });
+    const standings = vi.fn(() =>
+      Response.json({
+        hidden: false,
+        phase: "team",
+        players: [],
+        recent: [],
+        teams: [
+          { id: "t1", rank: 1, name: "Reds", color: 2, points: paid ? 150 : 100 },
+          { id: "t2", rank: 2, name: "Blues", color: 3, points: 100 },
+        ],
+      }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.includes("/live")
+            ? Response.json(view())
+            : url.endsWith("/slideshow")
+              ? Response.json({ photos: [], folder: true })
+              : standings(),
+        ),
+      ),
+    );
+    show();
+    await screen.findByRole("region", { name: "Tap Off on the TV" });
+    // The showdown's points land on the totals, and the host moves to the final step
+    // before the TV's next standings poll is due.
+    paid = true;
+    step = "final";
+    const before = standings.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    expect(standings.mock.calls.length).toBeGreaterThan(before);
+    const rows = await screen.findByRole("list", { name: "Team standings" });
+    // Reds held at 100 before the roll: the 50 from this showdown rolls on top.
+    expect(within(rows).getByRole("listitem", { name: /Reds, 100 points/ })).toBeInTheDocument();
+    localStorage.clear();
+  });
+
   test("S31-AC3: once the event ends, the TV shows the winning team's selfie with its stickers; a tie shows each", async () => {
     const team = (id: string, name: string) => ({
       teamId: id,
@@ -130,6 +290,37 @@ describe("DisplayView", () => {
     expect(screen.getByRole("list", { name: "Final standings" })).toHaveTextContent("Reds");
     expect(screen.queryByRole("region", { name: "Join the party" })).toBeNull();
     expect(screen.queryByRole("list", { name: "Latest points" })).toBeNull();
+  });
+
+  test("S31-AC6: ending the night goes from the slideshow straight to the Champions, never a flash of the reveal", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    liveScreen = "slideshow";
+    const teams = [{ id: "t1", rank: 1, name: "Reds", color: 2, points: 300 }];
+    const live = { phase: "team", players: [row("p1", 1, "Mai", 60)], recent: [], teams };
+    const ended = {
+      ...live,
+      finale: {
+        points: 300,
+        teams: [{ teamId: "t1", name: "Reds", color: 2, selfie: null, stickers: [] }],
+      },
+    };
+    serve(live, ended);
+    show();
+    expect(await screen.findByRole("region", { name: "Join the party" })).toBeInTheDocument();
+    // End the night: the TV's screen switches to the leaderboard before its standings
+    // poll knows the night is over. It fetches the standings at once and waits for them.
+    liveScreen = "leaderboard";
+    const seen: string[] = [];
+    const watch = new MutationObserver(() => {
+      if (screen.queryByRole("list", { name: "Team podium" })) seen.push("reveal");
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SCREEN_POLL_MS);
+    });
+    expect(await screen.findByRole("region", { name: "Champions" })).toBeInTheDocument();
+    watch.disconnect();
+    expect(seen).toEqual([]);
   });
 
   test("S05-AC3 S35-AC11: the slideshow shows the QR code and the short URL; the QR code carries the join code, so no code is shown", async () => {
@@ -257,7 +448,7 @@ describe("DisplayView", () => {
     expect(await screen.findByText(/No scores yet/)).toBeInTheDocument();
   });
 
-  test("S35-AC13: the leaderboard reveals the top players, then the teams third, second and first", async () => {
+  test("S35-AC13: the leaderboard reveals the top players, then the teams third, second and first, then the rest", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const teams = [
       { id: "t1", rank: 1, name: "Dragons", color: 1, points: 300 },
@@ -273,14 +464,16 @@ describe("DisplayView", () => {
       within(podium)
         .getAllByRole("listitem")
         .map((li) => li.getAttribute("aria-label"));
-    // Face down at first; 4th place and below show straight away.
+    // Face down at first, with no announcer's lines (Khai, 2026-12-19); 4th place and
+    // below stay hidden until the winners are out, so they don't give the order away.
     expect(names()).toEqual(["1st place", "2nd place", "3rd place"]);
-    expect(screen.getByRole("list", { name: "Places 4 and below" })).toHaveTextContent("Snakes");
+    expect(screen.queryByRole("list", { name: "Places 4 and below" })).toBeNull();
+    expect(screen.queryByText("Tonight's results")).toBeNull();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PLAYERS_MS);
     });
     expect(names()).toEqual(["1st place", "2nd place", "3rd place: Tigers, 100 points"]);
-    expect(screen.getByRole("heading", { name: "In third place…" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Places 4 and below" })).toBeNull();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(REVEAL_MS);
     });
@@ -290,7 +483,8 @@ describe("DisplayView", () => {
       await vi.advanceTimersByTimeAsync(REVEAL_MS);
     });
     expect(names()[0]).toBe("1st place: Dragons, 300 points");
-    expect(screen.getByRole("heading", { name: "And the winners are…" })).toBeInTheDocument();
+    expect(screen.queryByText("And the winners are…")).toBeNull();
+    expect(screen.getByRole("list", { name: "Places 4 and below" })).toHaveTextContent("Snakes");
   });
 
   test("S03-AC8: donations show as toasts on the slideshow", async () => {

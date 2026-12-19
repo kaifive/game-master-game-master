@@ -32,7 +32,9 @@ TV; the event file chooses per game (ADR-040).
 3. **Showdown** (`mode: "live"`, spec 24): three rounds, levels 1 to 3. Every team gets
    the same task on the TV and answers on the captain's phone. Points per round: up to
    50 (a round's share of 150) times the team's own closeness, whatever the other teams
-   did; no answer scores 0 (ADR-045).
+   did; no answer scores 0 (ADR-045). The round runs its full answer time: the phone sends
+   the staff or the cut as it moves, so every team being in doesn't end it early (Khai,
+   2026-12-19).
 4. Answers stay secret until the reveal (S24-AC7); the TV shows who has answered.
    Anything that gives the answer away shows only while it's meant to be seen. A TV or
    phone holding a view from before the start shows Get ready until the next one comes,
@@ -83,7 +85,8 @@ rounds live in the live session (spec 11).
   close it was. The result shows the average closeness.
 - **TV (showdown):** the task big enough for the room, who has answered, then the reveal
   with the right answer marked by a white star and each team's drawn on the scene in its color, each team's
-  answer, how close, and the points.
+  answer, how close, and the points. Staff Angle shows just each team's angle and its
+  points, no "% close" (Khai, 2026-12-19).
 - **Captain phone (showdown):** the same input as solo, with no Lock in: each change is sent, the last one counts, and a reloaded phone shows it.
 - **Demo:** each game's looping TV demo and one line of text (spec 24).
 
@@ -95,6 +98,8 @@ rounds live in the live session (spec 11).
 - [x] AC-4: Nothing that gives an answer away reaches a phone or the TV outside its show time, and answers stay secret until the reveal.
 - Retired with Lion Drum (ADR-044): AC-5, phone-timed taps.
 - [x] AC-6: The event file can run any perception game solo or as a showdown, and both appear in the game library.
+- [x] AC-7: A showdown round runs its full time: the phone sends the staff or the cut as it moves, so every team being in doesn't end the round early (Khai, 2026-12-19).
+- [x] AC-8: Staff Angle's reveal on the TV shows each team's angle and its points, not how many percent close it was (Khai, 2026-12-19).
 
 ## Tests
 

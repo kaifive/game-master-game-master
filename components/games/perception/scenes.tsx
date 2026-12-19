@@ -312,6 +312,8 @@ export function StaffDial({
 const RIB_X0 = 8;
 const RIB_X1 = 192;
 const ribX = (share: number) => RIB_X0 + share * (RIB_X1 - RIB_X0);
+/** Where a cut at `share` sits across the drawn ribbon, in percent of its width. */
+export const ribbonLeft = (share: number) => ribX(share) / 2;
 
 /** Scissors over the ribbon at a share of its length, with a cut line through it. */
 function Snip({ at, color }: { at: number; color: string }) {

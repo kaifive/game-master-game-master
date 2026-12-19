@@ -22,7 +22,7 @@ Each event is a config file in `content/events/` (ADR-003), served at `/[slug]` 
 - **Status:** stored in `events/{slug}.status` and changed only by the admin (Start and End in Controls, spec 07). With nothing stored, an event is `upcoming`. The clock never changes it.
 - **Upcoming:** the page says it's waiting for the host to start the games and lists them, locked (except `alwaysOpen` games, spec 08). Players may join early (join flow: spec 02).
 - **Live:** the player hub (filled in by specs 02, 03, 08).
-- **Ended:** "Thanks for playing" with final team and player standings from the leaderboard summary, or a short note when there are none. Games are closed.
+- **Ended:** "Khai ended the night" (the event file's `host`, or "The night has ended" without one), "Games are closed. Thanks for playing!" and a **View leaderboard** button to the Leaderboard tab. The standings aren't shown straight away (Khai, 2026-12-19). Games are closed.
 - **Quick event:** an event with one game; `/[slug]` is that game.
 - **Home `/`:** "Scan the QR code at your event, or enter a code." Submitting goes to `/join?code=`. A small "Admin" link goes to `/admin`.
 - **`/join?code=` and `/join/CODE`:** an event's join code goes to `/[slug]?code=` (the code rides along for spec 02); game codes join with spec 08; an unknown code goes back home with "We couldn't find that code" and the box ready to retry. `/join` with no code goes home to ask for one, with no error. The TV shows `host/join/CODE`, so a guest whose camera won't scan types one address.
@@ -42,7 +42,7 @@ Each event is a config file in `content/events/` (ADR-003), served at `/[slug]` 
 - [x] AC-3: An unknown event or game shows a friendly not-found page with a way home.
 - [x] AC-4: Every event page renders in the event's style pack and color mode, with its banner showing the event name (no date, ADR-026).
 - [x] AC-5: An event is live from the start (ADR-049, spec 33): its page lists its games, open to play, until the host ends the night.
-- [x] AC-6: An ended event shows "Thanks for playing" with final team and player standings from the leaderboard summary, and a short note when there are none; its games can't be opened.
+- [x] AC-6: An ended event says who ended the night (the event's `host`, or "The night has ended") and that games are closed, with a View leaderboard button rather than the standings; its games can't be opened. The host's name is public.
 - [x] AC-7: A quick event's page is its one game.
 - [x] AC-8: The home page shows the code box and an Admin link; submitting a code goes to `/join?code=` with the code uppercased.
 - [x] AC-9: `/join` (and `/join/CODE`) sends an event's join code to that event (keeping the code), an unknown code back home with "We couldn't find that code", and no code home with no error.

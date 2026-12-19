@@ -161,6 +161,20 @@ export class FirebaseTeamRepo implements TeamRepo {
     });
   }
 
+  async remove(slug: string, teamId: string) {
+    const ref = this.db.doc(fs.team(slug, teamId));
+    await this.db.runTransaction(async (tx) => {
+      const team = await tx.get(ref);
+      if (!team.exists) throw teamErrors.noTeam();
+      // Members go back to no team, then the team and its name go.
+      for (const id of toTeam(team).memberIds)
+        tx.set(this.db.doc(fs.player(slug, id)), { teamId: null }, { merge: true });
+      const key: unknown = team.get("nameKey");
+      if (typeof key === "string") tx.delete(this.db.doc(fs.teamName(slug, key)));
+      tx.delete(ref);
+    });
+  }
+
   async clear(slug: string) {
     // Members go back to no team, then the teams and their names go.
     const batch = this.db.batch();

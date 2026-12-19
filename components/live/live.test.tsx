@@ -1,5 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { PackRoot } from "@/components/packs/judges-table/root";
 import { holiday2026 } from "@/content/events/holiday-2026";
@@ -12,8 +13,9 @@ import { LivePanel } from "./live-phone";
 import { LiveTv, ShowdownScreen, standingsRows, TEAM_IN_MS, TEAMS_HOLD_MS } from "./live-tv";
 import { ANSWERS_MS, REVEAL_WAIT_MS, Reveal, RevealWait, TRUTH_MS } from "./games/shared";
 import { STANDINGS_HOLD_MS, STANDINGS_ROLL_MS, StandingsUpdate } from "./standings-update";
+import { LIVE_RENDERERS } from "./renderers";
 import type { ActiveLiveView, LiveRenderer } from "./types";
-import { IDLE_POLL_MS, LIVE_POLL_MS, useLive } from "./use-live";
+import { crossingPath, FAST_POLL_MS, IDLE_POLL_MS, LIVE_POLL_MS, useLive } from "./use-live";
 
 const wrap = (ui: React.ReactNode) =>
   render(<PackRoot styleRef={holiday2026.style}>{ui}</PackRoot>);
@@ -88,7 +90,10 @@ describe("live hooks (spec 11)", () => {
   test("S11-AC4: polls about every 700 ms while a game runs, every 4 s otherwise, and not while hidden", async () => {
     let on = false;
     const load = vi.fn((): Promise<{ ok: true; data: LiveView }> =>
-      Promise.resolve({ ok: true, data: on ? active() : { ...idle, serverNow: Date.now() } }),
+      Promise.resolve({
+        ok: true,
+        data: on ? active({ serverNow: Date.now() }) : { ...idle, serverNow: Date.now() },
+      }),
     );
     render(<Probe load={load} />);
     await act(async () => {
@@ -118,6 +123,30 @@ describe("live hooks (spec 11)", () => {
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
   });
 
+  test("S27-AC7: the TV polls about every 300 ms while Memory Path is played, so a step shows at once", async () => {
+    const path = active({ session: { ...active().session, type: "path" } });
+    expect(crossingPath(path)).toBe(true);
+    expect(crossingPath(active())).toBe(false);
+    expect(crossingPath({ ...path, session: { ...path.session, step: "results" } })).toBe(false);
+    expect(FAST_POLL_MS).toBeLessThanOrEqual(300);
+    const load = vi.fn((): Promise<{ ok: true; data: LiveView }> =>
+      Promise.resolve({ ok: true, data: path }),
+    );
+    function Fast() {
+      const { view } = useLive(load, { fast: crossingPath });
+      return <p>{view?.active ? "on" : "off"}</p>;
+    }
+    render(<Fast />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const before = load.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(FAST_POLL_MS * 6);
+    });
+    expect(load.mock.calls.length - before).toBeGreaterThanOrEqual(5);
+  });
+
   test("S11-AC5: the device's clock follows the server's time from the replies", async () => {
     vi.setSystemTime(1_000_000);
     const load = (): Promise<{ ok: true; data: LiveView }> =>
@@ -127,6 +156,125 @@ describe("live hooks (spec 11)", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(screen.getByText(/off 61000/)).toBeInTheDocument();
+  });
+});
+
+describe("live replies in order (spec 11)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  type Reply = { ok: true; data: LiveView };
+  /** Replies the test hands out by hand, in any order. */
+  function manual() {
+    const pending: ((r: Reply) => void)[] = [];
+    const load = vi.fn(
+      () =>
+        new Promise<Reply>((resolve) => {
+          pending.push(resolve);
+        }),
+    );
+    return { load, pending };
+  }
+  const at = (serverNow: number, round: number): Reply => ({
+    ok: true,
+    data: active({ serverNow, session: { ...active().session, round } }),
+  });
+
+  function Shown({
+    load,
+    onGame,
+    expose,
+  }: {
+    load: () => Promise<Reply>;
+    onGame?: () => void;
+    expose?: (show: (v: LiveView) => void) => void;
+  }) {
+    const { view, show } = useLive(load);
+    expose?.(show);
+    const game = view?.active ? view.game : null;
+    useEffect(() => {
+      onGame?.();
+    }, [game, onGame]);
+    return <p>{view?.active ? `round ${String(view.session.round)}` : "nothing"}</p>;
+  }
+
+  test("S11-AC9: a slow reply that lands after a newer one is dropped, so the screen never flips back", async () => {
+    const { load, pending } = manual();
+    render(<Shown load={load} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    pending[0]?.(at(1000, 1));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_POLL_MS);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_POLL_MS);
+    });
+    // Two polls in flight: the later one answers first.
+    const [older, newer] = pending.slice(-2);
+    newer?.(at(3000, 3));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText("round 3")).toBeInTheDocument();
+    older?.(at(2000, 2));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText("round 3")).toBeInTheDocument();
+  });
+
+  test("S11-AC9: a poll built before the device's own action's reply doesn't undo it", async () => {
+    const { load, pending } = manual();
+    let show: (v: LiveView) => void = () => undefined;
+    render(
+      <Shown
+        load={load}
+        expose={(s) => {
+          show = s;
+        }}
+      />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    pending[0]?.(at(1000, 1));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_POLL_MS);
+    });
+    // The action's reply comes back; then the poll sent before it lands.
+    act(() => {
+      show(at(2500, 2).data);
+    });
+    pending.at(-1)?.(at(2000, 1));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText("round 2")).toBeInTheDocument();
+  });
+
+  test("S11-AC9: a poll that changes nothing in the game leaves the game the same object, so nothing restarts", async () => {
+    const { load, pending } = manual();
+    const onGame = vi.fn();
+    const game = { board: [1, 2, 3] };
+    render(<Shown load={load} onGame={onGame} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    pending[0]?.({ ok: true, data: active({ serverNow: 1000, game: { ...game } }) });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_POLL_MS);
+    });
+    pending.at(-1)?.({ ok: true, data: active({ serverNow: 1700, game: { ...game } }) });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(onGame).toHaveBeenCalledTimes(2); // null, then the game: never again for a copy
   });
 });
 
@@ -249,6 +397,78 @@ describe("the TV (spec 24)", () => {
     expect(screen.getByText("moving demo")).toBeInTheDocument();
   });
 
+  test("S24-AC18: between rounds of a showdown the TV never brings the teams on again, even on a TV that can't store or was reloaded mid-intro", () => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    const teamsList = () => screen.queryByRole("list", { name: "Teams in this showdown" });
+    const at = (slug: string, view: LiveView) => (
+      <ShowdownScreen
+        slug={slug}
+        view={view}
+        serverNow={() => 0}
+        totals={[]}
+        renderers={{ tap: stand }}
+      />
+    );
+    const intro = active({ session: { ...active().session, step: "intro", round: 0 } });
+    const round2 = active({ session: { ...active().session, step: "play", round: 2 } });
+    const results = active({ session: { ...active().session, step: "results", round: 2 } });
+
+    // Coming to the screen mid-showdown: straight to the game, never the teams.
+    const mid = wrap(at("mid", round2));
+    expect(teamsList()).not.toBeInTheDocument();
+    expect(screen.getByText("tv board")).toBeInTheDocument();
+    mid.unmount();
+
+    // The intro is cut short by the round starting: gone, and not back between rounds.
+    const cut = wrap(at("cut", intro));
+    expect(teamsList()).toBeInTheDocument();
+    cut.rerender(<PackRoot styleRef={holiday2026.style}>{at("cut", round2)}</PackRoot>);
+    expect(teamsList()).not.toBeInTheDocument();
+    cut.rerender(<PackRoot styleRef={holiday2026.style}>{at("cut", results)}</PackRoot>);
+    cut.rerender(<PackRoot styleRef={holiday2026.style}>{at("cut", idle)}</PackRoot>);
+    expect(teamsList()).not.toBeInTheDocument();
+    cut.unmount();
+
+    // Reloaded part way through the intro: met already, so not again.
+    const half = wrap(at("half", intro));
+    expect(teamsList()).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(TEAM_IN_MS);
+    });
+    half.unmount();
+    wrap(at("half", round2)).unmount();
+    wrap(at("half", intro));
+    expect(teamsList()).not.toBeInTheDocument();
+  });
+
+  test("S24-AC18: a TV whose browser can't store still meets the teams only once a page load", () => {
+    vi.useFakeTimers();
+    const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const intro = active({ session: { ...active().session, step: "intro", round: 0 } });
+    const at = () => (
+      <ShowdownScreen
+        slug="nostore"
+        view={intro}
+        serverNow={() => 0}
+        totals={[]}
+        renderers={{ tap: stand }}
+      />
+    );
+    const first = wrap(at());
+    expect(screen.getByRole("list", { name: "Teams in this showdown" })).toBeInTheDocument();
+    first.unmount();
+    wrap(at());
+    expect(screen.queryByRole("list", { name: "Teams in this showdown" })).not.toBeInTheDocument();
+    get.mockRestore();
+    set.mockRestore();
+  });
+
   test("S24-AC14: a round's results come in beats: face down, each team's answer, the right answer, then the points", () => {
     vi.useFakeTimers();
     const results = active({
@@ -355,6 +575,34 @@ describe("the TV (spec 24)", () => {
       />,
     );
     expect(screen.getByText("tv board")).toBeInTheDocument();
+  });
+
+  test("S24-AC16: when a TV that has met the teams gets its standings after the Showdown screen came on, the menu stays put: nothing on it starts over", () => {
+    localStorage.setItem("gm-met-teams:party", "t1,t2");
+    const menu = [{ id: "fly", title: "Fly-by Count", type: "flyby" }];
+    const at = (totals: { id: string; name: string; color: number; points: number }[]) => (
+      <PackRoot styleRef={holiday2026.style}>
+        <ShowdownScreen
+          slug="party"
+          view={idle}
+          serverNow={() => 0}
+          totals={totals}
+          renderers={{ tap: stand }}
+          menu={menu}
+        />
+      </PackRoot>
+    );
+    const { rerender } = render(at([]));
+    const before = screen.getByRole("region", { name: "Showdowns" });
+    rerender(
+      at([
+        { id: "t1", name: "Reds", color: 1, points: 300 },
+        { id: "t2", name: "Blues", color: 2, points: 500 },
+      ]),
+    );
+    expect(screen.queryByRole("list", { name: "Teams in this showdown" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Showdowns" })).toBe(before);
+    localStorage.clear();
   });
 
   test("S24-AC9: a TV signed in as the host starts a showdown from the menu, and steps it with its own buttons", async () => {
@@ -524,6 +772,21 @@ describe("the TV (spec 24)", () => {
     expect(screen.getByText("Your captain puts it in on their phone.")).toBeInTheDocument();
     // No drawn people calling out answers any more (Khai, 2026-12-19).
     expect(screen.queryByText("7!")).toBeNull();
+  });
+
+  test("S24-AC19: Cut the Ribbon's demo phone is the real phone: the ask, the ribbon tapped where to cut, no buttons and no Sent", () => {
+    const ribbon = LIVE_RENDERERS.ribbon;
+    if (!ribbon) throw new Error("ribbon");
+    setReducedMotion(true);
+    wrap(<DemoFrame renderer={ribbon} line="Cut it." />);
+    setReducedMotion(false);
+    const phone = screen.getByTestId("demo-phone");
+    expect(phone).toHaveTextContent("Cut it 1/3 of the way along");
+    expect(phone).toHaveTextContent("Tap where to cut. Tap again to move.");
+    expect(phone.querySelector("svg")).not.toBeNull();
+    expect(phone.querySelector("[data-tapped]")).toBeNull();
+    expect(phone).not.toHaveTextContent("Sent");
+    expect(phone).not.toHaveTextContent("%");
   });
 
   const rows = standingsRows(

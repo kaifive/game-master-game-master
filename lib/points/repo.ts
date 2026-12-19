@@ -53,6 +53,8 @@ export interface BoardRepo {
   remove(slug: string, playerId: string): Promise<void>;
   /** Merges into a team's row; a row without a name yet isn't shown. */
   upsertTeam(slug: string, row: TeamRowPatch): Promise<void>;
+  /** A deleted team's row goes (S03-AC13). */
+  removeTeam(slug: string, teamId: string): Promise<void>;
   addRecent(slug: string, award: RecentAward): Promise<void>;
   /** Players and named teams highest first, and the newest awards first (at most RECENT_LIMIT). */
   read(slug: string): Promise<Board>;

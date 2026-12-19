@@ -175,6 +175,11 @@ export class MemoryBoardRepo implements BoardRepo {
     return Promise.resolve();
   }
 
+  removeTeam(slug: string, teamId: string) {
+    this.teamBoard(slug).delete(teamId);
+    return Promise.resolve();
+  }
+
   addRecent(slug: string, award: RecentAward) {
     const list = (this.recent.get(slug) ?? []).filter((a) => a.id !== award.id);
     this.recent.set(slug, [...list, award]);

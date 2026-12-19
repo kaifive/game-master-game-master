@@ -1,11 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { clockOffset, keepBest, wakeAt, type ClockSample, type LiveView } from "@/lib/live";
+import {
+  clockOffset,
+  keepBest,
+  keepSame,
+  wakeAt,
+  type ClockSample,
+  type LiveView,
+} from "@/lib/live";
 
 /** How often the live view is fetched while a game runs, and otherwise (S11-AC4). */
 export const LIVE_POLL_MS = 700;
 export const IDLE_POLL_MS = 4000;
+/** How often the TV fetches while it needs to keep right up, as Memory Path does (S27-AC7). */
+export const FAST_POLL_MS = 300;
+
+/**
+ * Memory Path being played: the TV fetches every FAST_POLL_MS so a team's
+ * step shows at once (Khai, 2026-12-19: "memory path laggy"). Only the TV
+ * asks for it; phones get their own step in the reply.
+ */
+export const crossingPath = (v: { active: boolean; session?: unknown }): boolean => {
+  const s = (v as { session?: { type?: string; step?: string } }).session;
+  return v.active && s?.type === "path" && s.step === "play";
+};
 /** How long after a round's boundary the extra fetch goes, so the server is past it too. */
 const WAKE_SLACK_MS = 40;
 
@@ -19,6 +38,12 @@ const wallNow = () => Date.now();
  * 700 ms while a game runs and every 4 s otherwise, not while the tab is
  * hidden, and estimates the server clock from the replies. `serverNow()`
  * is the server's time on this device.
+ *
+ * Replies land in order (S11-AC9): polls overlap on slow wifi, so one sent
+ * earlier, or built at an earlier server time than what's shown (say, before
+ * this device's own action), is dropped rather than flipping the screen back.
+ * Parts of the view that didn't change keep their identity, so nothing keyed
+ * on them restarts when a poll lands.
  */
 export function useLive<V extends { serverNow: number; active: boolean } = LiveView>(
   load: () => Promise<Result<V>>,
@@ -26,11 +51,14 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
     activeMs = LIVE_POLL_MS,
     idleMs = IDLE_POLL_MS,
     busy,
+    fast,
   }: {
     activeMs?: number;
     idleMs?: number;
     /** Also poll fast while this says so, as the TV does for a raffle being drawn (spec 32). */
     busy?: (view: V) => boolean;
+    /** Poll every FAST_POLL_MS while this says so (S27-AC7). */
+    fast?: (view: V) => boolean;
   } = {},
 ) {
   const [view, setView] = useState<V | null>(null);
@@ -38,13 +66,26 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
   const samples = useRef<ClockSample[]>([]);
   const [offset, setOffset] = useState(0);
   const active = view !== null && (view.active || (busy?.(view) ?? false));
+  /** Requests sent so far, and the newest one (by send order and server time) shown. */
+  const sent = useRef(0);
+  const shown = useRef({ seq: 0, serverNow: -Infinity });
+  const quick = view !== null && (fast?.(view) ?? false);
   const loadRef = useRef(load);
   useEffect(() => {
     loadRef.current = load;
   }, [load]);
 
+  /** Shows a view unless something newer is already shown. */
+  const apply = useCallback((seq: number, next: V) => {
+    const last = shown.current;
+    if (seq < last.seq || next.serverNow < last.serverNow) return;
+    shown.current = { seq, serverNow: next.serverNow };
+    setView((prev) => keepSame(prev, next));
+  }, []);
+
   const refresh = useCallback(async () => {
-    const sent = wallNow();
+    const seq = ++sent.current;
+    const at = wallNow();
     const res = await loadRef.current();
     const received = wallNow();
     if (!res.ok) {
@@ -52,10 +93,10 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
       return;
     }
     setError(null);
-    samples.current = keepBest(samples.current, { sent, received, server: res.data.serverNow });
+    samples.current = keepBest(samples.current, { sent: at, received, server: res.data.serverNow });
     setOffset(clockOffset(samples.current));
-    setView(res.data);
-  }, []);
+    apply(seq, res.data);
+  }, [apply]);
 
   useEffect(() => {
     void refresh();
@@ -63,7 +104,7 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
       () => {
         if (!document.hidden) void refresh();
       },
-      active ? activeMs : idleMs,
+      quick ? FAST_POLL_MS : active ? activeMs : idleMs,
     );
     const onShow = () => {
       if (!document.hidden) void refresh();
@@ -73,7 +114,7 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [refresh, active, activeMs, idleMs]);
+  }, [refresh, active, quick, activeMs, idleMs]);
 
   // Fetches again just after the round's next start, end of show or close, so a
   // screen never draws a moment from a view fetched before it.
@@ -91,10 +132,14 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
     };
   }, [due, offset, refresh]);
 
-  // Replaces the view at once with a reply to this device's own action.
-  const show = useCallback((next: V) => {
-    setView(next);
-  }, []);
+  // Replaces the view at once with a reply to this device's own action; polls
+  // already on their way were built before it, so they're dropped.
+  const show = useCallback(
+    (next: V) => {
+      apply(sent.current, next);
+    },
+    [apply],
+  );
   const serverNow = useCallback(() => wallNow() + offset, [offset]);
   return { view, error, refresh, show, serverNow };
 }

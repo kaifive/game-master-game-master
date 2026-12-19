@@ -11,7 +11,7 @@ import type { RaffleView } from "@/lib/guests";
 import { TvHostBar, TvViewMenu, type MenuGame, type TvHost } from "@/components/live/game-menu";
 import { ShowdownScreen } from "@/components/live/live-tv";
 import type { LiveRenderer } from "@/components/live/types";
-import { useLive } from "@/components/live/use-live";
+import { crossingPath, useLive } from "@/components/live/use-live";
 
 /** How often the TV checks which screen to show between showdowns, so a switch lands quickly. */
 export const SCREEN_POLL_MS = 1500;
@@ -24,6 +24,9 @@ import { QrCode } from "./qr";
 import { Reveal } from "./reveal";
 
 export const DISPLAY_POLL_MS = 3000;
+
+/** Standings, and whether the Leaderboard (or a showdown's final step) was on when asked for. */
+type Stamped = DisplayStandings & { board: boolean; final: boolean };
 
 type Props = {
   slug: string;
@@ -230,11 +233,6 @@ function useTvHost(slug: string) {
 function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Props) {
   const { Banner } = useSlots();
   const announce = useAnnouncements();
-  const load = useCallback(async () => {
-    const res = await standingsApi.display(slug);
-    return res.ok ? res.data : null;
-  }, [slug]);
-  const data = usePoll(load, DISPLAY_POLL_MS, announce);
   const signedIn = useTvHost(slug);
   // The host switches the TV between the leaderboard and the showdown (S24-AC9).
   const loadLive = useCallback(
@@ -245,7 +243,24 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
   const live = useLive<LiveView | AdminLiveView>(loadLive, {
     idleMs: SCREEN_POLL_MS,
     busy: rafflePolling,
+    fast: crossingPath,
   });
+  const known = live.view !== null;
+  const onBoard = live.view?.screen === "leaderboard";
+  const onFinal = live.view?.active === true && live.view.session.step === "final";
+  // Each load says whether the Leaderboard was on when it was asked for, so the
+  // Leaderboard only draws standings fetched after it came on. Coming on fetches them
+  // at once (a new load polls at once): ending the night goes straight to Champions,
+  // with no reveal from older standings first.
+  // They wait for the screen, so the first one is asked for knowing it. A showdown's
+  // final step fetches them at once too, so its standings roll from totals that
+  // already hold its points (S24-AC17).
+  const load = useCallback(async (): Promise<Stamped | null> => {
+    if (!known) return null;
+    const res = await standingsApi.display(slug);
+    return res.ok ? { ...res.data, board: onBoard, final: onFinal } : null;
+  }, [slug, known, onBoard, onFinal]);
+  const data = usePoll(load, DISPLAY_POLL_MS, announce);
   const [busy, setBusy] = useState(false);
   const admin = signedIn && live.view && "games" in live.view ? live.view : null;
   const host: TvHost | null = admin
@@ -289,7 +304,18 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
     />
   );
   const banner = bannerOf("lg");
-  if (view?.screen === "raffle")
+  // Nothing drawn from a guess (S05-AC8): until the TV knows what the host put on, and
+  // has the standings to go with it, it shows just the banner, never a slideshow
+  // that's swapped out a moment later.
+  if (!view || !data || (onBoard && !data.board))
+    return (
+      <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
+        {banner}
+        <div />
+        {hostBar}
+      </div>
+    );
+  if (view.screen === "raffle")
     return (
       <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
         {banner}
@@ -297,7 +323,7 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
         {hostBar}
       </div>
     );
-  if (view?.screen === "showdown")
+  if (view.screen === "showdown")
     return (
       <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
         {banner}
@@ -306,7 +332,8 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
             slug={slug}
             view={view}
             serverNow={live.serverNow}
-            totals={data && !data.hidden ? data.teams : []}
+            totals={!data.hidden ? data.teams : []}
+            totalsReady={!onFinal || data.final}
             menu={showdowns}
             host={host}
             {...(renderers ? { renderers } : {})}
@@ -316,11 +343,11 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
       </div>
     );
   // The end of the night: the results, revealed, and nothing else (QA, 2026-12-18).
-  if (view?.screen === "leaderboard")
+  if (view.screen === "leaderboard")
     return (
       <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
         {banner}
-        {ended && data ? (
+        {ended ? (
           <div className="grid min-h-0 grid-cols-[1fr_minmax(0,22rem)] gap-10 px-8 py-6">
             <main aria-label="Leaderboard" className="min-h-0 overflow-hidden text-2xl">
               <Board data={data} />
@@ -332,14 +359,14 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
           </div>
         ) : (
           <main aria-label="Leaderboard" className="min-h-0 overflow-hidden text-2xl">
-            {data && <Board data={data} />}
+            <Board data={data} />
           </main>
         )}
         {hostBar}
       </div>
     );
   const top =
-    data && !data.hidden && !ended
+    !data.hidden && !ended
       ? data.players.slice(0, SIDE_TOP).map((p) => ({
           id: p.id,
           rank: p.rank,

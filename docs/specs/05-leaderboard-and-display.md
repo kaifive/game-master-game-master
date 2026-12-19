@@ -40,6 +40,7 @@ Display uses the event's style pack; the whole page scales with the screen width
 - [x] AC-5: Each new award since the last update shows as a toast, a replay's marked "new best"; the first load shows none.
 - [x] AC-6: When a different player takes first place, a lead-change callout plays.
 - [x] AC-7: The phone's leaderboard shows without joining, and the join page links to it ("Just looking? See the leaderboard").
+- [x] AC-8: The TV draws nothing from a guess: until it knows which screen the host put on, and has the standings, it shows only the banner (no slideshow flashing up first). Coming to the Leaderboard fetches the standings at once and waits for them, so ending the night goes straight to Champions with no reveal from older standings first (Khai, 2026-12-19).
 
 ## Tests
 

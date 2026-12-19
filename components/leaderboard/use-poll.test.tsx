@@ -39,4 +39,30 @@ describe("usePoll", () => {
     hidden.mockRestore();
     vi.useRealTimers();
   });
+
+  test("S11-AC9: a slow load that lands after a newer one is dropped", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const pending: ((v: string) => void)[] = [];
+    const load = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          pending.push(resolve);
+        }),
+    );
+    const { result } = renderHook(() => usePoll(load, 1000));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(pending.length).toBe(2);
+    await act(async () => {
+      pending[1]?.("new");
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await act(async () => {
+      pending[0]?.("old");
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current).toBe("new");
+    vi.useRealTimers();
+  });
 });

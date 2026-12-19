@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { LiveView } from "@/lib/live";
 import { cx } from "@/lib/ui";
 import { REVEAL_WAIT_MS, RevealWait, Swatch } from "./games/shared";
@@ -41,27 +41,26 @@ type IntroTeam = { id: string; name: string; color: number };
 function TeamsIntro({
   teams,
   skip,
-  onDone,
   children,
 }: {
   teams: readonly IntroTeam[];
   skip: boolean;
-  onDone?: () => void;
   children: ReactNode;
 }) {
   const total = teams.length * TEAM_IN_MS + TEAMS_HOLD_MS;
   const [done, setDone] = useState(skip);
+  // Skipped part way (a round started under it): done for good, never back on (S24-AC16).
+  if (skip && !done) setDone(true);
   useEffect(() => {
-    if (skip) return;
+    if (done) return;
     const id = setTimeout(() => {
       setDone(true);
-      onDone?.();
     }, total);
     return () => {
       clearTimeout(id);
     };
-  }, [total, skip, onDone]);
-  if (done) return <>{children}</>;
+  }, [total, done]);
+  if (done || skip) return <>{children}</>;
   return (
     <div className="grid justify-items-center gap-[4vh] py-[4vh]">
       <p className="m-0 font-gm-display text-[clamp(1.8rem,5vh,4rem)] font-bold">Meet the teams</p>
@@ -97,10 +96,17 @@ export function LiveTv({
   renderers = LIVE_RENDERERS,
   teamsIntro = false,
   revealWait = REVEAL_WAIT_MS,
+  totalsReady = true,
 }: {
   view: ActiveLiveView;
   serverNow: () => number;
   totals?: readonly TeamTotal[];
+  /**
+   * Whether `totals` were fetched since the final step came on: the standings
+   * update waits for them, so it never starts from totals without this
+   * showdown's points and then jumps (S24-AC17).
+   */
+  totalsReady?: boolean;
   renderers?: Readonly<Record<string, LiveRenderer>>;
   /** Whether the intro opens on the teams before the demo (the dev gallery's "teams" moment). */
   teamsIntro?: boolean;
@@ -153,7 +159,7 @@ export function LiveTv({
           <p className="m-0 font-gm-display text-[clamp(1.6rem,4vh,3rem)] font-bold">
             Team standings for the whole party
           </p>
-          <StandingsUpdate rows={standingsRows(view, totals)} />
+          {totalsReady && <StandingsUpdate rows={standingsRows(view, totals)} />}
         </>
       )}
     </section>
@@ -163,37 +169,50 @@ export function LiveTv({
 /** Where a TV remembers it has shown Meet the teams for these teams. */
 const metKey = (slug: string) => `gm-met-teams:${slug}`;
 
+/** Teams met on this page load: the fallback for a TV whose browser can't store (S24-AC16). */
+const metHere = new Map<string, Set<string>>();
+
+/** The teams this TV has met tonight, from storage and from this page load. */
+function metTeams(slug: string): Set<string> {
+  const met = new Set(metHere.get(slug) ?? []);
+  try {
+    for (const id of (localStorage.getItem(metKey(slug)) ?? "").split(",")) if (id) met.add(id);
+  } catch {
+    // Storage blocked: this page load's memory still counts.
+  }
+  return met;
+}
+
 /**
  * Whether this TV should play Meet the teams for these teams: only the first
  * time it comes to the Showdown screen in the night (Khai, 2026-12-19). It's
- * remembered on the TV, by the teams, so new teams are met again; null while
- * it's still being looked up.
+ * remembered on the TV, team by team, so only a new team brings it back; it
+ * counts as met as soon as it starts, so a reload or a hiccup mid-intro
+ * doesn't play it again (S24-AC16). Null while it's still being looked up.
  */
 function useMeetTeams(slug: string | undefined, teams: readonly IntroTeam[]) {
-  const key = teams
-    .map((t) => t.id)
-    .sort()
-    .join(",");
+  const ids = teams.map((t) => t.id).sort();
+  const key = ids.join(",");
   const [meet, setMeet] = useState<boolean | null>(null);
   // Decided once, as soon as the teams are known (the standings may still be loading).
   if (meet === null && key !== "" && typeof window !== "undefined") {
-    let met = !slug;
-    try {
-      met ||= localStorage.getItem(metKey(slug ?? "")) === key;
-    } catch {
-      met = false;
-    }
-    setMeet(!met);
+    const met = slug ? metTeams(slug) : null;
+    setMeet(met !== null && !ids.every((id) => met.has(id)));
   }
-  const done = useCallback(() => {
-    if (!slug) return;
+  useEffect(() => {
+    if (!slug || meet !== true) return;
+    const met = metTeams(slug);
+    for (const id of ids) met.add(id);
+    metHere.set(slug, met);
     try {
-      localStorage.setItem(metKey(slug), key);
+      localStorage.setItem(metKey(slug), [...met].join(","));
     } catch {
-      // A TV that can't remember meets the teams each time it comes back.
+      // A TV that can't store remembers for this page load only.
     }
-  }, [slug, key]);
-  return { meet, done };
+    // Only when the intro starts: `ids` is read fresh from `key`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, meet, key]);
+  return meet;
 }
 
 /**
@@ -210,6 +229,7 @@ export function ShowdownScreen({
   renderers,
   menu = [],
   host = null,
+  totalsReady = true,
 }: {
   /** The event, so the TV remembers it has met these teams. */
   slug?: string;
@@ -221,22 +241,24 @@ export function ShowdownScreen({
   menu?: readonly MenuGame[];
   /** The host's controls, when the TV is signed in as the host. */
   host?: TvHost | null;
+  /** Whether `totals` are fresh for the final step (S24-AC17). */
+  totalsReady?: boolean;
 }) {
   const teams: readonly IntroTeam[] = view.active ? view.teams : totals;
-  const { meet, done } = useMeetTeams(slug, teams);
+  const meet = useMeetTeams(slug, teams);
+  // Never in the middle of a showdown: between rounds the teams aren't met again (S24-AC16).
+  const midGame = view.active && view.session.step !== "intro";
   if (meet === null && teams.length > 0) return null;
+  // Keyed only on whether the teams come on: once the standings arrive for a TV that
+  // has met them, the menu or game already showing stays put, not drawn again (S24-AC16).
   return (
-    <TeamsIntro
-      key={meet === null ? "none" : "met"}
-      teams={teams}
-      skip={meet !== true}
-      onDone={done}
-    >
+    <TeamsIntro key={meet === true ? "meet" : "skip"} teams={teams} skip={meet !== true || midGame}>
       {view.active ? (
         <LiveTv
           view={view}
           serverNow={serverNow}
           totals={totals}
+          totalsReady={totalsReady}
           {...(renderers ? { renderers } : {})}
         />
       ) : (

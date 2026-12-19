@@ -106,7 +106,6 @@ describe("buzzer round (spec 12)", () => {
     // Everyone who buzzed was wrong: reopen for t3 and t4.
     expect(hostAct(m, s, "right", T0 + 3100)).toMatchObject({ ok: false });
     s = host(s, "reopen", T0 + 4000);
-    expect(buzz(s, "t1", T0 + 4100)).toMatchObject({ ok: false });
     s = ok(buzz(s, "t4", T0 + 4300));
     expect(state(s).buzzes.at(-1)).toMatchObject({ teamId: "t4", after: 300 });
     s = host(s, "right", T0 + 5000);
@@ -262,6 +261,41 @@ describe("buzzer round (spec 12)", () => {
         questions: [{ id: "x", prompt: "Who dis?", answer: "A", pointAt: { x: 120, y: 5 } }],
       }),
     ).toThrow();
+  });
+
+  it("S12-AC10: Reopen buzzers restarts the question: everyone can buzz again, even when every team was wrong", () => {
+    let s = host(begin(3), "open", T0 + 1000);
+    s = ok(buzz(s, "t1", T0 + 1100));
+    s = ok(buzz(s, "t2", T0 + 1200));
+    s = ok(buzz(s, "t3", T0 + 1300));
+    // A red press earlier would have locked t3 out: a restart forgets it too.
+    s = host(s, "wrong", T0 + 2000);
+    s = host(s, "wrong", T0 + 2100);
+    s = host(s, "wrong", T0 + 2200);
+    const h = controlsView(m, s, T0 + 2300, "showdown").host as BuzzerHostView;
+    expect(h.canReopen).toBe(true);
+    s = host(s, "reopen", T0 + 3000);
+    expect(state(s)).toMatchObject({
+      phase: "open",
+      openedAt: T0 + 3000,
+      buzzes: [],
+      results: {},
+      early: {},
+      winner: null,
+    });
+    expect(tvView(s, T0 + 3000).game).toMatchObject({ upNext: null, answer: null, buzzes: [] });
+    s = ok(buzz(s, "t1", T0 + 3400));
+    expect(state(s).buzzes).toEqual([{ teamId: "t1", at: T0 + 3400, after: 400 }]);
+    s = host(s, "right", T0 + 4000);
+    const paid = next(m, s, T0 + 5000);
+    expect(paid.ok && paid.award?.points).toEqual({ t1: 200, t2: 0, t3: 0 });
+    // Undo takes the restart back, judging and all.
+    let u = host(begin(3), "open", T0 + 1000);
+    u = ok(buzz(u, "t1", T0 + 1100));
+    u = host(u, "wrong", T0 + 2000);
+    u = host(u, "reopen", T0 + 3000);
+    u = host(u, "undo", T0 + 3100);
+    expect(state(u).results).toEqual({ t1: "wrong" });
   });
 
   it("S12-AC9: every later photo in the round loads ahead from the first question, so a big file is ready by its turn", () => {

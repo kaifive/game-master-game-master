@@ -238,6 +238,36 @@ describe("the TV slideshow (spec 35)", () => {
     );
   });
 
+  test("S11-AC9: the 2-minute relist bringing the same photos doesn't hold up the slide that's due", async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const list = () =>
+      Response.json({ photos: [photo("a"), photo("b"), photo("c")], folder: true });
+    // The first listing is slow, so the slides run 3 s out of step with the relist.
+    const fetch = vi.fn(() =>
+      calls++ === 0
+        ? new Promise<Response>((resolve) => {
+            setTimeout(() => {
+              resolve(list());
+            }, 3000);
+          })
+        : Promise.resolve(list()),
+    );
+    vi.stubGlobal("fetch", fetch);
+    vi.spyOn(Math, "random").mockReturnValue(0.999);
+    wrap(<SlideshowMain slug="holiday-2026" hint={false} />);
+    await tick(3000);
+    expect(shown().length).toBe(1);
+
+    // Slides change at 3 s + 8 s each; the relist lands at 120 s, mid-slide.
+    for (let t = 3000; t < 122_900; t += 100) await tick(100);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const before = JSON.stringify(stack());
+    await tick(200);
+    expect(JSON.stringify(stack())).not.toEqual(before);
+    vi.restoreAllMocks();
+  });
+
   test("S35-AC7 S35-AC21: beside the prints, the event name, the join QR code and the top 5 players; no board when scores are hidden", async () => {
     let hidden = false;
     const players = Array.from({ length: 8 }, (_, i) => ({

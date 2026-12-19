@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef, useState } from "react";
+
 import { CrossIcon } from "@/components/icons/game";
 import { DEMO_LOOP_MS, DemoTeam, useDemoClock } from "./demo-kit";
 import { Present } from "./flyby";
@@ -17,7 +19,7 @@ import {
   useServerTime,
 } from "./shared";
 
-/** Memory Path, Present Shuffle, Snowball to 21 and Land Mass (spec 27): teams take turns. */
+/** Memory Path, Present Shuffle, Snowball and Land Mass (spec 27): teams take turns. */
 
 const nameOf = (view: ActiveLiveView, id: string | null) =>
   view.teams.find((t) => t.id === id)?.name ?? "";
@@ -64,7 +66,7 @@ function Order({
   );
 }
 
-// ---- Snowball to 21
+// ---- Snowball
 
 function To21Tv({ view, game, serverNow, revealed }: LiveTvProps) {
   const g = game as To21View | null;
@@ -100,7 +102,13 @@ function To21Tv({ view, game, serverNow, revealed }: LiveTvProps) {
       )}
       {/* The snowball holds the middle; the last turns fill in beside it, so nothing shifts (QA, 2026-12-18). */}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-[4vw]">
-        <span aria-hidden="true" />
+        {/* Each round has its own target (S27-AC5), so it's said big beside the snowball. */}
+        <p className="m-0 grid justify-items-end gap-[0.5vh] justify-self-end text-right font-gm-display font-bold">
+          <span className="text-[clamp(1.2rem,3.4vh,2.6rem)] text-gm-text-muted">Make exactly</span>
+          <span className="text-[clamp(3rem,13vh,9rem)] leading-none text-gm-tile-correct tabular-nums">
+            {g.target}
+          </span>
+        </p>
         <div
           aria-label={`The snowball is at ${String(g.count)}`}
           className={cx(
@@ -394,15 +402,15 @@ function PathTv({ view, game, serverNow, revealed }: LiveTvProps) {
       </div>
     );
   // What's happening above the board, the board in the middle, the teams under it (Khai, 2026-12-18).
-  const lighting = showing ? litCount(g, now) : undefined;
+  // By the TV's own clock: lit square by square while it shows, then none, even if
+  // this view was fetched while it showed (S27-AC7).
+  const lighting = showing ? litCount(g, now) : 0;
   return (
     <div className="grid justify-items-center gap-[1.6vh]">
       <Headline>
         {showing ? (
           <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
-            {lighting !== undefined && lighting < g.length
-              ? "Remember the path…"
-              : "Take a good look!"}
+            {lighting < g.length ? "Remember the path…" : "Take a good look!"}
           </p>
         ) : g.out ? (
           <p
@@ -430,7 +438,7 @@ function PathTv({ view, game, serverNow, revealed }: LiveTvProps) {
       <PathGrid
         g={g}
         size="tv"
-        {...(lighting !== undefined ? { lighting } : {})}
+        lighting={lighting}
         here={g.crossing !== null ? colorOf(view, g.crossing) : null}
       />
       <Order
@@ -452,10 +460,41 @@ const ARROWS: ["left" | "up" | "right", string, string][] = [
   ["right", "→", "Right"],
 ];
 
+/**
+ * Arrows tapped while a step is on its way wait their turn and go in, in
+ * order, so a quick player never loses a tap (Khai, 2026-12-19: "memory path
+ * laggy"; S27-AC7). A reply that ends the team's turn drops the rest.
+ */
+function useStepQueue(send: LiveControllerProps["send"], me: string, progress: number) {
+  const queue = useRef<string[]>([]);
+  const running = useRef(false);
+  // Where the squares stood at the first tap, and the taps since: the count on the
+  // phone moves with every tap and never runs ahead of the server's.
+  const [ahead, setAhead] = useState<{ from: number; taps: number } | null>(null);
+  const tap = (dir: string) => {
+    queue.current.push(dir);
+    setAhead((a) => (a ? { ...a, taps: a.taps + 1 } : { from: progress, taps: 1 }));
+    if (running.current) return;
+    running.current = true;
+    void (async () => {
+      for (let next = queue.current.shift(); next !== undefined; next = queue.current.shift()) {
+        const reply = await send({ dir: next });
+        const g = (reply as { game?: PathView | null } | null | undefined)?.game;
+        // Refused, or that step ended the turn: the taps after it mean nothing now.
+        if (reply === null || (g && (!g.myTurn || g.results[me] !== undefined))) queue.current = [];
+      }
+      running.current = false;
+      setAhead(null);
+    })();
+  };
+  return { tap, shown: ahead ? Math.max(progress, ahead.from + ahead.taps) : progress };
+}
+
 /** The phone is just arrows: the path is on the TV, so nothing to scroll (Khai, 2026-11-24). */
-function PathController({ view, game, serverNow, revealed, send, busy }: LiveControllerProps) {
+function PathController({ view, game, serverNow, revealed, send }: LiveControllerProps) {
   const g = game as PathView | null;
   const now = useServerTime(serverNow, !revealed);
+  const steps = useStepQueue(send, view.you?.teamId ?? "", g?.progress.length ?? 0);
   if (!g) return null;
   if (revealed) return <PhoneResult view={view} />;
   if (now < g.showEndsAt)
@@ -491,7 +530,7 @@ function PathController({ view, game, serverNow, revealed, send, busy }: LiveCon
   return (
     <section aria-label="Your crossing" className="grid gap-4">
       <p className="m-0 text-center font-gm-display text-2xl font-bold">
-        Your turn! {g.progress.length} of {g.length}
+        Your turn! {Math.min(g.length, steps.shown)} of {g.length}
       </p>
       <p className="m-0 text-center text-gm-text-muted">Watch the TV and step along the path.</p>
       <TimeLeft closesAt={g.stepEndsAt} now={now} total={g.stepMs} />
@@ -501,8 +540,9 @@ function PathController({ view, game, serverNow, revealed, send, busy }: LiveCon
             key={dir}
             type="button"
             aria-label={label}
-            disabled={busy}
-            onClick={() => void send({ dir })}
+            onClick={() => {
+              steps.tap(dir);
+            }}
             className={cx(
               bigButton,
               "grid min-h-24 place-items-center bg-gm-tile-present pb-[0.15em] text-6xl leading-none text-gm-tile-present-ink shadow-md ring-1 ring-gm-border",

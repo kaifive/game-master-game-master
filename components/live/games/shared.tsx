@@ -411,7 +411,7 @@ export function NumberPad({
   prompt: ReactNode;
   window: WindowView;
   now: number;
-  send: (move: unknown) => Promise<void>;
+  send: (move: unknown) => Promise<unknown>;
   busy: boolean;
   negative?: boolean;
   max?: number;
@@ -452,7 +452,7 @@ export function StopButton({
 }: {
   startsAt: number;
   serverNow: () => number;
-  send: (move: unknown) => Promise<void>;
+  send: (move: unknown) => Promise<unknown>;
   label?: string;
   /** Show the time stopped on the button at once (Last Second); Blind Stop keeps it hidden. */
   showTime?: boolean;
@@ -537,7 +537,7 @@ export const DRAFT_MS = 400;
  * wifi is made good by the next change or by the send as time runs out (QA,
  * 2026-11-25: answers sent only at the end were lost on a slow network).
  */
-export function useDraftAnswer(send: (move: unknown) => Promise<void>) {
+export function useDraftAnswer(send: (move: unknown) => Promise<unknown>) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {

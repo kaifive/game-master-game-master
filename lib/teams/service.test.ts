@@ -8,6 +8,7 @@ import { MemoryTeamRepo, MemoryTeamSummaryRepo } from "./repo.memory";
 import {
   changeCaptain,
   currentTeams,
+  deleteTeam,
   dropFromTeam,
   isCaptain,
   joinTeam,
@@ -70,6 +71,30 @@ describe("teams", () => {
     expect(
       (await failure(setPhase(deps, { ...event, scoring: "team" }, "individual"))).status,
     ).toBe(400);
+  });
+
+  it("S03-AC13: the host deletes a team: its members go back to no team and it leaves the standings", async () => {
+    await makeCaptain(deps, event, id("Mai"));
+    await makeCaptain(deps, event, id("Bao"));
+    const [mai, bao] = (await teamsView(deps, event, null)).teams;
+    if (!mai || !bao) throw new Error("no teams");
+    await moveToTeam(deps, event, id("Lan"), mai.id);
+    await deps.points.board.upsertTeam(SLUG, {
+      id: mai.id,
+      name: "Team Mai",
+      color: 1,
+      points: 40,
+    });
+    await deleteTeam(deps, event, mai.id);
+    const view = await teamsView(deps, event, id("Lan"));
+    expect(view.teams.map((t) => t.id)).toEqual([bao.id]);
+    expect(view.mine).toBeNull();
+    expect(await isCaptain(deps, SLUG, id("Mai"))).toBe(false);
+    expect((await deps.points.board.read(SLUG)).teams.map((t) => t.id)).not.toContain(mai.id);
+    // Mai can be made a captain again, a new team.
+    await makeCaptain(deps, event, id("Mai"));
+    expect((await teamsView(deps, event, null)).teams).toHaveLength(2);
+    expect((await failure(deleteTeam(deps, event, "nope"))).status).toBe(404);
   });
 
   it("S03-AC10: an event has at most six teams; a seventh captain is refused", async () => {

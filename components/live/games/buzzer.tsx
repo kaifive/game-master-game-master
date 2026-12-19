@@ -407,7 +407,10 @@ function Tv({ view, game }: LiveTvProps) {
   return (
     <div className="grid">
       {leaving && (
+        // Keyed by question, so the copy fading out is the element that was on screen,
+        // not a fresh one replaying its photo's pop (flash audit, 2026-12-19).
         <div
+          key={`q-${String(leaving.g.index)}`}
           aria-hidden="true"
           className="pointer-events-none [grid-area:1/1] motion-safe:animate-[gm-question-out_220ms_ease-in_both] motion-reduce:hidden"
         >
@@ -415,7 +418,7 @@ function Tv({ view, game }: LiveTvProps) {
         </div>
       )}
       <div
-        key={g.index}
+        key={`q-${String(g.index)}`}
         data-question={g.index}
         className={cx(
           "[grid-area:1/1]",
@@ -539,13 +542,32 @@ function Buzzer({ view, g, serverNow, send }: LiveControllerProps & { g: BuzzerV
   );
 }
 
-/** The host's panel in Controls: the question with its answer, the order, and the judging (S12-AC1 to AC5). */
+/** What the host's status line says: what's happening and what to tap next. */
+function hostStatus(h: BuzzerHostView, name: (id: string) => string): string {
+  if (h.winner) return `+${String(h.points)} to ${name(h.winner)} on Next`;
+  if (h.phase === "shown") return "Read it out, then open the buzzers.";
+  if (h.phase === "done") return "The answer's out. Next question when you're ready.";
+  if (h.upNext) return `${name(h.upNext)} is up. Right or wrong?`;
+  if (h.buzzes.length > 0) return "Everyone who buzzed was wrong. Reopen or reveal.";
+  return "Buzzers open. Waiting for a buzz…";
+}
+
+/**
+ * The host's panel in Controls: the question with its answer, the order, and
+ * the judging (S12-AC1 to AC5). Its shape never changes as buzzes come in:
+ * one status line, the big buttons in one place, a row per team from the
+ * start and every other step always there, greyed out until it applies, so a
+ * flurry of buzzes can't make it jump under Khai's thumb (S12-AC11).
+ */
 function Host({ view, host, act, busy }: LiveHostProps) {
   const h = host as BuzzerHostView | null;
   if (!h) return null;
   const team = (id: string) => view.teams.find((t) => t.id === id);
+  const name = (id: string) => team(id)?.name ?? "That team";
   const btn =
-    "min-h-11 rounded-gm px-4 font-bold ring-1 ring-gm-border disabled:cursor-not-allowed disabled:opacity-50";
+    "min-h-11 rounded-gm px-4 font-bold ring-1 ring-gm-border disabled:cursor-not-allowed disabled:opacity-40";
+  const waiting = Math.max(0, view.teams.length - h.buzzes.length);
+  const up = h.upNext;
   return (
     <section aria-label="Buzzer" className="grid gap-3">
       <div className="grid gap-1">
@@ -554,7 +576,8 @@ function Host({ view, host, act, busy }: LiveHostProps) {
         </p>
         <p className="m-0 text-lg font-bold">{h.prompt}</p>
         {h.picture && h.pointAt && (
-          <span>
+          // A fixed height, so the photo loading in doesn't push the buttons down.
+          <span className="block h-40">
             <PointedPhoto
               src={h.picture}
               at={h.pointAt}
@@ -569,7 +592,16 @@ function Host({ view, host, act, busy }: LiveHostProps) {
           <strong>{h.answer}</strong>
         </p>
       </div>
-      {h.phase === "shown" && (
+      <p
+        role="status"
+        className={cx(
+          "m-0 min-h-6 truncate font-bold",
+          h.winner || up ? "text-gm-success" : "text-gm-text",
+        )}
+      >
+        {hostStatus(h, name)}
+      </p>
+      {h.phase === "shown" ? (
         <button
           type="button"
           disabled={busy}
@@ -580,115 +612,98 @@ function Host({ view, host, act, busy }: LiveHostProps) {
         >
           Open buzzers
         </button>
+      ) : (
+        <span className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={busy || !up}
+            onClick={() => {
+              if (up) act({ action: "host", act: { act: "right", team: up } });
+            }}
+            className={cx(btn, "min-h-14 bg-gm-success text-xl text-gm-bg")}
+          >
+            Right
+          </button>
+          <button
+            type="button"
+            disabled={busy || !up}
+            onClick={() => {
+              if (up) act({ action: "host", act: { act: "wrong", team: up } });
+            }}
+            className={cx(btn, "min-h-14 bg-gm-danger text-xl text-gm-bg")}
+          >
+            Wrong
+          </button>
+        </span>
       )}
-      {h.phase === "open" && h.buzzes.length === 0 && (
-        <p className="m-0 font-bold text-gm-success" aria-live="polite">
-          Buzzers open. Waiting for a buzz…
-        </p>
-      )}
-      {h.buzzes.length > 0 && (
-        <ol aria-label="Buzz order" className="m-0 grid list-none gap-2 p-0">
-          {h.buzzes.map((b, i) => {
-            const t = team(b.teamId);
-            const up = b.teamId === h.upNext;
-            return (
-              <li
-                key={b.teamId}
-                className={cx(
-                  "grid gap-2 rounded-gm border px-3 py-2",
-                  up ? "border-gm-success bg-gm-surface-raised" : "border-gm-border",
-                )}
+      <ol aria-label="Buzz order" className="m-0 grid list-none gap-1.5 p-0">
+        {h.buzzes.map((b, i) => {
+          const t = team(b.teamId);
+          const isUp = b.teamId === up;
+          return (
+            <li
+              key={b.teamId}
+              aria-current={isUp ? "true" : undefined}
+              className={cx(
+                "flex min-h-11 items-center gap-2 rounded-gm border px-3 font-bold",
+                isUp ? "border-gm-success bg-gm-surface-raised" : "border-gm-border",
+              )}
+            >
+              <span className="w-8 shrink-0 tabular-nums">{ordinal(i + 1)}</span>
+              {t && <Swatch color={t.color} />}
+              <span
+                className={cx("min-w-0 flex-1 truncate", b.result === "wrong" && "line-through")}
               >
-                <span className="flex items-center gap-2 font-bold">
-                  <span className="tabular-nums">{ordinal(i + 1)}</span>
-                  {t && <Swatch color={t.color} />}
-                  <span
-                    className={cx(
-                      "min-w-0 flex-1 truncate",
-                      b.result === "wrong" && "line-through",
-                    )}
-                  >
-                    {t?.name ?? b.teamId}
-                  </span>
-                  <span className="text-sm text-gm-text-muted tabular-nums">
-                    {seconds(b.after)}
-                  </span>
-                  {b.result && (
-                    <span className="text-sm">{b.result === "right" ? "Right" : "Wrong"}</span>
-                  )}
-                </span>
-                {up && (
-                  <span className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        act({ action: "host", act: { act: "right", team: b.teamId } });
-                      }}
-                      className={cx(btn, "min-h-12 bg-gm-success text-gm-bg")}
-                    >
-                      Right
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        act({ action: "host", act: { act: "wrong", team: b.teamId } });
-                      }}
-                      className={cx(btn, "min-h-12 bg-gm-danger text-gm-bg")}
-                    >
-                      Wrong
-                    </button>
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {/* Paid on Next, so Undo can still take it back: say so (QA, 2026-11-25). */}
-      {h.winner && (
-        <p className="m-0 font-bold text-gm-success" role="status">
-          +{h.points} to {team(h.winner)?.name ?? "the winner"} on Next
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {h.canReopen && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              act({ action: "host", act: "reopen" });
-            }}
-            className={btn}
+                {t?.name ?? b.teamId}
+              </span>
+              <span className="text-sm text-gm-text-muted tabular-nums">{seconds(b.after)}</span>
+              <span className="w-12 shrink-0 text-right text-sm">
+                {b.result === "right" ? "Right" : b.result === "wrong" ? "Wrong" : isUp ? "Up" : ""}
+              </span>
+            </li>
+          );
+        })}
+        {Array.from({ length: waiting }, (_, i) => (
+          <li
+            key={`waiting-${String(i)}`}
+            className="flex min-h-11 items-center gap-2 rounded-gm border border-dashed border-gm-border px-3 text-gm-text-muted"
           >
-            Reopen buzzers
-          </button>
-        )}
-        {h.answer && h.phase !== "done" && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              act({ action: "host", act: "reveal" });
-            }}
-            className={btn}
-          >
-            Reveal the answer
-          </button>
-        )}
-        {h.canUndo && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              act({ action: "host", act: "undo" });
-            }}
-            className={btn}
-          >
-            Undo
-          </button>
-        )}
+            <span className="w-8 shrink-0 tabular-nums">{ordinal(h.buzzes.length + i + 1)}</span>
+            <span aria-hidden="true">—</span>
+          </li>
+        ))}
+      </ol>
+      <div className="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          disabled={busy || !h.canReopen}
+          onClick={() => {
+            act({ action: "host", act: "reopen" });
+          }}
+          className={btn}
+        >
+          Reopen buzzers
+        </button>
+        <button
+          type="button"
+          disabled={busy || h.phase === "done"}
+          onClick={() => {
+            act({ action: "host", act: "reveal" });
+          }}
+          className={btn}
+        >
+          Reveal the answer
+        </button>
+        <button
+          type="button"
+          disabled={busy || !h.canUndo}
+          onClick={() => {
+            act({ action: "host", act: "undo" });
+          }}
+          className={btn}
+        >
+          Undo
+        </button>
       </div>
     </section>
   );

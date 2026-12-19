@@ -152,16 +152,44 @@ describe("the buzzer round on the phone, the TV and Controls (spec 12)", () => {
     const act = host(quiz().state, T0 + 500);
     await user.click(screen.getByRole("button", { name: "Open buzzers" }));
     expect(act).toHaveBeenCalledWith({ action: "host", act: "open" });
+    // Every step is always there, greyed out until it applies.
+    expect(screen.getByRole("button", { name: "Reopen buzzers" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+    cleanup();
     const missed = quiz([
       [HOST, "open", OPEN],
       ["t2", { at: OPEN + 300 }, OPEN + 350],
       [HOST, "wrong", OPEN + 2000],
     ]);
     const again = host(missed.state, OPEN + 2100);
-    await user.click(screen.getAllByRole("button", { name: "Reopen buzzers" })[0] as HTMLElement);
+    await user.click(screen.getByRole("button", { name: "Reopen buzzers" }));
     expect(again).toHaveBeenCalledWith({ action: "host", act: "reopen" });
-    await user.click(screen.getAllByRole("button", { name: "Undo" })[0] as HTMLElement);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
     expect(again).toHaveBeenCalledWith({ action: "host", act: "undo" });
+  });
+
+  test("S12-AC11: Controls' panel keeps its shape as buzzes come in: a row per team from the start, Right and Wrong in one place", () => {
+    const open = quiz([[HOST, "open", OPEN]]);
+    host(open.state, OPEN + 100);
+    const rows = () =>
+      within(screen.getByRole("list", { name: "Buzz order" })).getAllByRole("listitem");
+    expect(rows()).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Right" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Wrong" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reopen buzzers" })).toBeDisabled();
+    cleanup();
+    const two = quiz([
+      [HOST, "open", OPEN],
+      ["t2", { at: OPEN + 300 }, OPEN + 350],
+      ["t1", { at: OPEN + 420 }, OPEN + 450],
+    ]);
+    host(two.state, OPEN + 500);
+    expect(rows()).toHaveLength(3);
+    expect(rows()[0]).toHaveAttribute("aria-current", "true");
+    // The judging buttons sit outside the order, so they never move with it.
+    const order = screen.getByRole("list", { name: "Buzz order" });
+    expect(within(order).queryByRole("button")).toBeNull();
+    expect(screen.getByRole("button", { name: "Right" })).toBeEnabled();
   });
 
   test("S12-AC8: a Who Dis? question shows the photo with an arrow on the person, loads the next photo, and Controls sees it too", () => {

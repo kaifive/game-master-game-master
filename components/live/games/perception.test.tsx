@@ -39,6 +39,21 @@ describe("perception showdowns on the phone and TV (spec 28)", () => {
     expect(screen.getByText("100% close")).toBeInTheDocument();
   });
 
+  test("S28-AC8: Staff Angle's reveal shows each team's angle and its points, not how many percent close", () => {
+    const r0 = round("staffangle");
+    const s = timing(r0.state);
+    const at = s.showEndsAt + 500;
+    const r = round("staffangle", [
+      ["t1", { answer: 40 }, at],
+      ["t2", { answer: 90 }, at],
+    ]);
+    show("staffangle", r.view(tv, at + 200, true), at + 200, "tv");
+    expect(screen.getAllByText("40°").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("90°").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/% close/)).toBeNull();
+    expect(screen.queryByText(/\d%/)).toBeNull();
+  });
+
   test("S28-AC4: a view fetched before the start keeps the TV and phone on Get ready, not a crash, once the start passes", () => {
     const r = round("staffangle");
     const s = timing(r.state);

@@ -16,6 +16,7 @@ const PUZZLE_PHOTOS = [
 export const holiday2026: EventConfig = {
   slug: "holiday-2026",
   name: "Nova Wushu Holiday Party",
+  host: "Khai",
   style: { pack: "judges-table", variant: "winter", colorMode: "dark" },
   kind: "event",
   joinCode: "WUSH7",
@@ -294,7 +295,7 @@ export const holiday2026: EventConfig = {
         ["ribbon", "Cut the Ribbon"],
         ["stockings", "Stocking Stuffer"],
         ["lastsecond", "Last Second"],
-        ["to21", "Snowball to 21"],
+        ["to21", "Snowball"],
       ] as const
     ).map(([type, title]) => ({
       id: type,

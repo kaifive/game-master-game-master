@@ -14,6 +14,7 @@ import {
   followCaptain,
   keepEarned,
   phaseChangeProblem,
+  teamDeleteProblem,
   phoneLiveView,
   playerLiveAction,
   type LiveDeps,
@@ -405,6 +406,15 @@ describe("showdown screen and Who's played (spec 24)", () => {
       "End the showdown first.",
     );
     expect(await phaseChangeProblem(deps.live, event.slug, "team")).toBeNull();
+  });
+
+  it("S03-AC13: a team can't be deleted while it plays in a running showdown", async () => {
+    expect(await teamDeleteProblem(deps.live, event.slug, "t1")).toBeNull();
+    await adminLiveAction(deps, event, { action: "start", gameId: "tap-off" });
+    expect(await teamDeleteProblem(deps.live, event.slug, "t1")).toBe(
+      "That team is in the showdown. End the showdown first.",
+    );
+    expect(await teamDeleteProblem(deps.live, event.slug, "t9")).toBeNull();
   });
 
   it("S24-AC9: the menu marks a showdown played once it has shown a round's results, not when it's started and ended at once", async () => {

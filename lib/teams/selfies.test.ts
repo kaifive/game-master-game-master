@@ -159,6 +159,25 @@ describe("team selfies (spec 31)", () => {
     ]);
   });
 
+  it("S31-AC3: a winning team that never picked a name is called what the standings call it, not New team", async () => {
+    const dragons = await teamOf("Mai");
+    if (!dragons) throw new Error("team");
+    await awardTeam(
+      deps.points,
+      SLUG,
+      { id: dragons.id, name: dragons.id, color: 1 },
+      {
+        id: "a-unnamed",
+        points: 50,
+        reason: "x",
+        source: { kind: "game", id: "g" },
+        createdBy: "server",
+      },
+    );
+    await deps.events.setStatus(SLUG, "ended");
+    expect((await finaleFor(deps, event))?.teams.map((t) => t.name)).toEqual(["Team Mai"]);
+  });
+
   it("S31-AC4: phones' view of teams never carries a selfie or stickers", async () => {
     await captainSelfie(deps, event, phone("Mai"), id("Mai"), photo());
     const team = await teamOf("Mai");

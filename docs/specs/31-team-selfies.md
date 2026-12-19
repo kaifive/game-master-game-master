@@ -59,7 +59,10 @@ nowhere else, so the stickers stay a surprise (Khai, 2026-11-19).
    winning team's dressed-up selfie, held up like a judge's card framed in the
    team's color, under "Champions!", with the team's name and its points on a
    gold score card. The stickers pop on one by one. With reduced motion, they're
-   all there at once.
+   all there at once. Ending the night switches the TV to the leaderboard before
+   its standings poll knows the night is over, so on that switch the TV fetches
+   the standings at once and shows nothing until they land: straight to the
+   Champions, never a flash of the reveal first (Khai, 2026-12-19).
 10. A tie for first shows each tied team's selfie side by side. A winner with no
     selfie shows its name on a card in its color.
 11. The finale stays up while the event is ended; Reopen in Controls brings the
@@ -117,9 +120,10 @@ nowhere else, so the stickers stay a surprise (Khai, 2026-11-19).
 
 - [x] AC-1: Naming a team requires a selfie from the camera or the photo library, shrunk on the phone and kept in Blob; once saved it's fixed, and only the host can add or replace one after.
 - [x] AC-2: In Controls the host can add any number of stickers to each team's selfie, from the set in Behavior 6, and move, size, turn, flip, layer and remove them; changes save as made.
-- [x] AC-3: At the finale the TV shows the winning team's selfie with its stickers (each tied winner's, side by side), with its name and points; reduced motion shows it at once. Beside it, in place of the join code and latest points, every team's final place and the top players.
+- [x] AC-3: At the finale the TV shows the winning team's selfie with its stickers (each tied winner's, side by side), with its name as the standings show it (an unnamed team is "Team" and its captain's name, never "New team") and points; reduced motion shows it at once. Beside it, in place of the join code and latest points, every team's final place and the top players.
 - [x] AC-4: Selfies and stickers show nowhere else and never reach phones.
 - [x] AC-5: Selfies are deleted with the team, with test data and in the post-event cleanup.
+- [x] AC-6: Ending the night takes the TV from any screen straight to the Champions, with no flash of the leaderboard reveal in between.
 
 ## Tests
 

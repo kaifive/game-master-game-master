@@ -4,7 +4,7 @@ import { joinOnPhone, section, setTeamsOpen, teamPhaseWithCaptains, unique } fro
 // Showdowns need the team phase, which the whole e2e server shares, so this runs in its own
 // project after the teams test (playwright.config.ts) and switches back at the end.
 
-test("S11-AC1 S11-AC4 S24-AC1 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S12-AC3: Fly-by Count, Stocking Stuffer and the buzzer round from Controls, on the TV and two captains' phones", async ({
+test("S11-AC1 S11-AC4 S24-AC1 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S26-AC4 S12-AC1 S12-AC3: Fly-by Count, Stocking Stuffer and the buzzer round from Controls, on the TV and two captains' phones", async ({
   page,
   browser,
 }, info) => {
@@ -77,9 +77,12 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S12-AC3: F
   await capB.reload();
   await capA.getByRole("button", { name: "Open a stocking" }).click();
   await capB.getByRole("button", { name: /Bank/ }).click();
-  // Choices are secret until every team still in has chosen (teams with no phone haven't yet).
-  await expect(capB.getByText("Banking 0")).toBeVisible();
+  // Banking ends the round for that team at once (S26-AC4); an opener's choice stays secret
+  // until every team still in has chosen (teams with no phone haven't yet).
+  await expect(capB.getByText("Banked 0")).toBeVisible();
+  await expect(capB.getByText(/You're done this round/)).toBeVisible();
   await expect(tv.getByRole("list", { name: "Teams" })).toContainText("Chosen");
+  await expect(tv.getByRole("list", { name: "Teams" })).toContainText("Banked");
   await page.getByRole("button", { name: "Show results" }).click();
   await expect(tv.getByText("Banked this round")).toBeVisible();
   await page.getByRole("button", { name: "End early" }).click();
@@ -98,7 +101,7 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S12-AC3: F
   await capA.reload();
   await capB.reload();
   await expect(capA.getByRole("button", { name: "Wait for green" })).toBeVisible();
-  await page.getByRole("button", { name: "Open buzzers" }).click();
+  await page.getByRole("button", { name: "Open buzzers", exact: true }).click();
   await capB.getByRole("button", { name: "Buzz" }).click();
   await expect(capB.getByText("You're 1st! Answer out loud.")).toBeVisible();
   await capA.getByRole("button", { name: "Buzz" }).click();
@@ -106,9 +109,7 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S12-AC3: F
   const order = page.getByRole("list", { name: "Buzz order" });
   await expect(order.getByRole("listitem").first()).toContainText(names[1] ?? "");
   await page.getByRole("button", { name: "Wrong" }).click();
-  await expect(
-    order.getByRole("listitem").nth(1).getByRole("button", { name: "Right" }),
-  ).toBeVisible();
+  await expect(order.getByRole("listitem").nth(1)).toHaveAttribute("aria-current", "true");
   await page.getByRole("button", { name: "Right" }).click();
   await expect(tv.getByText("Audrey Tran")).toBeVisible();
   await expect(capA.getByText("Right! The points are yours.")).toBeVisible();

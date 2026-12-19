@@ -56,7 +56,7 @@ export function LivePanel({
 }: {
   view: LiveView;
   serverNow: () => number;
-  send: (move: unknown) => Promise<void>;
+  send: (move: unknown) => Promise<unknown>;
   busy: boolean;
   error: string | null;
   renderers?: Readonly<Record<string, LiveRenderer>>;
@@ -133,14 +133,19 @@ export function LivePhone({
   const { view, error, show, serverNow } = useLive(load);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
+  // Resolves to the reply's view, or null if refused, so a game can follow its own moves (S27-AC7).
   const send = async (move: unknown) => {
-    if (!view?.active || !playerId || !token) return;
+    if (!view?.active || !playerId || !token) return null;
     setBusy(true);
     setRefused(null);
     const res = await liveApi.move(slug, await token(), playerId, view.session.round, move);
     setBusy(false);
-    if (res.ok) show(res.data);
-    else setRefused(res.message);
+    if (res.ok) {
+      show(res.data);
+      return res.data;
+    }
+    setRefused(res.message);
+    return null;
   };
   if (!view) return <Skeleton label="Loading the live game" className="h-40 w-full" />;
   return (

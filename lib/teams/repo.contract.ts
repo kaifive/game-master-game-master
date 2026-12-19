@@ -123,6 +123,21 @@ export function teamRepoContract(make: () => Promise<TeamRepo>) {
     expect((await repo.list(SLUG))[0]).toMatchObject({ captainId: null, memberIds: [] });
   });
 
+  test("S03-AC13: deleting a team leaves its members on no team and frees its name and color", async () => {
+    const repo = await make();
+    const a = await repo.create(SLUG, "p1", 1);
+    const b = await repo.create(SLUG, "p3", 2);
+    await repo.move(SLUG, "p2", a.id);
+    await repo.rename(SLUG, a.id, "Dragons", "dragons", 1);
+    await repo.remove(SLUG, a.id);
+    expect((await repo.list(SLUG)).map((t) => t.id)).toEqual([b.id]);
+    expect(await failure(repo.remove(SLUG, a.id))).toBe("no-team");
+    // Its members can lead or join another team, and its name and color are free.
+    const c = await repo.create(SLUG, "p1", 1);
+    await repo.move(SLUG, "p2", c.id);
+    await expect(repo.rename(SLUG, c.id, "Dragons", "dragons", 1)).resolves.toBeUndefined();
+  });
+
   test("clearing an event deletes its teams and frees their names", async () => {
     const repo = await make();
     const a = await repo.create(SLUG, "p1", 1);

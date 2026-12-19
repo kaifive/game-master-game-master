@@ -37,21 +37,20 @@ const PHONES: Readonly<Record<string, PhoneDemo>> = {
   path: { top: "Your step", keys: ["←", "↑", "→"], tap: 1 },
   shuffle: { top: "Your pick", keys: ["gift", "gift", "gift"], tap: 2 },
   to21: { top: "Your turn: 18", keys: ["+1", "+2", "+3"], tap: 2 },
+  // These two answer on a drawing, as the real phones do (S24-AC16).
   staffangle: {
-    top: "Make 35°",
-    before: "0°",
-    field: "35°",
-    keys: ["Drag the staff"],
+    top: "Set the staff at 35°",
+    keys: [],
     tap: 0,
     loopMs: 4000,
+    scene: { kind: "staff", angle: 35, max: 180, line: "You can change it until time's up." },
   },
   ribbon: {
-    top: "Cut at 1/3",
-    before: "—",
-    field: "34%",
-    keys: ["Tap to cut"],
+    top: "Cut it 1/3 of the way along",
+    keys: [],
     tap: 0,
     loopMs: 4000,
+    scene: { kind: "ribbon", at: 0.34, line: "Tap where to cut. Tap again to move." },
   },
   buzzer: { top: "Green? Buzz!", keys: ["BUZZ"], tap: 0 },
 };

@@ -258,7 +258,9 @@ describe("every showdown's how to play (spec 24)", () => {
     for (const [type, r] of Object.entries(LIVE_RENDERERS)) {
       expect(r.Demo, type).toBeDefined();
       expect(r.phone, type).toBeDefined();
-      expect(r.phone?.keys[r.phone.tap], type).toBeDefined();
+      // A phone either taps a button or, like the real one, a drawing (S24-AC16).
+      if (r.phone?.scene) expect(r.phone.keys, type).toEqual([]);
+      else expect(r.phone?.keys[r.phone.tap], type).toBeDefined();
       expect(r.how, type).toMatch(/captain/);
       expect(r.you, type).toMatch(/here|Tap|Pick|Drag|Buzz/);
     }

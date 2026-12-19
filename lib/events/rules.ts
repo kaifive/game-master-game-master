@@ -84,6 +84,7 @@ export function toPublicEvent(e: EventConfig): PublicEvent {
   return {
     slug: e.slug,
     name: e.name,
+    ...(e.host ? { host: e.host } : {}),
     replayable: e.replayable === true,
     style: e.style,
     kind: e.kind,

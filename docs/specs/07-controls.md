@@ -44,6 +44,7 @@ The admin's page for running an event, built for quick glances rather than const
 - [x] AC-9: Clear test data, only while live (not once ended, ADR-049) and after typing CLEAR, deletes the event's players, devices, nicknames, plays, ledger and leaderboard.
 - [x] AC-10: Every Controls route needs an admin session (spec 06).
 - [x] AC-11: The host hides or shows the leaderboard on phones and on the TV separately; while hidden, no standings reach that screen, and showing it again doesn't replay old awards.
+- [x] AC-12: A refresh (or Teams' read of the teams) asked for before a host action, landing after it, is dropped, so the action's result never flips back (Khai, 2026-12-19).
 
 ## Tests
 

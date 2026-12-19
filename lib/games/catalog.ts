@@ -163,8 +163,8 @@ export const CATALOG: readonly CatalogEntry[] = [
   },
   {
     type: "to21",
-    name: "Snowball to 21",
-    pitch: "teams take turns adding 1, 2 or 3; whoever makes exactly 21 wins.",
+    name: "Snowball",
+    pitch: "teams take turns adding 1, 2 or 3; whoever hits the round's target exactly wins.",
     modes: SHOWDOWN,
   },
   {
