@@ -1,28 +1,87 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "@/components/motion";
-import { FADE_MS, RELIST_MS, SLIDE_MS, slideshowApi, type Photo } from "@/lib/slideshow";
+import {
+  FADE_MS,
+  planSlide,
+  PRELOAD_AHEAD,
+  promote,
+  RELIST_MS,
+  SLIDE_MS,
+  slideshowApi,
+  syncQueue,
+  type Photo,
+  type Random,
+} from "@/lib/slideshow";
 import { STICKER_PALETTE } from "@/lib/themes";
 import { cx } from "@/lib/ui";
 
 /**
- * The TV's photo slideshow (spec 35): the event's Drive folder, one framed
- * photo at a time, 8 seconds each, cross-fading, the next one loaded first.
+ * The TV's photo slideshow (spec 35): the event's Drive folder, shuffled, one
+ * framed slide at a time, 8 seconds each, cross-fading, the next one loaded
+ * first. Two portrait photos in a row share the frame (S35-AC17).
  */
 
 /** How long, from when it starts loading, to wait for a slow photo before showing it anyway. */
 const PRELOAD_GIVE_UP_MS = 15_000;
 
-/** Loads a photo before it's shown, so it never appears half drawn (S35-AC6). */
-function preload(src: string): Promise<void> {
+/**
+ * Loads a photo before it's shown, so it never appears half drawn (S35-AC6).
+ * Resolves with whether it loaded (false once it has taken 15 seconds) and
+ * its width over height, when known.
+ */
+function preload(src: string): Promise<{ loaded: boolean; ratio: number | undefined }> {
   const img = new Image();
   img.src = src;
   const ready = typeof img.decode === "function" ? img.decode().catch(() => undefined) : null;
+  const ratio = () =>
+    img.naturalWidth > 0 && img.naturalHeight > 0
+      ? img.naturalWidth / img.naturalHeight
+      : undefined;
   return Promise.race([
-    ready ?? Promise.resolve(),
-    new Promise<void>((r) => setTimeout(r, PRELOAD_GIVE_UP_MS)),
+    (ready ?? Promise.resolve()).then(() => ({ loaded: true, ratio: ratio() })),
+    new Promise<{ loaded: boolean; ratio: undefined }>((r) =>
+      setTimeout(() => {
+        r({ loaded: false, ratio: undefined });
+      }, PRELOAD_GIVE_UP_MS),
+    ),
   ]);
+}
+
+/** One slide: a photo, or two portraits side by side. `key` counts slides, for the fade. */
+type Slide = { key: number; ids: string[] };
+
+/** Where the show is: the folder's list as last seen, the photos to come, and the slide up now. */
+type Show = { list: Photo[] | null; queue: string[]; slide: Slide | null };
+
+/** The show, in step with a new list from the folder (S35-AC8, AC16). */
+function syncShow(s: Show, list: Photo[] | null, random: Random): Show {
+  if (!list) return { ...s, list };
+  const ids = list.map((p) => p.id);
+  const known = new Set((s.list ?? []).map((p) => p.id));
+  const last = s.slide?.ids.at(-1);
+  let queue = syncQueue(s.queue, ids, known, random, last === undefined ? {} : { last });
+  let slide = s.slide?.ids.every((id) => ids.includes(id)) ? s.slide : null;
+  const first = queue[0];
+  if (!slide && first !== undefined) {
+    slide = { key: (s.slide?.key ?? -1) + 1, ids: [first] };
+    queue = syncQueue(queue.slice(1), ids, new Set(ids), random, { last: first });
+  }
+  return { list, queue, slide };
+}
+
+/** The next slide, from the photos to come and the shapes of those loaded (S35-AC16, AC17). */
+function advance(s: Show, ratioOf: (id: string) => number | undefined, random: Random): Show {
+  if (!s.list || !s.slide) return s;
+  const { show, rest } = planSlide(s.queue, ratioOf);
+  if (show.length === 0) return s;
+  const ids = s.list.map((p) => p.id);
+  return {
+    list: s.list,
+    queue: syncQueue(rest, ids, new Set(ids), random, { last: show.at(-1) as string }),
+    slide: { key: s.slide.key + 1, ids: show },
+  };
 }
 
 /** The folder's photos, asked for now and every 2 minutes while shown (S35-AC8); null until known. */
@@ -129,44 +188,126 @@ function Frame({ entering, children }: { entering: boolean; children: ReactNode 
   );
 }
 
-export function Slideshow({ photos, hint = false }: { photos: Photo[] | null; hint?: boolean }) {
-  const reduced = useReducedMotion();
-  const [at, setAt] = useState(0);
-  const [prev, setPrev] = useState<{ photo: Photo; at: number } | null>(null);
-  const count = photos?.length ?? 0;
-  const current = photos && count > 0 ? photos[at % count] : undefined;
-  const loading = useRef(new Map<string, Promise<void>>());
-  const load = (src: string) => {
-    const known = loading.current.get(src);
-    if (known) return known;
-    const p = preload(src);
-    loading.current.set(src, p);
-    return p;
-  };
+/**
+ * One photo in the frame: the whole photo, never cropped, over a soft blurred
+ * copy of itself that fills the rest, so a portrait leaves no empty space
+ * (Khai, 2026-12-19).
+ */
+function Print({ photo }: { photo: Photo }) {
+  return (
+    <div className="relative min-w-0 overflow-hidden bg-black">
+      {/* eslint-disable-next-line @next/next/no-img-element -- Drive serves the photo; no Next image proxy (ADR-051). */}
+      <img
+        src={photo.src}
+        alt=""
+        aria-hidden="true"
+        referrerPolicy="no-referrer"
+        className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-[3vh] saturate-150"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
+      <img
+        src={photo.src}
+        alt="A photo from the night"
+        referrerPolicy="no-referrer"
+        className="absolute inset-0 block h-full w-full object-contain"
+      />
+    </div>
+  );
+}
 
-  // Every 8 seconds, once the next photo has loaded, it fades in over this one.
+/**
+ * The frame's contents, always the same landscape size (S35-AC17): one photo,
+ * or two portraits side by side with a strip of the white mat between them.
+ */
+function Prints({ photos }: { photos: Photo[] }) {
+  return (
+    <div
+      data-prints={photos.length}
+      className={cx(
+        "grid h-[62vh] w-[58vw] gap-[2vh] bg-[var(--sticker-white)]",
+        photos.length > 1 && "grid-cols-2",
+      )}
+    >
+      {photos.map((p) => (
+        <Print key={p.id} photo={p} />
+      ))}
+    </div>
+  );
+}
+
+export function Slideshow({
+  photos,
+  hint = false,
+  random = Math.random,
+}: {
+  photos: Photo[] | null;
+  hint?: boolean;
+  /** The shuffle's source of chance; tests pass their own. */
+  random?: Random;
+}) {
+  const reduced = useReducedMotion();
+  const [show, setShow] = useState<Show>(() =>
+    syncShow({ list: null, queue: [], slide: null }, photos, random),
+  );
+  // A new list from the folder: bring the show in step (removed photos drop out, new ones join).
+  if (show.list !== photos) setShow(syncShow(show, photos, random));
+  const [prev, setPrev] = useState<Slide | null>(null);
+  const ratios = useRef(new Map<string, number | undefined>());
+  const loading = useRef(new Map<string, Promise<void>>());
+  const ready = useRef(new Set<string>());
+  const byId = useMemo(() => new Map((show.list ?? []).map((p) => [p.id, p])), [show.list]);
+
+  // Every 8 seconds the next slide fades in over this one. The next 3 photos load ahead; one
+  // still loading at 8 seconds is passed over for the next one that's ready (S35-AC18).
   useEffect(() => {
-    if (!photos || photos.length < 2) return;
-    const here = at % photos.length;
-    const next = photos[(here + 1) % photos.length];
-    const shown = photos[here];
-    if (!next || !shown) return;
-    let alive = true;
-    const ready = load(next.src);
-    const t = setTimeout(() => {
-      void ready.then(() => {
-        if (!alive) return;
-        setPrev({ photo: shown, at });
-        setAt(at + 1);
+    const { list, queue, slide } = show;
+    if (!list || list.length < 2 || !slide) return;
+    const ahead = [...new Set(queue.slice(0, PRELOAD_AHEAD))].filter(
+      (id) => !slide.ids.includes(id),
+    );
+    // Only the photos just ahead stay loaded, so a long night keeps a few images in memory.
+    for (const id of loading.current.keys()) {
+      if (!ahead.includes(id)) {
+        loading.current.delete(id);
+        ready.current.delete(id);
+      }
+    }
+    const load = (id: string): Promise<unknown> => {
+      const known = loading.current.get(id);
+      if (known) return known;
+      const url = byId.get(id)?.src;
+      if (url === undefined) return Promise.resolve();
+      const p = preload(url).then((r) => {
+        if (!r.loaded) return;
+        ratios.current.set(id, r.ratio);
+        ready.current.add(id);
       });
+      loading.current.set(id, p);
+      return p;
+    };
+    const ratioOf = (id: string) => ratios.current.get(id);
+    const all = ahead.map(load);
+    let alive = true;
+    const go = () => {
+      if (!alive) return;
+      const next = ahead.find((id) => ready.current.has(id));
+      setPrev(slide);
+      setShow((s) =>
+        advance(next === undefined ? s : { ...s, queue: promote(s.queue, next) }, ratioOf, random),
+      );
+    };
+    const t = setTimeout(() => {
+      // None ready yet: wait for the first that is.
+      if (ahead.some((id) => ready.current.has(id)) || all.length === 0) go();
+      else void Promise.race(all).then(go);
     }, SLIDE_MS);
     return () => {
       alive = false;
       clearTimeout(t);
     };
-  }, [photos, at]);
+  }, [show, byId, random]);
 
-  // The photo underneath goes once the new one has faded in.
+  // The slide underneath goes once the new one has faded in.
   useEffect(() => {
     if (!prev) return;
     const t = setTimeout(
@@ -180,7 +321,11 @@ export function Slideshow({ photos, hint = false }: { photos: Photo[] | null; hi
     };
   }, [prev, reduced]);
 
-  if (!current)
+  const photosOf = (s: Slide) =>
+    s.ids.map((id) => byId.get(id)).filter((p): p is Photo => p !== undefined);
+  const current = show.slide ? photosOf(show.slide) : [];
+
+  if (current.length === 0)
     return (
       <div className="relative h-full" aria-live="polite">
         <Frame entering={false}>
@@ -198,24 +343,16 @@ export function Slideshow({ photos, hint = false }: { photos: Photo[] | null; hi
       </div>
     );
 
-  const img = (p: Photo) => (
-    // eslint-disable-next-line @next/next/no-img-element -- Drive serves the photo; no Next image proxy (ADR-051).
-    <img
-      src={p.src}
-      alt="A photo from the night"
-      referrerPolicy="no-referrer"
-      className="block max-h-[62vh] max-w-[58vw] object-contain"
-    />
-  );
+  const under = prev && !reduced && prev.key !== show.slide?.key ? photosOf(prev) : [];
   return (
     <div className="relative h-full">
-      {prev && !reduced && (
-        <Frame key={`prev-${String(prev.at)}`} entering={false}>
-          {img(prev.photo)}
+      {under.length > 0 && prev && (
+        <Frame key={`slide-${String(prev.key)}`} entering={false}>
+          <Prints photos={under} />
         </Frame>
       )}
-      <Frame key={`at-${String(at)}`} entering={prev !== null && !reduced}>
-        {img(current)}
+      <Frame key={`slide-${String(show.slide?.key ?? 0)}`} entering={prev !== null && !reduced}>
+        <Prints photos={current} />
       </Frame>
     </div>
   );
