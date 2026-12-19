@@ -102,6 +102,8 @@ export const EventConfig = z
   .object({
     slug: Slug,
     name: z.string().min(1),
+    /** The host's first name, for lines like "Khai ended the night" (S01-AC6). */
+    host: z.string().min(1).max(40).optional(),
     style: StyleRef,
     kind: z.enum(["event", "quick"]),
     /** Server-only (ADR-020): never send to a client. */

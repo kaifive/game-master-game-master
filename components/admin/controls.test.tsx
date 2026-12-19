@@ -464,6 +464,28 @@ describe("Controls teams", () => {
     expect(sent).toEqual([{ action: "captain", playerId: "p3" }]);
   });
 
+  test("S03-AC13: the host deletes a team from Teams, asked once more first", async () => {
+    server(() => ({ status: 200, json: { status: "live", players, teams } }));
+    render(
+      <AdminRoot>
+        <Controls
+          slug="holiday-2026"
+          name="Party"
+          section="teams"
+          games={[]}
+          initial={{ status: "live", players, teams }}
+        />
+      </AdminRoot>,
+    );
+    const list = within(screen.getByRole("list", { name: "Teams" }));
+    const user = userEvent.setup();
+    await user.click(list.getByRole("button", { name: "Delete Dragons" }));
+    expect(sent).toEqual([]);
+    expect(list.getByText(/Its members go back to no team/)).toBeInTheDocument();
+    await user.click(list.getByRole("button", { name: "Yes, delete Dragons" }));
+    expect(sent).toEqual([{ action: "deleteTeam", teamId: "t1" }]);
+  });
+
   test("S03-AC12: a team a captain just created shows in Teams within seconds, without a refresh", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const [dragons] = teams.teams;

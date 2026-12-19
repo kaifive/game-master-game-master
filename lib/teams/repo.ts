@@ -25,6 +25,8 @@ export interface TeamRepo {
   setCaptain(slug: string, teamId: string, playerId: string): Promise<void>;
   /** A removed or forfeited player leaves their team; a captain leaves it captainless. */
   drop(slug: string, playerId: string): Promise<void>;
+  /** Deletes one team: its members go back to no team; its name and color are free again (S03-AC13). */
+  remove(slug: string, teamId: string): Promise<void>;
   clear(slug: string): Promise<void>;
 }
 

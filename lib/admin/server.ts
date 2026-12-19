@@ -1,5 +1,11 @@
 import "server-only";
-import { finishLive, followCaptain, liveRepo, phaseChangeProblem } from "@/lib/live/server";
+import {
+  finishLive,
+  followCaptain,
+  liveRepo,
+  phaseChangeProblem,
+  teamDeleteProblem,
+} from "@/lib/live/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { AppError } from "@/lib/errors";
@@ -9,6 +15,7 @@ import { drawingDeps } from "@/lib/drawings/server";
 import { playRepo } from "@/lib/games/server";
 import {
   changeCaptain,
+  deleteTeam,
   makeCaptain,
   moveToTeam,
   setBoardVisibility,
@@ -146,6 +153,7 @@ export const ControlsAction = z.discriminatedUnion("action", [
     teamId: z.string().min(1).max(64),
     playerId: z.string().min(1).max(64),
   }),
+  z.object({ action: z.literal("deleteTeam"), teamId: z.string().min(1).max(64) }),
   z.object({ action: z.literal("clear"), confirm: z.string().max(20) }),
   z.object({ action: z.literal("jars") }),
   z.object({ action: z.literal("drawings") }),
@@ -226,6 +234,12 @@ export async function runAction(slug: Slug, body: ControlsAction) {
       // A showdown that's running hands the controller over too (QA, 2026-11-25).
       if (d.live) await followCaptain(d.live, event.slug, body.teamId, body.playerId);
       break;
+    case "deleteTeam": {
+      const problem = d.live ? await teamDeleteProblem(d.live, event.slug, body.teamId) : null;
+      if (problem) throw new AppError("CONFLICT", problem);
+      await deleteTeam(d, event, body.teamId);
+      break;
+    }
     case "jars":
     case "drawings":
     case "photos":

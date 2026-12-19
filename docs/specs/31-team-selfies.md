@@ -59,7 +59,10 @@ nowhere else, so the stickers stay a surprise (Khai, 2026-11-19).
    winning team's dressed-up selfie, held up like a judge's card framed in the
    team's color, under "Champions!", with the team's name and its points on a
    gold score card. The stickers pop on one by one. With reduced motion, they're
-   all there at once.
+   all there at once. Ending the night switches the TV to the leaderboard before
+   its standings poll knows the night is over, so on that switch the TV fetches
+   the standings at once and shows nothing until they land: straight to the
+   Champions, never a flash of the reveal first (Khai, 2026-12-19).
 10. A tie for first shows each tied team's selfie side by side. A winner with no
     selfie shows its name on a card in its color.
 11. The finale stays up while the event is ended; Reopen in Controls brings the
@@ -120,6 +123,7 @@ nowhere else, so the stickers stay a surprise (Khai, 2026-11-19).
 - [x] AC-3: At the finale the TV shows the winning team's selfie with its stickers (each tied winner's, side by side), with its name and points; reduced motion shows it at once. Beside it, in place of the join code and latest points, every team's final place and the top players.
 - [x] AC-4: Selfies and stickers show nowhere else and never reach phones.
 - [x] AC-5: Selfies are deleted with the team, with test data and in the post-event cleanup.
+- [x] AC-6: Ending the night takes the TV from any screen straight to the Champions, with no flash of the leaderboard reveal in between.
 
 ## Tests
 

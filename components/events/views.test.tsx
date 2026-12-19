@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { PackRoot } from "@/components/packs/judges-table/root";
 import { holiday2026 } from "@/content/events/holiday-2026";
-import { toPublicEvent, withoutOffGames, type FinalStandings } from "@/lib/events";
+import { toPublicEvent, withoutOffGames } from "@/lib/events";
 import { DeviceProvider } from "@/components/players/device";
 import { HomeCodeEntry } from "./home";
 import {
@@ -99,28 +99,25 @@ describe("a live event", () => {
   });
 });
 
-describe("S01-AC6: an ended event shows final standings", () => {
-  const standings: FinalStandings = {
-    teams: [
-      { id: "t2", name: "Team Crane", points: 2010, team: 2 },
-      { id: "t1", name: "Team Dragon", points: 1840, team: 1 },
-    ],
-    players: [{ id: "p1", name: "Mai", points: 540 }],
-  };
-
-  test("thanks everyone and ranks teams and players", () => {
-    inPack(<EndedView event={event} standings={standings} />);
-    expect(screen.getByRole("heading", { name: "Thanks for playing" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("listitem", { name: "1. Team Crane, 2,010 points" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("listitem", { name: "1. Mai, 540 points" })).toBeInTheDocument();
+describe("S01-AC6: an ended event says who ended the night and that games are closed, with the leaderboard a tap away", () => {
+  test("names the host, closes the games and links to the leaderboard", () => {
+    inPack(<EndedView event={{ ...event, host: "Khai" }} />);
+    expect(screen.getByRole("heading", { name: "Khai ended the night" })).toBeInTheDocument();
+    expect(screen.getByText(/Games are closed/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View leaderboard" })).toHaveAttribute(
+      "href",
+      "/holiday-2026/leaderboard",
+    );
+    // Not the standings straight away (Khai, 2026-12-19), and no way into a game.
+    expect(screen.queryByRole("list")).toBeNull();
     expect(screen.queryAllByRole("link", { name: /Holiday Trivia/ })).toHaveLength(0);
   });
 
-  test("says so when there are no standings", () => {
-    inPack(<EndedView event={event} standings={null} />);
-    expect(screen.getByText("No scores were recorded for this event.")).toBeInTheDocument();
+  test("says so plainly for an event with no host named", () => {
+    // The party file names its host; an event without one says it plainly.
+    const unnamed = toPublicEvent({ ...holiday2026, host: undefined });
+    inPack(<EndedView event={unnamed} />);
+    expect(screen.getByRole("heading", { name: "The night has ended" })).toBeInTheDocument();
   });
 });
 

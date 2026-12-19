@@ -101,7 +101,7 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S26-AC4 S12-AC1 S1
   await capA.reload();
   await capB.reload();
   await expect(capA.getByRole("button", { name: "Wait for green" })).toBeVisible();
-  await page.getByRole("button", { name: "Open buzzers" }).click();
+  await page.getByRole("button", { name: "Open buzzers", exact: true }).click();
   await capB.getByRole("button", { name: "Buzz" }).click();
   await expect(capB.getByText("You're 1st! Answer out loud.")).toBeVisible();
   await capA.getByRole("button", { name: "Buzz" }).click();
@@ -109,9 +109,7 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S26-AC4 S12-AC1 S1
   const order = page.getByRole("list", { name: "Buzz order" });
   await expect(order.getByRole("listitem").first()).toContainText(names[1] ?? "");
   await page.getByRole("button", { name: "Wrong" }).click();
-  await expect(
-    order.getByRole("listitem").nth(1).getByRole("button", { name: "Right" }),
-  ).toBeVisible();
+  await expect(order.getByRole("listitem").nth(1)).toHaveAttribute("aria-current", "true");
   await page.getByRole("button", { name: "Right" }).click();
   await expect(tv.getByText("Audrey Tran")).toBeVisible();
   await expect(capA.getByText("Right! The points are yours.")).toBeVisible();

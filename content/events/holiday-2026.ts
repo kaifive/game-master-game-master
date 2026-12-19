@@ -16,6 +16,7 @@ const PUZZLE_PHOTOS = [
 export const holiday2026: EventConfig = {
   slug: "holiday-2026",
   name: "Nova Wushu Holiday Party",
+  host: "Khai",
   style: { pack: "judges-table", variant: "winter", colorMode: "dark" },
   kind: "event",
   joinCode: "WUSH7",

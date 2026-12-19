@@ -14,7 +14,6 @@ export const PLAYERS_MS = 4000;
 export const REVEAL_MS = 3500;
 
 const PLACE = ["1st place", "2nd place", "3rd place"] as const;
-const CALL = ["And the winners are…", "In second place…", "In third place…"] as const;
 
 type Team = DisplayStandings["teams"][number];
 
@@ -109,7 +108,8 @@ export function Reveal({ data }: { data: DisplayStandings }) {
   const isShown = (i: number) => all >= podium.length - i;
   useWinnerConfetti(podium.length > 0 && isShown(0) ? "reveal" : null, reduced);
   const players = data.players.slice(0, 10);
-  const call = all === 0 ? "Tonight's results" : (CALL[podium.length - all] ?? "Tonight's results");
+  // 4th and below wait for the winners, so they don't give the podium away (Khai, 2026-12-19).
+  const restShown = podium.length === 0 || isShown(0);
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-[4vmin] px-8 py-6">
       <section aria-labelledby="top-players-title" className="grid min-h-0 content-start gap-4">
@@ -122,15 +122,7 @@ export function Reveal({ data }: { data: DisplayStandings }) {
           ))}
         </ol>
       </section>
-      <section aria-labelledby="teams-title" className="grid min-h-0 content-start gap-[3vh]">
-        <h2
-          id="teams-title"
-          aria-live="polite"
-          key={call}
-          className="m-0 text-center font-gm-display text-[6vh] font-bold motion-safe:animate-[gm-raffle-title_700ms_cubic-bezier(0.2,0.9,0.3,1)_both]"
-        >
-          {call}
-        </h2>
+      <section aria-label="Teams" className="grid min-h-0 content-start gap-[3vh] pt-[4vh]">
         <ol
           aria-label="Team podium"
           className="m-0 grid list-none grid-cols-3 items-end gap-[2.4vh] p-0"
@@ -139,10 +131,10 @@ export function Reveal({ data }: { data: DisplayStandings }) {
             <Plaque key={t.id} team={t} place={i as 0 | 1 | 2} shown={isShown(i)} />
           ))}
         </ol>
-        {others.length > 0 && (
+        {others.length > 0 && restShown && (
           <ol
             aria-label="Places 4 and below"
-            className="m-0 grid list-none grid-cols-2 gap-x-10 p-0"
+            className="gm-reveal-rows m-0 grid list-none grid-cols-2 gap-x-10 p-0"
           >
             {others.map((t) => (
               <LeaderboardRow

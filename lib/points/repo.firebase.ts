@@ -175,6 +175,11 @@ export class FirebaseBoardRepo implements BoardRepo {
     await this.touch(slug);
   }
 
+  async removeTeam(slug: string, teamId: string) {
+    await this.admin.rtdb.ref(rtdb.leaderboardTeam(slug, teamId)).remove();
+    await this.touch(slug);
+  }
+
   // Keyed by time then id, so the newest sort last by key: no index (and no rules change) needed.
   async addRecent(slug: string, award: RecentAward) {
     const key = `${String(award.at).padStart(13, "0")}_${award.id}`.slice(0, 64);
