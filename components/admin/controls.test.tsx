@@ -359,7 +359,11 @@ describe("Controls teams", () => {
       );
     const teamsPage = show("teams");
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Open teams" }));
+    // S33-AC24: the team phase is one switch that asks once more.
+    const open = screen.getByRole("switch", { name: "Teams open" });
+    expect(open).not.toBeChecked();
+    await user.click(open);
+    expect(sent).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Yes, open teams" }));
     // Making captains and moving players is in Players (spec 33).
     teamsPage.unmount();
@@ -447,7 +451,7 @@ describe("Controls teams", () => {
     vi.useRealTimers();
   });
 
-  test("S07-AC11: the host hides and shows the leaderboard on phones and the TV separately", async () => {
+  test("S07-AC11 S33-AC24: the host hides and shows the leaderboard on phones and the TV separately, with switches", async () => {
     server((body) => ({
       status: 200,
       json: {
@@ -469,12 +473,15 @@ describe("Controls teams", () => {
       </AdminRoot>,
     );
     const user = userEvent.setup();
-    expect(screen.getByText("Leaderboard on phones:")).toHaveTextContent("Shown");
-    await user.click(screen.getByRole("button", { name: "Hide on phones" }));
-    expect(await screen.findByRole("button", { name: "Show on phones" })).toBeInTheDocument();
-    expect(screen.getByText("Leaderboard on phones:")).toHaveTextContent("Hidden");
-    expect(screen.getByRole("button", { name: "Hide on the TV" })).toBeInTheDocument();
+    // S33-AC24: two switches, not Show/Hide buttons; no stray rule above the first.
+    const phones = screen.getByRole("switch", { name: /Leaderboard on phones/ });
+    expect(phones).toBeChecked();
+    await user.click(phones);
     expect(sent).toEqual([{ action: "board", phones: false }]);
+    expect(await screen.findByRole("switch", { name: /Leaderboard on phones/ })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: /Leaderboard on the TV/ })).toBeChecked();
+    const card = screen.getByRole("region", { name: "Standings" });
+    expect(card.querySelector(".border-t")).toBeNull();
   });
 
   test("S17-AC3: the jar card fills in the answer, shows the three closest, lists every guess sorted, and releases the scores", async () => {
@@ -538,7 +545,7 @@ describe("Controls teams", () => {
         .map((l) => l.textContent),
     ).toEqual(["1stMai180 · off by 3", "2ndBao190 · off by 7", "3rdKim150 · off by 33"]);
     // Every guess, sorted however the host likes.
-    await user.click(screen.getByRole("button", { name: "Show all 4 guesses" }));
+    await user.click(screen.getByRole("switch", { name: "Show all 4 guesses" }));
     const every = screen.getByRole("list", { name: "Every guess for Guessing Jar" });
     await user.click(screen.getByRole("button", { name: "Name" }));
     expect(

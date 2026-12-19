@@ -22,6 +22,7 @@ import {
   Segmented,
   Stat,
   StatusBadge,
+  SwitchRow,
 } from "./ui";
 
 type Player = {
@@ -124,29 +125,18 @@ function BoardSwitches({
   busy: boolean;
 }) {
   const row = (where: "phones" | "tv", label: string) => (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gm-border pt-3">
-      <p className="m-0 font-bold">
-        {label}:{" "}
-        <span className={board[where] ? "" : "text-gm-danger"}>
-          {board[where] ? "Shown" : "Hidden"}
-        </span>
-      </p>
-      <AdminButton
-        tone="secondary"
-        disabled={busy}
-        aria-pressed={!board[where]}
-        onClick={() => {
-          run({ action: "board", [where]: !board[where] });
-        }}
-      >
-        {board[where]
-          ? `Hide on ${where === "tv" ? "the TV" : "phones"}`
-          : `Show on ${where === "tv" ? "the TV" : "phones"}`}
-      </AdminButton>
-    </div>
+    <SwitchRow
+      label={label}
+      checked={board[where]}
+      disabled={busy}
+      hint={board[where] ? undefined : "Hidden: scores stay secret until you turn it back on."}
+      onChange={(on) => {
+        run({ action: "board", [where]: on });
+      }}
+    />
   );
   return (
-    <div className="mt-3 grid gap-3">
+    <div className="grid gap-4">
       {row("phones", "Leaderboard on phones")}
       {row("tv", "Leaderboard on the TV")}
     </div>
@@ -242,18 +232,13 @@ function JarsCard({
                 </div>
               )}
               {j.ranked.length > 3 && (
-                <div>
-                  <AdminButton
-                    tone="secondary"
-                    onClick={() => {
-                      setAll((x) => ({ ...x, [j.gameId]: !x[j.gameId] }));
-                    }}
-                  >
-                    {all[j.gameId]
-                      ? "Hide the full list"
-                      : `Show all ${String(j.ranked.length)} guesses`}
-                  </AdminButton>
-                </div>
+                <SwitchRow
+                  label={`Show all ${String(j.ranked.length)} guesses`}
+                  checked={all[j.gameId] === true}
+                  onChange={(on) => {
+                    setAll((x) => ({ ...x, [j.gameId]: on }));
+                  }}
+                />
               )}
               {all[j.gameId] && (
                 <div className="grid gap-2">
@@ -906,22 +891,6 @@ function TeamsCard({
   return (
     <Card title={`Teams (${String(teams.teams.length)})`}>
       <div className="grid gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-gm bg-gm-bg px-3 py-2">
-          <span className="font-bold">Teams: {closed ? "Closed" : "Open"}</span>
-          {!closed && (
-            // Not primary: it's the button Khai almost never wants (QA, 2026-11-25).
-            <Confirm
-              label="Close teams"
-              sure="Yes, close teams"
-              tone="secondary"
-              disabled={busy}
-              onConfirm={() => {
-                run({ action: "phase", phase: "individual" });
-              }}
-            />
-          )}
-        </div>
-
         <Step title="1. Choose captains">
           <p className="m-0 text-sm text-pretty text-gm-text-muted">
             Each captain is a team: they get a Team tab on their phone to create it, and play the
@@ -980,37 +949,39 @@ function TeamsCard({
           )}
         </Step>
 
-        {closed ? (
-          <Step title="3. Open teams">
-            <p className="m-0 text-sm text-pretty text-gm-text-muted">
-              The leaderboard shows the teams, and showdowns can start.
-              {!all && teams.teams.length > 0 && " Some captains are still creating their team."}
-            </p>
-            <div>
-              <Confirm
-                label="Open teams"
-                sure="Yes, open teams"
-                tone="primary"
-                disabled={busy}
-                onConfirm={() => {
-                  run({ action: "phase", phase: "team" });
-                }}
-              />
-            </div>
-          </Step>
-        ) : (
-          <Step title="3. Showdowns">
-            <p className="m-0 text-sm text-pretty text-gm-text-muted">
-              Teams are open.{" "}
-              <a
-                href={`/admin/${slug}/showdowns`}
-                className="font-bold text-gm-accent-ink underline underline-offset-4"
-              >
-                Go to Showdowns
-              </a>
-            </p>
-          </Step>
-        )}
+        {/* One switch for the team phase (QA round G): asks once more either way. */}
+        <Step title="3. Open teams">
+          <SwitchRow
+            label="Teams open"
+            checked={!closed}
+            disabled={busy}
+            confirm={{ on: "Yes, open teams", off: "Yes, close teams" }}
+            onChange={(on) => {
+              run({ action: "phase", phase: on ? "team" : "individual" });
+            }}
+            hint={
+              closed ? (
+                <>
+                  Turn on when the captains are ready: the leaderboard shows the teams, and
+                  showdowns can start.
+                  {!all &&
+                    teams.teams.length > 0 &&
+                    " Some captains are still creating their team."}
+                </>
+              ) : (
+                <>
+                  Teams are open.{" "}
+                  <a
+                    href={`/admin/${slug}/showdowns`}
+                    className="font-bold text-gm-accent-ink underline underline-offset-4"
+                  >
+                    Go to Showdowns
+                  </a>
+                </>
+              )
+            }
+          />
+        </Step>
       </div>
     </Card>
   );

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { joinOnPhone, section, teamPhaseWithCaptains, unique } from "./support/party";
+import { joinOnPhone, section, setTeamsOpen, teamPhaseWithCaptains, unique } from "./support/party";
 
 // Showdowns need the team phase, which the whole e2e server shares, so this runs in its own
 // project after the teams test (playwright.config.ts) and switches back at the end.
@@ -117,10 +117,8 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S12-AC3: F
 
   // The phase is in Teams (spec 33), and stays put through a reload.
   await section(page, "teams");
-  await expect(page.getByText("Teams: Open")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Teams open" })).toBeChecked();
   await page.reload();
-  await expect(page.getByText("Teams: Open")).toBeVisible();
-  await page.getByRole("button", { name: "Close teams" }).click();
-  await page.getByRole("button", { name: "Yes, close teams" }).click();
-  await expect(page.getByText("Teams: Closed")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Teams open" })).toBeChecked();
+  await setTeamsOpen(page, false);
 });

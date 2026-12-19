@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import type { EventStatus } from "@/lib/events";
+import { Toggle } from "@/components/ui/toggle";
 import { cx } from "@/lib/ui";
 
 /** Small building blocks for the standard admin look (ADR-021). */
@@ -216,6 +217,69 @@ export function Segmented<T extends string>({
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * A two-state setting in Controls as a switch (QA round G, Khai: "everywhere
+ * in admin where a button switches two states it should be a toggle"). With
+ * `confirm`, flipping it asks once more first, for a change the room sees.
+ */
+export function SwitchRow({
+  label,
+  hint,
+  checked,
+  onChange,
+  disabled = false,
+  confirm,
+}: {
+  label: string;
+  /** One line under the switch saying what on means. */
+  hint?: ReactNode;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  disabled?: boolean;
+  /** The second ask's buttons, like { on: "Yes, open teams", off: "Yes, close teams" }. */
+  confirm?: { on: string; off: string };
+}) {
+  const [asking, setAsking] = useState<boolean | null>(null);
+  return (
+    <div className="grid gap-1">
+      <Toggle
+        label={label}
+        checked={checked}
+        disabled={disabled || asking !== null}
+        onChange={(on) => {
+          if (confirm) setAsking(on);
+          else onChange(on);
+        }}
+        className="font-bold"
+      />
+      {/* Lined up with the label, past the 48 px switch and its gap. */}
+      {hint && <p className="m-0 pl-15 text-sm text-pretty text-gm-text-muted">{hint}</p>}
+      {asking !== null && confirm && (
+        <span className="inline-flex flex-wrap gap-2 pl-15">
+          <AdminButton
+            tone={asking ? "primary" : "danger"}
+            disabled={disabled}
+            onClick={() => {
+              setAsking(null);
+              onChange(asking);
+            }}
+          >
+            {asking ? confirm.on : confirm.off}
+          </AdminButton>
+          <AdminButton
+            tone="secondary"
+            onClick={() => {
+              setAsking(null);
+            }}
+          >
+            Cancel
+          </AdminButton>
+        </span>
+      )}
     </div>
   );
 }

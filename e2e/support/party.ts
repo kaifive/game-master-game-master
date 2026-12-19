@@ -65,10 +65,7 @@ export async function teamPhaseWithCaptains(page: Page, names: readonly string[]
     await page.getByRole("button", { name: "Yes, end it" }).click();
   }
   await section(page, "teams");
-  if (await page.getByRole("button", { name: "Close teams" }).isVisible()) {
-    await page.getByRole("button", { name: "Close teams" }).click();
-    await page.getByRole("button", { name: "Yes, close teams" }).click();
-  }
+  await setTeamsOpen(page, false);
   await section(page, "players");
   for (const name of names) {
     await page.getByPlaceholder("Find a player").fill(name);
@@ -86,11 +83,19 @@ export async function teamPhaseWithCaptains(page: Page, names: readonly string[]
     await expect(page.getByRole("list", { name: "Teams", exact: true })).toContainText(
       `Team ${name}`,
     );
-  if (await page.getByRole("button", { name: "Open teams" }).isVisible()) {
-    await page.getByRole("button", { name: "Open teams" }).click();
-    await page.getByRole("button", { name: "Yes, open teams" }).click();
-  }
-  await expect(page.getByText("Teams: Open")).toBeVisible();
+  await setTeamsOpen(page, true);
   // Showdowns are run from their own section (spec 33).
   await section(page, "showdowns");
+}
+
+/** Turns Teams' "Teams open" switch on or off, confirming (QA round G), on the Teams page. */
+export async function setTeamsOpen(page: Page, on: boolean) {
+  const teams = page.getByRole("switch", { name: "Teams open" });
+  await expect(teams).toBeVisible();
+  if ((await teams.isChecked()) !== on) {
+    await teams.click({ force: true });
+    await page.getByRole("button", { name: on ? "Yes, open teams" : "Yes, close teams" }).click();
+  }
+  if (on) await expect(teams).toBeChecked();
+  else await expect(teams).not.toBeChecked();
 }

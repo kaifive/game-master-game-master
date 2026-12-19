@@ -121,6 +121,12 @@ Solo games opens on **How the games are going**: tiles for players playing (of a
 19. **The events library** (`/admin`, "ugly", Khai): a dark top bar like Controls' sidebar with Game Master and Sign out; then one card per event with its name, status, what it holds ("15 solo games · 12 showdowns · Teams"), **Open Controls** and **TV display ↗** (new tab); then the Game library as a row with its game count.
 20. **Allergies in Controls are just the ⚠️** (Khai: "just show the emoji for allergy and hover for tooltip"). In the admin Check-in section a guest with allergies shows a ⚠️ beside their name; hovering shows the words as a tooltip, and a tap (phones) shows them in a small bubble; a screen reader hears "Allergies: …". The door helpers' check-in page keeps the full badge with the words.
 21. **Sorting players.** The Players section has **Sort by: Score | Name** under the search. Score (the default) lists the highest first, ties by name; Name is alphabetical, ignoring case.
+22. **Switches for two-state settings** (Khai: "everywhere in admin where it is like a button switching two states it should be a toggle"). One switch control (role `switch`, 44 px, the admin theme) is used for:
+    - **Standings:** Leaderboard on phones, Leaderboard on the TV (no confirm; "Hidden: scores stay secret…" under one that's off). The card has no rule above the first switch.
+    - **Teams open** (Teams, step 3), which asks once more either way ("Yes, open teams", "Yes, close teams"); it replaces the Teams: Open/Closed row and its Close teams button.
+    - **Show all N guesses** on a Guessing Jar.
+    - **Hide checked in** (already a switch).
+    Buttons stay buttons when they do something or fetch a list (Show photos, Refresh, Start, the raffle's steps). **End the night** and **Reopen** stay buttons too: ending is an event the room sees (the finale), not a setting.
 
 ## Data
 
@@ -202,6 +208,7 @@ hard to set up, and the showdown dropdown hard to use. So:
 - [x] AC-20: The Showdowns section shows no Who's played card.
 - [x] AC-22: In the admin Check-in section a guest's allergies show as only the ⚠️, with the words as its tooltip and in a bubble on a tap.
 - [x] AC-23: Players sort by score, highest first (the default), or by name.
+- [x] AC-24: Standings, Teams open and a jar's full list are switches; Teams open asks once more; the Standings card has no rule above its first switch.
 - [x] AC-21: The events library shows each event's name, status and what it holds, with Open Controls and the TV link (new tab), and the game library with its count.
 
 ## Tests
