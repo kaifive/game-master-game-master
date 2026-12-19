@@ -66,6 +66,8 @@ export type LeaderboardRowProps = {
   score: number;
   team?: number;
   highlight?: boolean;
+  /** The viewer's own row: shown by the highlight, and said as "(you)" to screen readers only. */
+  you?: boolean;
   /** md on phones; tv for the TV's dense rows under the podium; lg for a full-height board. */
   size?: "tv" | "md" | "lg";
   /**

@@ -57,8 +57,11 @@ describe("PhoneLeaderboard", () => {
     board();
     const list = await screen.findByRole("list", { name: "Leaderboard" });
     expect(within(list).queryByText("You")).toBeNull();
-    // Your row says so in words, not only in gold.
-    expect(within(list).getByText("P3 (you)")).toBeInTheDocument();
+    // The highlight shows it on screen; a screen reader hears "(you)" (Khai, 2026-12-19).
+    expect(within(list).queryByText(/\(you\)/)).toBeNull();
+    expect(
+      within(list).getByRole("listitem", { name: "4. P3 (you), 170 points" }),
+    ).toBeInTheDocument();
   });
 
   test("S05-AC2: refreshes every 15 seconds, and asks for this player's place", async () => {

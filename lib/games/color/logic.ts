@@ -11,12 +11,13 @@ export type ColorContent = z.infer<typeof ColorContent>;
 const prompt = (c: ColorContent) => c.prompt ?? "Match the color";
 
 /**
- * All the points within this distance on the wheel; none at ZERO_AT. Being a
- * quarter off on strength earns about 60%, 20° off in shade about 65%, and
- * 45° off almost nothing (recalibrated for the wheel alone, QA F13, 2026-12-18).
+ * All the points within this distance on the wheel; none at ZERO_AT. Tighter
+ * since brightness went (Khai, 2026-12-19: "make it harder"): 10° off in shade
+ * earns about 77%, 20° off about 46%, 30° off about 15%, 40° off nothing, and a
+ * quarter off on strength about 41%.
  */
-export const FULL_AT = 0.05;
-export const ZERO_AT = 0.55;
+export const FULL_AT = 0.03;
+export const ZERO_AT = 0.4;
 
 type Rgb = [number, number, number];
 

@@ -24,13 +24,13 @@ describe("Color Matcher", () => {
   it("S18-AC2: scores by how close the color looks, once per run", () => {
     expect(colorDistance("#882E7E", "#882E7E")).toBe(0);
     expect(colorShare(0)).toBe(1);
-    expect(colorShare(0.3)).toBeCloseTo(0.5, 2);
+    expect(colorShare(0.215)).toBeCloseTo(0.5, 2);
     expect(colorShare(0.6)).toBe(0);
     // A near purple scores well; a green, nothing.
     expect(colorShare(colorDistance("#8A307F", "#882E7E"))).toBe(1);
     expect(colorShare(colorDistance("#20C040", "#882E7E"))).toBe(0);
-    // Only the wheel counts (QA F13): a quarter off on strength earns about
-    // 60%, brightness doesn't matter, and 45° off in shade almost nothing.
+    // Only the wheel counts, tightly (Khai, 2026-12-19): a quarter off on
+    // strength earns about 41%, brightness doesn't matter, and 40° off nothing.
     const share = (hex: string) => colorShare(colorDistance(hex, "#882E7E"));
     const hsv = (h: number, s: number, v: number) => {
       const f = (n: number) => {
@@ -40,12 +40,13 @@ describe("Color Matcher", () => {
       return toHex([f(5), f(3), f(1)]);
     };
     const [H, S, V] = [306.7, 0.662, 0.533];
-    expect(share(hsv(H, S - 0.25, V))).toBeGreaterThan(0.5);
-    expect(share(hsv(H, S - 0.25, V))).toBeLessThan(0.7);
+    expect(share(hsv(H, S - 0.25, V))).toBeGreaterThan(0.33);
+    expect(share(hsv(H, S - 0.25, V))).toBeLessThan(0.5);
     expect(share(hsv(H, S, V + 0.25))).toBeGreaterThan(0.95);
-    expect(share(hsv(H + 20, S, V))).toBeGreaterThan(0.55);
-    expect(share(hsv(H + 20, S, V))).toBeLessThan(0.75);
-    expect(share(hsv(H + 10, S, V))).toBeGreaterThan(0.85);
+    expect(share(hsv(H + 20, S, V))).toBeGreaterThan(0.38);
+    expect(share(hsv(H + 20, S, V))).toBeLessThan(0.55);
+    expect(share(hsv(H + 10, S, V))).toBeGreaterThan(0.7);
+    expect(share(hsv(H + 40, S, V))).toBe(0);
     expect(share(hsv(H + 45, S, V))).toBeLessThan(0.1);
     for (const far of ["#5C5C5C", "#22AA44", "#2244CC"]) expect(share(far)).toBeLessThan(0.1);
     const s = color.create(c, 1, at);
