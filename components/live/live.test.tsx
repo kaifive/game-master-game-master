@@ -7,7 +7,7 @@ import type { AdminLiveView, LiveView } from "@/lib/live";
 import { setReducedMotion } from "@/tests/motion";
 import { DemoFrame } from "./demo-frame";
 import { GameMenu, TvHostBar, TvViewMenu } from "./game-menu";
-import { LiveCard, WhosPlayed } from "./live-controls";
+import { LiveCard, LiveControls } from "./live-controls";
 import { LivePanel } from "./live-phone";
 import { LiveTv, ShowdownScreen, standingsRows, TEAM_IN_MS, TEAMS_HOLD_MS } from "./live-tv";
 import { REVEAL_WAIT_MS, Reveal, RevealWait } from "./games/shared";
@@ -498,6 +498,30 @@ describe("the TV (spec 24)", () => {
 });
 
 describe("Controls (spec 11, spec 24)", () => {
+  test("S33-AC20: the Showdowns section shows the Showdown card and no Who's played", async () => {
+    const view = adminView({
+      played: [
+        {
+          teamId: "t1",
+          name: "Reds",
+          color: 1,
+          people: [{ id: "c1", name: "Cap", added: false, played: false }],
+          done: 0,
+          total: 1,
+          everyone: false,
+        },
+      ],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json(view))),
+    );
+    wrap(<LiveControls slug="holiday-2026" show="showdowns" />);
+    expect(await screen.findByRole("region", { name: "Showdown" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Who's played" })).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   test("S11-AC1 S24-AC9: the host switches the TV, picks a showdown and starts it, then steps with Next and ends it", async () => {
     const user = userEvent.setup();
     const act = vi.fn();
@@ -570,56 +594,5 @@ describe("Controls (spec 11, spec 24)", () => {
     expect(list.getAllByRole("listitem")[0]).toHaveTextContent("Played");
     expect(list.getAllByRole("listitem")[1]).not.toHaveTextContent("Played");
     expect(screen.getByText("1 of 2 played tonight")).toBeInTheDocument();
-  });
-
-  test("S24-AC2: Who's played marks people by tapping, adds and removes names, and offers Start over once everyone has gone", async () => {
-    const user = userEvent.setup();
-    const act = vi.fn();
-    const team = (done: boolean) => ({
-      teamId: "t1",
-      name: "Reds",
-      color: 1,
-      people: [
-        { id: "c1", name: "Cap", added: false, played: done },
-        { id: "x1", name: "Grandma", added: true, played: true },
-      ],
-      done: done ? 2 : 1,
-      total: 2,
-      everyone: done,
-    });
-    const { rerender } = wrap(
-      <WhosPlayed view={adminView({ played: [team(false)] })} act={act} busy={false} />,
-    );
-    expect(screen.getByText("1 of 2 played")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Grandma" })).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "Cap" }));
-    expect(act).toHaveBeenLastCalledWith({
-      action: "played",
-      teamId: "t1",
-      personId: "c1",
-      played: true,
-    });
-    await user.click(screen.getByRole("button", { name: "Grandma" }));
-    expect(act).toHaveBeenLastCalledWith({
-      action: "played",
-      teamId: "t1",
-      personId: "x1",
-      played: false,
-    });
-    await user.type(screen.getByLabelText("Add someone to Reds"), "Uncle Bo");
-    await user.click(screen.getByRole("button", { name: "Add" }));
-    expect(act).toHaveBeenLastCalledWith({ action: "add", teamId: "t1", name: "Uncle Bo" });
-    await user.click(screen.getByRole("button", { name: "Remove Grandma" }));
-    expect(act).toHaveBeenLastCalledWith({ action: "remove", teamId: "t1", personId: "x1" });
-    // Only joined players can't be removed.
-    expect(screen.queryByRole("button", { name: "Remove Cap" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /start over/ })).not.toBeInTheDocument();
-    rerender(
-      <PackRoot styleRef={holiday2026.style}>
-        <WhosPlayed view={adminView({ played: [team(true)] })} act={act} busy={false} />
-      </PackRoot>,
-    );
-    await user.click(screen.getByRole("button", { name: /start over/ }));
-    expect(act).toHaveBeenLastCalledWith({ action: "reset", teamId: "t1" });
   });
 });

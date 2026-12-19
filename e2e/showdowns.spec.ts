@@ -4,7 +4,7 @@ import { joinOnPhone, section, teamPhaseWithCaptains, unique } from "./support/p
 // Showdowns need the team phase, which the whole e2e server shares, so this runs in its own
 // project after the teams test (playwright.config.ts) and switches back at the end.
 
-test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S12-AC3: Fly-by Count, Stocking Stuffer and the buzzer round from Controls, on the TV and two captains' phones", async ({
+test("S11-AC1 S11-AC4 S24-AC1 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S12-AC3: Fly-by Count, Stocking Stuffer and the buzzer round from Controls, on the TV and two captains' phones", async ({
   page,
   browser,
 }, info) => {
@@ -15,11 +15,6 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
   const phones = await Promise.all(names.map((n) => joinOnPhone(browser, n, base)));
 
   await teamPhaseWithCaptains(page, names);
-
-  // Who's played: tap a captain once they've played (S24-AC2).
-  const played = page.getByRole("list", { name: `Team ${first} people` });
-  await played.getByRole("button", { name: first }).click();
-  await expect(played.getByRole("button", { name: first })).toHaveAttribute("aria-pressed", "true");
 
   const tv = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   await tv.goto("/holiday-2026/display");

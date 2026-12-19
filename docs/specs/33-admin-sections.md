@@ -39,7 +39,7 @@ search matched; the admin Guests section can add guests too.
    | Players | `/admin/[slug]/players` | players and their tools (spec 07) |
    | Solo games | `/admin/[slug]/games` | How the games are going (dashboard), Guessing Jar, photos to rate, drawings |
    | Teams | `/admin/[slug]/teams` | team phase, team size, teams, selfies, donations, standings on/off |
-   | Showdowns | `/admin/[slug]/showdowns` | the showdown card and Who's played (spec 24) |
+   | Showdowns | `/admin/[slug]/showdowns` | the showdown card (spec 24); Who's played is gone (QA round G) |
    | Raffle | `/admin/[slug]/raffle` | the raffle card (spec 32) and tickets left |
    | End of night | `/admin/[slug]/end` | End the night / Reopen, rebuild points, backup and prune, clear test data |
 
@@ -117,6 +117,7 @@ Solo games opens on **How the games are going**: tiles for players playing (of a
 ### QA round G (Khai, 2026-12-19)
 
 17. **The menu.** The event's name heads the sidebar and the phone drawer, ruled off from the sections below it. **All events** sits at the bottom, away from the sections.
+18. **No Who's played.** Controls no longer shows the Who's played card (spec 24 behavior 3).
 
 ## Data
 
@@ -195,6 +196,7 @@ hard to set up, and the showdown dropdown hard to use. So:
 - [x] AC-17: A player's tools are grouped (Points, Team, Games) with restart, remove and ban folded under More; a select and its button are one control under one label.
 
 - [x] AC-19: The event's name heads the menu with a rule under it, and All events is the menu's last link.
+- [x] AC-20: The Showdowns section shows no Who's played card.
 
 ## Tests
 

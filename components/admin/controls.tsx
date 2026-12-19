@@ -1041,7 +1041,7 @@ export function Controls({
   photosUrl?: string | null;
   /** The event's guest Sheet, for the Check-in section (spec 36); null when it has none. */
   guestSheetUrl?: string | null;
-  /** Whether the event has teams or live games: shows the Showdown card and Who's played (S11-AC1, S24-AC2). */
+  /** Whether the event has teams or live games: shows the Showdown card (S11-AC1). */
   live?: boolean;
 }) {
   const [view, setView] = useState(initial);
