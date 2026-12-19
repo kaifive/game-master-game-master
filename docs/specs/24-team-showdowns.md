@@ -43,6 +43,7 @@ Team games played on the big screen, with each team's captain's phone as the con
 4. **Points** go to the team through the ledger (ADR-006, ADR-030), each game by its own rule (specs 25 to 28). Every showdown is worth up to 150 a game, split evenly over its rounds (50 a round over three), and a team scores on how well it did itself, never by its rank against the other teams; points never go below zero (ADR-045, Khai 2026-11-24). The buzzer round (spec 12) keeps its own points per question. Results show each team's answer or progress and the points.
 4a. **No Lock in on a showdown phone** (Khai, 2026-11-24). Whatever is on the captain's phone (a typed number, the staff, the cut) is sent a moment after each change and again as the timer runs out; the last one the server gets before time's up counts, so a request lost on slow wifi is made good by the next, and a reloaded phone shows what it sent (QA, 2026-11-25). Games where the choice is the move (a bid, Share or Snatch, a pick, a stop) send it on the tap, as before.
 5. **A captain's phone that drops out** mid-round counts as no answer for that round (Fly-by: 0; Blind Stop: last place; Memory Path: out when its turn comes). Reloading rejoins at the current step. A team without a captain sits the showdown out.
+5a. **The party's order** (Khai, 2026-12-19: "there are games too similar to each other next to each other"). Controls and the TV's showdowns menu list them in the event file's order, which for the holiday party is: Fly-by Count, Auction, Memory Path, Staff Angle, Blind Stop, Share or Snatch, Snow Sum, Present Shuffle, Cut the Ribbon, Stocking Stuffer, Last Second, Snowball to 21, then the Buzzer Round. No two of a kind (count, stop, nerve, turns, perception) run back to back: an easy watch-and-count opener, the social Share or Snatch mid-night, and a tense turn-by-turn finish.
 
 ### Animated how-to-play (TV)
 
@@ -107,6 +108,7 @@ Team games played on the big screen, with each team's captain's phone as the con
 - [x] AC-11: A showdown runs with any number of teams from 1 to 6, in the team phase only; a game that needs more teams than are playing, or the team phase, can't be started, and Controls says why; the host can't go back to the individual phase while a showdown runs.
 - [x] AC-12: A showdown's TV intro first brings on every team one at a time, with its color and name and no scores, then plays the demo.
 - [x] AC-13: On the intro step Controls shows how many captains' phones are on the controller and which teams are still waiting, and marks each team "Phone on" or "No phone yet".
+- [x] AC-15: The party's showdowns are in the order of behavior 5a, with no two of a kind back to back.
 - [x] AC-14: On the TV a round's results show every team's card face down first, then flip them all at once to show the answers and points; under reduced motion they show at once.
 
 ## Tests
