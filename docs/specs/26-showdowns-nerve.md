@@ -47,6 +47,7 @@ Each game's content is validated in the event file and its round state lives in 
 - [x] AC-1: Auction gives each team the numbers 1 to 10 once each, takes one secret bid a round (the lowest left if none), cancels tied bids, gives the prize to the highest untied bid (nobody if all tie), and pays the prizes won, five prizes making 150.
 - [x] AC-2: Stocking Stuffer takes Open or Bank from every team at once each round (Bank if no choice), reveals each opener's seeded stocking, empties a team's pot and puts it out for the round on coal, ends the round when all have banked or busted, and pays what each team banked, up to 30 a round.
 - [x] AC-3: Share or Snatch needs 2 teams or more, pairs teams at random for three rounds (one round per team with an odd number, each team sitting out exactly once), takes one secret Share or Snatch per team (Share if none), and pays what each team takes: half the pot each for two shares, all of it to a lone snatcher, nothing for two snatches, up to 150 a game.
+- [x] AC-5: Auction: each tap on a number tells the server which one is selected, and a team that hasn't tapped Bid when time runs out bids its selected number, not its lowest (Khai, 2026-12-19: "use the number selected since it is the only game with a select button").
 - [x] AC-4: Stocking Stuffer gives every team the same stocking at the same opening, never coal on the first, and a team that banks is out of the round at once (banked on the TV, no more moves) while the others play on.
 
 ## Tests

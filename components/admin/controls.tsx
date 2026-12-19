@@ -1465,8 +1465,9 @@ export function Controls({
                 >
                   <p className="m-0 font-bold text-gm-danger">Clear test data</p>
                   <p className="m-0 text-sm text-pretty text-gm-text-muted">
-                    Deletes every player, score and the leaderboard for this event. It can&apos;t be
-                    undone. Type CLEAR to confirm.
+                    Deletes every player, score, team, photo and the leaderboard, and undoes
+                    check-ins and raffle tickets. The RSVP list stays. It can&apos;t be undone. Type
+                    CLEAR to confirm.
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <label className="sr-only" htmlFor={`${searchId}-clear`}>

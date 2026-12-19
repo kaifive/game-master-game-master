@@ -279,7 +279,6 @@ describe("the party's showdown order (spec 24, QA round G)", () => {
     expect(showdowns).toEqual([
       "flyby",
       "auction",
-      "path",
       "staffangle",
       "blindstop",
       "snatch",

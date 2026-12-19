@@ -50,6 +50,20 @@ function rig<S>(game: AnyShowdown, content: unknown = {}) {
 }
 
 describe("Auction", () => {
+  it("S26-AC5: a number selected but never bid counts as the bid when time runs out, not the lowest", () => {
+    const g = rig<AuctionState>(auction);
+    let s = g.deal(1, null);
+    s = g.step(s, "t1", { pick: 7 });
+    s = g.step(s, "t1", { pick: 8 });
+    // A pick isn't a bid: the team can still bid, and it stays secret.
+    expect(g.view(s, cap("t2"))).toMatchObject({ lockedIn: [] });
+    expect(g.move(s, "t1", { pick: 11 })).toMatchObject({ ok: false });
+    s = g.step(s, "t2", { pick: 4 });
+    s = g.step(s, "t2", { bid: 5 });
+    s = g.close(s);
+    expect(s.bids).toMatchObject({ t1: 8, t2: 5, t3: 1, t4: 1 });
+  });
+
   it("S26-AC1: tied bids cancel, the highest untied bid wins, and nobody wins when every bid ties", () => {
     expect(auctionWinner({ t1: 9, t2: 9, t3: 7, t4: 3 })).toBe("t3");
     expect(auctionWinner({ t1: 9, t2: 9, t3: 7, t4: 7 })).toBeNull();

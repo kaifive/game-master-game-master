@@ -45,6 +45,7 @@ The admin's page for running an event, built for quick glances rather than const
 - [x] AC-10: Every Controls route needs an admin session (spec 06).
 - [x] AC-11: The host hides or shows the leaderboard on phones and on the TV separately; while hidden, no standings reach that screen, and showing it again doesn't replay old awards.
 - [x] AC-12: A refresh (or Teams' read of the teams) asked for before a host action, landing after it, is dropped, so the action's result never flips back (Khai, 2026-12-19).
+- [x] AC-13: Clear test data also undoes every check-in, extra ticket and win and drops guests added at the door, so the raffle starts empty; the RSVP list itself (names, families, allergies) stays (Khai, 2026-12-19: "everything but the rsvp list").
 
 ## Tests
 

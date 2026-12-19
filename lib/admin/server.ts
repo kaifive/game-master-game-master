@@ -1,4 +1,5 @@
 import "server-only";
+import { guestRepo } from "@/lib/guests/server";
 import {
   finishLive,
   followCaptain,
@@ -121,6 +122,7 @@ const deps = (): AdminDeps => ({
   plays: playRepo(),
   drawings: drawingDeps(),
   live: liveRepo(),
+  guests: guestRepo(),
 });
 
 type Slug = string | string[] | undefined;
