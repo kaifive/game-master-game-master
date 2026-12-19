@@ -53,7 +53,7 @@ folder; nothing else is needed (ADR-051).
 
 ### Party day (Khai, 2026-12-19)
 
-20. **Portrait photos stand tall.** A photo fits within 68% of the page's height and 58% of its width, so a landscape photo keeps its size and a portrait one fills the height.
+20. **Portrait photos stand tall.** A photo fits within 62% of the page's height and 58% of its width, so a landscape photo keeps its size and a portrait one stands taller; the peppermints are a little smaller so they stay on screen.
 21. **Guests send photos through a Google Form.** The event file names it (`photoForm`, the form's link). Controls' TV section, and the dashboard's links, show a "Send a photo (for guests)" link card with Open, Copy and a QR code; the TV doesn't show it. The form has one File upload question (images only); Google makes guests sign in to upload. Its "(File responses)" folder goes inside the photos folder, so new photos join the loop within 2 minutes (behavior 8 and 12).
 
 ## Data
