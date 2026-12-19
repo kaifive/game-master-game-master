@@ -252,11 +252,7 @@ export function ShowdownScreen({
   // Keyed only on whether the teams come on: once the standings arrive for a TV that
   // has met them, the menu or game already showing stays put, not drawn again (S24-AC16).
   return (
-    <TeamsIntro
-      key={meet === true ? "meet" : "skip"}
-      teams={teams}
-      skip={meet !== true || midGame}
-    >
+    <TeamsIntro key={meet === true ? "meet" : "skip"} teams={teams} skip={meet !== true || midGame}>
       {view.active ? (
         <LiveTv
           view={view}
