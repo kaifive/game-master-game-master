@@ -6,7 +6,7 @@ import { usePoll } from "@/components/leaderboard/use-poll";
 import { Finale } from "./finale";
 import { RaffleScreen } from "./raffle-screen";
 import { SlideshowMain, useSlideshowPhotos } from "./slideshow";
-import { AmbientShow, CandyEdge, PolaroidShow } from "./slideshow-looks";
+import { AmbientShow, CandyEdge, CandyPile, PolaroidShow } from "./slideshow-looks";
 import { SIDE_TOP } from "@/lib/slideshow";
 import type { RaffleView } from "@/lib/guests";
 import { TvHostBar, TvViewMenu, type MenuGame, type TvHost } from "@/components/live/game-menu";
@@ -368,7 +368,11 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
               <p className="m-0 font-gm-display text-[4.4vh] leading-none font-bold">
                 Scan to join
               </p>
-              <BigQr value={joinUrl} shortUrl={shortUrl} size="w-[27vh]" />
+              <div className="relative">
+                <BigQr value={joinUrl} shortUrl={shortUrl} size="w-[27vh]" />
+                {/* Overlaps the card's corner only, clear of the code and its quiet zone. */}
+                <CandyPile className="-right-[12vh] -bottom-[1vh]" />
+              </div>
               <p className="m-0 text-[1.9vh] text-gm-text-muted">{shortUrl}</p>
             </section>
           ) : (

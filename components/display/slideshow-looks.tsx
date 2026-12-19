@@ -126,28 +126,65 @@ const LIE = [
 ];
 
 /** The second print of a pair leans its own way, a little more than the first. */
-/** Per-print wobble of the corner tape, so no two prints are taped the same. */
-const TAPE_TURN = [6, -4, 2, -7, 4, -2, 8];
 const PAIR_TILT = [4, -5, 3, -3.5, 5.5, -2.5];
 
+type Corner = "tl" | "tr" | "br" | "bl";
+
+/** Where each corner's strip sits, and its angle square across the corner. */
+const CORNER: Record<Corner, { place: string; shift: string; angle: number }> = {
+  tl: { place: "top-0 left-0", shift: "-50%, -50%", angle: -45 },
+  tr: { place: "top-0 right-0", shift: "50%, -50%", angle: 45 },
+  br: { place: "right-0 bottom-0", shift: "50%, 50%", angle: -45 },
+  bl: { place: "bottom-0 left-0", shift: "-50%, 50%", angle: 45 },
+};
+
+/** A small stable number from a photo id and a salt, so a print is taped the same way every time. */
+function hash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
 /**
- * A strip of candy-cane washi tape folded across one corner of a print, like
- * photo-corner tape: red and white stripes on thin, slightly see-through paper
- * (the stickers' fixed prop palette, so it stays red and white in every theme).
+ * Which corners of a print are taped, and how each strip is turned: two, three
+ * or all four corners, each strip within 12 degrees of square across its corner
+ * (Khai, 2026-12-19), all seeded by the photo so the stack never looks stamped.
  */
-function CornerTape({ corner, turn }: { corner: "tl" | "br"; turn: number }) {
+export function tapeFor(id: string): { corner: Corner; turn: number }[] {
+  const h = hash(id);
+  const count = 2 + (h % 3);
+  const skip = (["tl", "tr", "br", "bl"] as const)[(h >>> 4) % 4] ?? "tl";
+  const corners: Corner[] =
+    count === 4
+      ? ["tl", "tr", "br", "bl"]
+      : count === 3
+        ? (["tl", "tr", "br", "bl"] as const).filter((c) => c !== skip)
+        : (h >>> 8) % 2 === 0
+          ? ["tl", "br"]
+          : ["tr", "bl"];
+  return corners.map((corner) => ({ corner, turn: (hash(id + corner) % 25) - 12 }));
+}
+
+/**
+ * A short strip of candy-cane washi tape across one corner of a print, half on
+ * the border and half off, like photo-corner tape: red and white stripes on
+ * thin, slightly see-through paper (the stickers' fixed prop palette, so it
+ * stays red and white in every theme).
+ */
+function CornerTape({ corner, turn }: { corner: Corner; turn: number }) {
+  const { place, shift, angle } = CORNER[corner];
   return (
     <span
       aria-hidden="true"
+      data-tape={corner}
       className={cx(
-        "absolute z-10 h-[3.2vh] w-[11vh] opacity-85 shadow-[0_0.3vh_0.6vh_rgb(0_0_0/0.25)]",
-        corner === "tl" ? "top-0 left-0" : "right-0 bottom-0",
+        "absolute z-10 h-[2.2vh] w-[7vh] opacity-90 shadow-[0_0.2vh_0.4vh_rgb(0_0_0/0.25)]",
+        place,
       )}
       style={{
-        // Centred on the corner, square across it (-45deg), a few degrees off.
-        transform: `translate(${corner === "tl" ? "-50%, -50%" : "50%, 50%"}) rotate(${String(-45 + turn)}deg)`,
+        transform: `translate(${shift}) rotate(${String(angle + turn)}deg)`,
         background:
-          "repeating-linear-gradient(-45deg, var(--sticker-red) 0 0.9vh, var(--sticker-white) 0.9vh 1.8vh)",
+          "repeating-linear-gradient(-45deg, var(--sticker-red) 0 0.8vh, var(--sticker-white) 0.8vh 1.6vh)",
         // Torn ends, like tape pulled off the roll.
         clipPath:
           "polygon(0 8%, 3% 0, 97% 4%, 100% 0, 98% 50%, 100% 100%, 96% 94%, 2% 100%, 0 92%, 2% 50%)",
@@ -156,13 +193,20 @@ function CornerTape({ corner, turn }: { corner: "tl" | "br"; turn: number }) {
   );
 }
 
-/** A few candies left in a heap at the table's corner, under the prints (Khai, 2026-12-19). */
-function CandyPile() {
+/**
+ * A few candies in a heap by the QR code's card (Khai, 2026-12-19: "maybe the
+ * candy can go over by the qr code"): two wrapped, one bare.
+ */
+export function CandyPile({ className }: { className: string }) {
   return (
-    <div aria-hidden="true" className="absolute bottom-[3vh] left-[2.5vh] h-[22vh] w-[26vh]">
-      <Mint wrapped={false} className="bottom-[7vh] left-[9vh] w-[9vh] rotate-[50deg]" />
-      <Mint className="bottom-0 left-0 w-[16vh] rotate-[18deg]" />
-      <Mint className="bottom-[1.5vh] left-[11vh] w-[13vh] -rotate-[32deg]" />
+    <div
+      aria-hidden="true"
+      style={STICKER_PALETTE as CSSProperties}
+      className={cx("pointer-events-none absolute h-[11vh] w-[14vh]", className)}
+    >
+      <Mint wrapped={false} className="top-0 left-[4.5vh] w-[5vh] rotate-[50deg]" />
+      <Mint className="bottom-0 left-0 w-[9vh] rotate-[18deg]" />
+      <Mint className="right-0 bottom-[1vh] w-[7.5vh] -rotate-[32deg]" />
     </div>
   );
 }
@@ -178,7 +222,6 @@ function Polaroid({
   newest,
   dropping,
   delayed,
-  turn,
   dim,
 }: {
   photo: Photo;
@@ -188,8 +231,6 @@ function Polaroid({
   dropping: boolean;
   /** The second of a pair lands half a second after the first (Khai, 2026-12-19: "one two drop"). */
   delayed: boolean;
-  /** How far this print's corner tape strays from square, in degrees. */
-  turn: number;
   dim: number;
 }) {
   return (
@@ -209,8 +250,9 @@ function Polaroid({
         } as CSSProperties
       }
     >
-      <CornerTape corner="tl" turn={turn} />
-      <CornerTape corner="br" turn={-turn * 0.7} />
+      {tapeFor(photo.id).map((t) => (
+        <CornerTape key={t.corner} corner={t.corner} turn={t.turn} />
+      ))}
       {/* eslint-disable-next-line @next/next/no-img-element -- Drive serves the photo (ADR-051). */}
       <img
         src={photo.src}
@@ -219,7 +261,7 @@ function Polaroid({
         referrerPolicy="no-referrer"
         className={cx(
           "block h-auto w-auto",
-          pair ? "max-h-[70vh] max-w-[27vw]" : "max-h-[74vh] max-w-[56vw]",
+          pair ? "max-h-[66vh] max-w-[27vw]" : "max-h-[69vh] max-w-[56vw]",
         )}
       />
     </figure>
@@ -250,7 +292,6 @@ export function PolaroidShow({
       className="relative h-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,var(--color-gm-surface-raised),var(--color-gm-bg)_75%)]"
       style={STICKER_PALETTE as CSSProperties}
     >
-      <CandyPile />
       {show.recent.map(({ key, photos: shot }, i, all) => {
         const lie = LIE[key % LIE.length] ?? { tilt: 0, dx: 0, dy: 0 };
         const newest = key === top;
@@ -278,7 +319,6 @@ export function PolaroidShow({
                   newest={newest}
                   dropping={newest && show.entering}
                   delayed={k === 1}
-                  turn={TAPE_TURN[(key + k) % TAPE_TURN.length] ?? 0}
                   dim={all.length - 1 - i}
                 />
               ))}
