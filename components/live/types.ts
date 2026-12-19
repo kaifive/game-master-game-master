@@ -27,16 +27,40 @@ export type LiveHostProps = {
   busy: boolean;
 };
 
+/**
+ * What the captain's phone shows in a demo: a prompt, what's been typed (if
+ * the game types an answer), the buttons, and which one gets tapped before
+ * the phone says Sent (Khai, 2026-12-19).
+ */
+export type PhoneDemo = {
+  /** One short line at the top of the phone, like "How many?". */
+  top: string;
+  /** What the answer box says once the button is tapped, like "5"; left out for games that only tap a button. */
+  field?: string;
+  /** What the answer box says before the tap, like "1" before a 0 makes "10". */
+  before?: string;
+  /** The buttons; "gift" draws a present. */
+  keys: readonly string[];
+  /** Which button gets tapped. */
+  tap: number;
+  /** Buttons per row; all in one row if left out. */
+  cols?: number;
+  /** How long one loop of the game's demo takes, so the tap lands with it. */
+  loopMs?: number;
+};
+
 /** One showdown type's screens. */
 export type LiveRenderer = {
   Tv: (props: LiveTvProps) => ReactNode;
   Controller: (props: LiveControllerProps) => ReactNode;
   /** A short looping demo of how it plays, for the TV intro (S24-AC4). */
   Demo?: (props: { still: boolean }) => ReactNode;
-  /** What a player calls out in the demo, under the drawn TV ("7!"), to show what the room does. */
-  say?: string;
+  /** The team's phone beside the demo's TV, showing the answer going in on it (Khai, 2026-12-19). */
+  phone?: PhoneDemo;
   /** How the answer goes in, said under the demo: on the captain's phone (Khai, 2026-12-18). */
   how?: string;
+  /** The same, said to the captain on their own phone at the intro ("Tap Stop here…"). */
+  you?: string;
   /** Its own panel in Controls, for games the host steps through (spec 12). */
   Host?: (props: LiveHostProps) => ReactNode;
 };

@@ -243,3 +243,15 @@ describe("stop showdowns on the phone and TV (spec 25)", () => {
     expect(within(answers).getByText("Too late")).toBeInTheDocument();
   });
 });
+
+describe("every showdown's how to play (spec 24)", () => {
+  test("S24-AC4: each has a demo, the team's phone with the button it taps, and says what the captain does, on the TV and on their phone", () => {
+    for (const [type, r] of Object.entries(LIVE_RENDERERS)) {
+      expect(r.Demo, type).toBeDefined();
+      expect(r.phone, type).toBeDefined();
+      expect(r.phone?.keys[r.phone.tap], type).toBeDefined();
+      expect(r.how, type).toMatch(/captain/);
+      expect(r.you, type).toMatch(/here|Tap|Pick|Drag|Buzz/);
+    }
+  });
+});

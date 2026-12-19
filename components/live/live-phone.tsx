@@ -92,6 +92,7 @@ export function LivePanel({
           <div className="grid gap-2 text-center">
             <p className="m-0 font-gm-display text-2xl font-bold">You&apos;re the controller</p>
             <p className="m-0 text-lg">{view.demo}</p>
+            {renderer?.you && <p className="m-0 text-lg font-bold">{renderer.you}</p>}
             {view.timeout && <p className="m-0 font-bold text-gm-tile-correct">{view.timeout}</p>}
             <p className="m-0 text-gm-text-muted">Hand this phone to whoever plays each round.</p>
           </div>

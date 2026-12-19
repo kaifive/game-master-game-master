@@ -109,7 +109,7 @@ function view(s: ShuffleState, _c: unknown, { role, revealed, now }: ViewCtx) {
 
 const game: ShowdownGame<C, ShuffleState> = {
   content: Content,
-  demo: "Follow the big present as they shuffle!",
+  demo: "See the points, follow the shuffle, take turns picking!",
   timeout: "Out of time? No present.",
   rounds: (_c, teams) => lapRounds(teams),
   deal(c, { seed, round, teams, startsAt }) {

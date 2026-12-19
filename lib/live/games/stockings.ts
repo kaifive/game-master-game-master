@@ -126,7 +126,7 @@ function view(s: StockingState, _c: unknown, { role }: ViewCtx) {
 
 const game: ShowdownGame<C, StockingState> = {
   content: Content.refine((c) => c.min <= c.max, "min must not be above max"),
-  demo: "Open a stocking or bank your points. Coal loses it all!",
+  demo: "Open for more points or bank them. Coal empties your pot!",
   timeout: "Out of time? You bank what you have.",
   rounds: (c) => c.rounds,
   deal: (c, { seed, startsAt, teams }) => ({

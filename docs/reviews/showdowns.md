@@ -96,3 +96,20 @@ The TV's view of a round is public, so someone using browser developer tools cou
 read the Fly-by count, the Memory Path squares or the present values while they're on
 the TV. Phones never get them. Closing this would mean signing in on the TV; for a
 family party it's left as is.
+
+## How-to-play review (Khai, 2026-12-19)
+
+Each intro was checked against what its game really does, on the TV (1920 x 1080
+and 1280 x 720, 2 to 6 teams) and on the captain's phone (375 px).
+
+| Finding | Fix |
+| --- | --- |
+| The drawn people (hands up, call-outs) didn't show the answer goes in on one phone. | The team's phone sits beside every demo: the game's own buttons, a fingertip taps the answer, then ✓ Sent. |
+| Last Second's demo blinked one number. | The countdown runs from 10.00, goes red for the last 3 s and stops at 0.42. |
+| Blind Stop's demo only showed 2.71 and "?". | The clock counts up, hides at 3.00 and runs on, then stops at 9.87, "0.13 off". |
+| Stocking Stuffer's +12 and Coal sat off the stocking. | Drawn inside the stocking, centered on its leg, at any size. |
+| Present Shuffle didn't show teams taking turns from what's left. | Reds pick a present (marked theirs), then Blues pick a different one. |
+| Snowball to 21 didn't show the count adds up from every team. | The shared count grows turn by turn until Reds make 21. |
+| Fly-by's demo screen sat empty after the presents passed. | The TV asks "How many presents?", as the real round does. |
+| Memory Path's demo only lit squares. | It lights the path, goes dark, then a team crosses it step by step. |
+| Words that didn't match play: "the big present", "Lock in" on showdown phones (they send when time's up), Auction not saying each number works once. | Rewritten; each line is 60 characters at most, and the captain's phone now says what to do on it. |
