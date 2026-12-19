@@ -188,25 +188,21 @@ function Tv({ view, game, serverNow, revealed }: LiveTvProps) {
   if (!g) return null;
   if (revealed)
     return (
-      <div className="grid gap-[3vh]">
-        <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
-          There were <span className="text-gm-tile-correct">{g.count}</span>
-          {g.ask !== null ? ` ${PRESENT_KINDS[g.ask] ?? ""}` : ""} presents
-        </p>
-        <Reveal
-          view={view}
-          answer={(t) => (g.answers?.[t] === undefined ? null : String(g.answers[t]))}
-          note={(t) => {
-            const a = g.answers?.[t];
-            if (a === undefined || g.count === null) return null;
-            return a === g.count
-              ? "Exactly right!"
-              : Math.abs(a - g.count) === 1
-                ? "One off"
-                : null;
-          }}
-        />
-      </div>
+      <Reveal
+        view={view}
+        truth={
+          <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
+            There were <span className="text-gm-tile-correct">{g.count}</span>
+            {g.ask !== null ? ` ${PRESENT_KINDS[g.ask] ?? ""}` : ""} presents
+          </p>
+        }
+        answer={(t) => (g.answers?.[t] === undefined ? null : String(g.answers[t]))}
+        note={(t) => {
+          const a = g.answers?.[t];
+          if (a === undefined || g.count === null) return null;
+          return a === g.count ? "Exactly right!" : Math.abs(a - g.count) === 1 ? "One off" : null;
+        }}
+      />
     );
   if (now < g.startsAt)
     return (

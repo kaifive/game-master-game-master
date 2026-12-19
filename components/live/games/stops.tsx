@@ -42,20 +42,18 @@ function BlindTv({ view, game, serverNow, revealed }: LiveTvProps) {
   if (!g) return null;
   if (revealed)
     return (
-      <div className="grid gap-[3vh]">
-        <Target ms={g.targetMs} />
-        <Reveal
-          view={view}
-          answer={(t) => (g.stops?.[t] === undefined ? null : fmtSeconds(g.stops[t]))}
-          note={(t) => {
-            const ms = g.stops?.[t];
-            if (ms === undefined) return null;
-            if (exact(ms, g.targetMs)) return "Exactly!";
-            const off = ms - g.targetMs;
-            return `${fmtSeconds(Math.abs(off))} ${off > 0 ? "late" : "early"}`;
-          }}
-        />
-      </div>
+      <Reveal
+        view={view}
+        truth={<Target ms={g.targetMs} />}
+        answer={(t) => (g.stops?.[t] === undefined ? null : fmtSeconds(g.stops[t]))}
+        note={(t) => {
+          const ms = g.stops?.[t];
+          if (ms === undefined) return null;
+          if (exact(ms, g.targetMs)) return "Exactly!";
+          const off = ms - g.targetMs;
+          return `${fmtSeconds(Math.abs(off))} ${off > 0 ? "late" : "early"}`;
+        }}
+      />
     );
   if (now < g.startsAt)
     return (
@@ -151,20 +149,18 @@ function LastTv({ view, game, serverNow, revealed }: LiveTvProps) {
   if (!g) return null;
   if (revealed)
     return (
-      <div className="grid gap-[3vh]">
-        <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
-          Closest to zero scores most
-        </p>
-        <Reveal
-          view={view}
-          answer={(t) =>
-            g.stops?.[t] === undefined
-              ? "Too late"
-              : `${fmtSeconds(g.countdownMs - g.stops[t])} left`
-          }
-          note={(t) => (g.stops?.[t] === undefined ? "Hit zero before stopping" : null)}
-        />
-      </div>
+      <Reveal
+        view={view}
+        truth={
+          <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
+            Closest to zero scores most
+          </p>
+        }
+        answer={(t) =>
+          g.stops?.[t] === undefined ? "Too late" : `${fmtSeconds(g.countdownMs - g.stops[t])} left`
+        }
+        note={(t) => (g.stops?.[t] === undefined ? "Hit zero before stopping" : null)}
+      />
     );
   if (now < g.startsAt)
     return <GetReady startsAt={g.startsAt} now={now} line="Stop it as late as you dare!" />;

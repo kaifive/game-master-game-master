@@ -51,6 +51,8 @@ Team games played on the big screen, with each team's captain's phone as the con
 6h. **Controllers ready** (Khai, 2026-12-18). On the intro step Controls says how many captains' phones are on the controller ("1 of 2 captains' phones are on the controller. Waiting for Blues.", or "Every captain's phone is on the controller."), and each team in its list says "Phone on" or "No phone yet", so the host doesn't start round 1 before the captains are ready. A captain's phone counts once it has checked in as that team's controller (ADR-037).
 6i. **The reveal waits, then flips together** (Khai, 2026-12-18). On the TV, a round's results first show every team's card face down with a "?", wobbling, under "Every answer is in…", for 2.2 s; then all the cards flip over at once to show each team's answer and points. Under reduced motion the answers show at once.
 
+6j. **The reveal comes in beats** (Khai, 2026-12-19: "show the loading then what teams submitted, then the answer, then +points"). After the face-down wait (6i), the cards flip to show each team's answer alone, under "Here's what everyone said…", for 2.2 s; then the right answer comes up above them (Fly-by Count's count, Snow Sum's total, Blind Stop's target, Auction's winner, Staff Angle's and Cut the Ribbon's truth with its picture) with each card's note, for 2 s; then each team's points are held up on its score card, one team every 0.25 s, the round's best highlighted, a "+N" rising off each. A game with no one answer per team goes from face down straight to the points. Every part keeps its room from the start, so nothing moves as the beats come, and the cards stay in team order. Under reduced motion everything shows at once.
+
 ### Fair for every team (Khai, 2026-11-17)
 
 6a. **Going first is shared.** In any game where going or picking first helps, who leads rotates so every team leads equally often, and the game runs whole rotations so nobody leads one more time than another: Memory Path, Present Shuffle and Snowball to 21 play at least three rounds, in whole laps of the table, so each team leads equally often (Khai, 2026-11-24). Share or Snatch gives every team the same number of matchups: with an odd number of teams it plays one round per team, so each sits out exactly once.
@@ -107,7 +109,7 @@ Team games played on the big screen, with each team's captain's phone as the con
 - [x] AC-11: A showdown runs with any number of teams from 1 to 6, in the team phase only; a game that needs more teams than are playing, or the team phase, can't be started, and Controls says why; the host can't go back to the individual phase while a showdown runs.
 - [x] AC-12: A showdown's TV intro first brings on every team one at a time, with its color and name and no scores, then plays the demo.
 - [x] AC-13: On the intro step Controls shows how many captains' phones are on the controller and which teams are still waiting, and marks each team "Phone on" or "No phone yet".
-- [x] AC-14: On the TV a round's results show every team's card face down first, then flip them all at once to show the answers and points; under reduced motion they show at once.
+- [x] AC-14: On the TV a round's results show every team's card face down first, then flip them all at once to show each team's answer, then the right answer, then each team's points with a "+N"; nothing moves as the beats come; under reduced motion they show at once.
 
 ## Tests
 

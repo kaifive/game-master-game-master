@@ -10,7 +10,7 @@ import { GameMenu, TvHostBar, TvViewMenu } from "./game-menu";
 import { LiveCard, WhosPlayed } from "./live-controls";
 import { LivePanel } from "./live-phone";
 import { LiveTv, ShowdownScreen, standingsRows, TEAM_IN_MS, TEAMS_HOLD_MS } from "./live-tv";
-import { REVEAL_WAIT_MS, Reveal, RevealWait } from "./games/shared";
+import { ANSWERS_MS, REVEAL_WAIT_MS, Reveal, RevealWait, TRUTH_MS } from "./games/shared";
 import { STANDINGS_HOLD_MS, StandingsUpdate } from "./standings-update";
 import type { ActiveLiveView, LiveRenderer } from "./types";
 import { IDLE_POLL_MS, LIVE_POLL_MS, useLive } from "./use-live";
@@ -211,7 +211,7 @@ describe("the TV (spec 24)", () => {
     expect(screen.getByText("moving demo")).toBeInTheDocument();
   });
 
-  test("S24-AC14: between rounds every team's answer waits face down, then they all flip together", () => {
+  test("S24-AC14: a round's results come in beats: face down, each team's answer, the right answer, then the points", () => {
     vi.useFakeTimers();
     const results = active({
       session: { ...active().session, step: "results" },
@@ -222,27 +222,53 @@ describe("the TV (spec 24)", () => {
     });
     const answers = (
       <RevealWait.Provider value={REVEAL_WAIT_MS}>
-        <Reveal view={results} answer={(id) => (id === "t1" ? "12" : "9")} />
+        <Reveal
+          view={results}
+          answer={(id) => (id === "t1" ? "12" : "9")}
+          truth={<p>There were 12</p>}
+        />
       </RevealWait.Provider>
     );
+    const shownText = (text: string) => screen.getByText(text).closest("[aria-hidden]") === null;
+    const points = () => screen.queryByRole("img", { name: "Reds this round: 30 points" });
     const { unmount } = wrap(answers);
-    expect(screen.getByText("Every answer is in…")).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Answers coming up" })).not.toHaveTextContent(/12|9/);
+    // Loading: every card face down.
+    expect(shownText("Every answer is in…")).toBe(true);
+    expect(screen.getByRole("list", { name: "Answers coming up" })).toBeInTheDocument();
+    expect(shownText("12")).toBe(false);
+    expect(shownText("There were 12")).toBe(false);
+    // Then what each team said, the right answer still hidden.
     act(() => {
       vi.advanceTimersByTime(REVEAL_WAIT_MS);
     });
-    const shown = screen.getByRole("list", { name: "Answers" });
-    expect(shown).toHaveTextContent("12");
-    expect(shown).toHaveTextContent("9");
+    expect(screen.getByRole("list", { name: "Answers" })).toBeInTheDocument();
+    expect(shownText("12")).toBe(true);
+    expect(shownText("9")).toBe(true);
+    expect(shownText("There were 12")).toBe(false);
+    expect(points()).toBeNull();
+    // Then the right answer.
+    act(() => {
+      vi.advanceTimersByTime(ANSWERS_MS);
+    });
+    expect(shownText("There were 12")).toBe(true);
+    expect(points()).toBeNull();
+    // Then the points, with "+30" coming off the card.
+    act(() => {
+      vi.advanceTimersByTime(TRUTH_MS);
+    });
+    expect(points()).toBeInTheDocument();
+    expect(screen.getByText("+30")).toBeInTheDocument();
     unmount();
-    // Under reduced motion, and on a renderer alone, the answers are there at once.
+    // Under reduced motion, and on a renderer alone, everything is there at once.
     setReducedMotion(true);
     const { unmount: gone } = wrap(answers);
-    expect(screen.getByRole("list", { name: "Answers" })).toHaveTextContent("12");
+    expect(points()).toBeInTheDocument();
+    expect(shownText("There were 12")).toBe(true);
     gone();
     setReducedMotion(false);
     wrap(<Reveal view={results} answer={() => "1"} />);
     expect(screen.getByRole("list", { name: "Answers" })).toBeInTheDocument();
+    expect(points()).toBeInTheDocument();
   });
 
   test("S24-AC4: the intro plays the game's demo with its one line, and holds a still frame under reduced motion", () => {
