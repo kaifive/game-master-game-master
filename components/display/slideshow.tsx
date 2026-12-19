@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "@/components/motion";
+import { keepSame } from "@/lib/live";
 import {
   DROP_MS,
   PAIR_DELAY_MS,
@@ -93,7 +94,8 @@ export function useSlideshowPhotos(slug: string): Photo[] | null {
     const load = () => {
       if (document.hidden) return;
       void slideshowApi.photos(slug).then((res) => {
-        if (alive && res.ok) setPhotos(res.data.photos);
+        // The same list again keeps the same array, so the show runs on undisturbed (S11-AC9).
+        if (alive && res.ok) setPhotos((prev) => keepSame(prev, res.data.photos));
       });
     };
     const first = setTimeout(load, 0);

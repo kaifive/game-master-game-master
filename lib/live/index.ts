@@ -12,3 +12,4 @@ export * from "./service";
 export { liveApi, adminLiveApi, type AdminLiveAct, type AdminLiveView } from "./client";
 export * from "./games";
 export { PLAYTEST_TEAM_COUNTS, playtestTeams } from "./playtest";
+export { keepSame } from "./same";

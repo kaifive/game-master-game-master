@@ -110,6 +110,8 @@ Team games played on the big screen, with each team's captain's phone as the con
 - [x] AC-11: A showdown runs with any number of teams from 1 to 6, in the team phase only; a game that needs more teams than are playing, or the team phase, can't be started, and Controls says why; the host can't go back to the individual phase while a showdown runs.
 - [x] AC-12: The first time a TV comes to the Showdown screen in the night, it brings on every team one at a time, with its color and name and no scores; after that, and on each showdown's intro, it doesn't.
 - [x] AC-13: On the intro step Controls shows how many captains' phones are on the controller and which teams are still waiting, and marks each team "Phone on" or "No phone yet".
+- [x] AC-16: When a TV that has already met the teams gets its standings after the Showdown screen came on, the menu or game already showing stays put: nothing on it is drawn again (Khai, 2026-12-19).
+- [x] AC-17: When a showdown comes to its final step, the TV fetches the event standings at once and starts the standings update only from those, so the totals never start without the showdown's points and jump part-way (Khai, 2026-12-19).
 - [x] AC-15: The party's showdowns are in the order of behavior 5a, with no two of a kind back to back.
 - [x] AC-14: On the TV a round's results show every team's card face down first, then flip them all at once to show each team's answer, then the right answer, then each team's points with a "+N"; nothing moves as the beats come; under reduced motion they show at once.
 

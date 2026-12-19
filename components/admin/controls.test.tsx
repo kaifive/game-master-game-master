@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AdminRoot } from "@/components/theme";
-import { Controls, TEAMS_LIVE_MS } from "./controls";
+import { Controls, REFRESH_MS, TEAMS_LIVE_MS } from "./controls";
 import { shareLinks } from "@/lib/admin";
 import type { SectionId } from "@/lib/admin";
 import { EventLibrary } from "./library";
@@ -135,6 +135,40 @@ describe("Controls", () => {
     await user.click(await screen.findByRole("button", { name: "Reopen" }));
     await user.click(screen.getByRole("button", { name: "Yes, reopen it" }));
     expect(sent.at(-1)).toEqual({ action: "reopen" });
+  });
+
+  test("S07-AC12: a refresh asked for before a host action, landing after it, doesn't undo it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let refreshAnswer: ((r: Response) => void) | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        init?.method === "POST"
+          ? Promise.resolve(Response.json({ status: "ended", players }))
+          : url.endsWith("/api/admin/events/holiday-2026")
+            ? new Promise<Response>((resolve) => {
+                refreshAnswer = resolve;
+              })
+            : Promise.resolve(
+                Response.json({ guests: [], here: 0, total: 0, people: 0, tickets: 0 }),
+              ),
+      ),
+    );
+    controls("live");
+    // The minute's refresh goes out and is slow; meanwhile the host ends the night.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    });
+    expect(refreshAnswer).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "End the night" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, end it" }));
+    expect(await screen.findByRole("button", { name: "Reopen" })).toBeInTheDocument();
+    await act(async () => {
+      refreshAnswer?.(Response.json({ status: "live", players }));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByRole("button", { name: "Reopen" })).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   test("S33-AC25: End the night is in the TV and Showdowns sections too, saying what it does and that Reopen undoes it", () => {

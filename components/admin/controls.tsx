@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { keepSame } from "@/lib/live";
 import type { EventStatus } from "@/lib/events";
 import { TeamSelfiesCard } from "./team-selfies";
 import { LiveControls } from "@/components/live/live-controls";
@@ -103,7 +104,7 @@ type Action =
   | { action: "scoreJar"; gameId: string; actual: number };
 
 /** Each refresh reads every player, so once a minute (free-tier budget); actions refresh at once. */
-const REFRESH_MS = 60_000;
+export const REFRESH_MS = 60_000;
 
 function ago(ms: number, now: number) {
   const mins = Math.round((now - ms) / 60_000);
@@ -839,12 +840,19 @@ export const TEAMS_LIVE_MS = 5000;
  */
 function useLiveTeams(slug: string, initial: Teams): Teams {
   const [live, setLive] = useState<Teams | null>(null);
+  // When Controls' own view last changed (a host action's reply): a read sent
+  // before that is older, so it's dropped rather than undoing the action (S07-AC12).
+  const viewAt = useRef(0);
+  useEffect(() => {
+    viewAt.current = Date.now();
+  }, [initial]);
   useEffect(() => {
     let alive = true;
     const read = async () => {
       if (document.hidden) return;
+      const sent = Date.now();
       const res = await teamsApi.view(slug, null);
-      if (alive && res.ok)
+      if (alive && res.ok && sent >= viewAt.current)
         setLive({
           phase: res.data.phase,
           maxTeamSize: res.data.maxTeamSize,
@@ -1053,11 +1061,18 @@ export function Controls({
   const hydrated = useHydrated();
   const searchId = useId();
 
+  // Host actions so far: a refresh asked for before one would undo it, so it's
+  // dropped (S07-AC12). What didn't change keeps its identity, so nothing redraws.
+  const actions = useRef(0);
   const refresh = useCallback(async () => {
     // A hidden tab doesn't refresh: every refresh reads each player (free-tier budget).
     if (document.hidden) return;
+    const asked = actions.current;
     const res = await fetch(`/api/admin/events/${slug}`).catch(() => null);
-    if (res?.ok) setView((await res.json()) as View);
+    if (res?.ok) {
+      const body = (await res.json()) as View;
+      if (asked === actions.current) setView((prev) => keepSame(prev, body));
+    }
     setNow(Date.now());
   }, [slug]);
 
@@ -1069,6 +1084,7 @@ export function Controls({
   }, [refresh]);
 
   const run = (action: Action) => {
+    actions.current += 1;
     setBusy(true);
     setError(null);
     void fetch(`/api/admin/events/${slug}`, {
@@ -1079,7 +1095,7 @@ export function Controls({
       .then(async (res) => {
         const body = (await res.json().catch(() => null)) as (View & { error?: string }) | null;
         if (res.ok && body) {
-          setView(body);
+          setView((prev) => keepSame(prev, body));
           if (body.jars) setJars(body.jars);
           if (body.drawings) setDrawings(body.drawings);
           if (body.photos) setPhotos(body.photos);

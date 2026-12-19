@@ -97,10 +97,17 @@ export function LiveTv({
   renderers = LIVE_RENDERERS,
   teamsIntro = false,
   revealWait = REVEAL_WAIT_MS,
+  totalsReady = true,
 }: {
   view: ActiveLiveView;
   serverNow: () => number;
   totals?: readonly TeamTotal[];
+  /**
+   * Whether `totals` were fetched since the final step came on: the standings
+   * update waits for them, so it never starts from totals without this
+   * showdown's points and then jumps (S24-AC17).
+   */
+  totalsReady?: boolean;
   renderers?: Readonly<Record<string, LiveRenderer>>;
   /** Whether the intro opens on the teams before the demo (the dev gallery's "teams" moment). */
   teamsIntro?: boolean;
@@ -153,7 +160,7 @@ export function LiveTv({
           <p className="m-0 font-gm-display text-[clamp(1.6rem,4vh,3rem)] font-bold">
             Team standings for the whole party
           </p>
-          <StandingsUpdate rows={standingsRows(view, totals)} />
+          {totalsReady && <StandingsUpdate rows={standingsRows(view, totals)} />}
         </>
       )}
     </section>
@@ -210,6 +217,7 @@ export function ShowdownScreen({
   renderers,
   menu = [],
   host = null,
+  totalsReady = true,
 }: {
   /** The event, so the TV remembers it has met these teams. */
   slug?: string;
@@ -221,13 +229,17 @@ export function ShowdownScreen({
   menu?: readonly MenuGame[];
   /** The host's controls, when the TV is signed in as the host. */
   host?: TvHost | null;
+  /** Whether `totals` are fresh for the final step (S24-AC17). */
+  totalsReady?: boolean;
 }) {
   const teams: readonly IntroTeam[] = view.active ? view.teams : totals;
   const { meet, done } = useMeetTeams(slug, teams);
   if (meet === null && teams.length > 0) return null;
+  // Keyed only on whether the teams come on: once the standings arrive for a TV that
+  // has met them, the menu or game already showing stays put, not drawn again (S24-AC16).
   return (
     <TeamsIntro
-      key={meet === null ? "none" : "met"}
+      key={meet === true ? "meet" : "skip"}
       teams={teams}
       skip={meet !== true}
       onDone={done}
@@ -237,6 +249,7 @@ export function ShowdownScreen({
           view={view}
           serverNow={serverNow}
           totals={totals}
+          totalsReady={totalsReady}
           {...(renderers ? { renderers } : {})}
         />
       ) : (

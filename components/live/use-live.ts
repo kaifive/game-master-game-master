@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { clockOffset, keepBest, wakeAt, type ClockSample, type LiveView } from "@/lib/live";
+import {
+  clockOffset,
+  keepBest,
+  keepSame,
+  wakeAt,
+  type ClockSample,
+  type LiveView,
+} from "@/lib/live";
 
 /** How often the live view is fetched while a game runs, and otherwise (S11-AC4). */
 export const LIVE_POLL_MS = 700;
@@ -19,6 +26,12 @@ const wallNow = () => Date.now();
  * 700 ms while a game runs and every 4 s otherwise, not while the tab is
  * hidden, and estimates the server clock from the replies. `serverNow()`
  * is the server's time on this device.
+ *
+ * Replies land in order (S11-AC9): polls overlap on slow wifi, so one sent
+ * earlier, or built at an earlier server time than what's shown (say, before
+ * this device's own action), is dropped rather than flipping the screen back.
+ * Parts of the view that didn't change keep their identity, so nothing keyed
+ * on them restarts when a poll lands.
  */
 export function useLive<V extends { serverNow: number; active: boolean } = LiveView>(
   load: () => Promise<Result<V>>,
@@ -38,13 +51,25 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
   const samples = useRef<ClockSample[]>([]);
   const [offset, setOffset] = useState(0);
   const active = view !== null && (view.active || (busy?.(view) ?? false));
+  /** Requests sent so far, and the newest one (by send order and server time) shown. */
+  const sent = useRef(0);
+  const shown = useRef({ seq: 0, serverNow: -Infinity });
   const loadRef = useRef(load);
   useEffect(() => {
     loadRef.current = load;
   }, [load]);
 
+  /** Shows a view unless something newer is already shown. */
+  const apply = useCallback((seq: number, next: V) => {
+    const last = shown.current;
+    if (seq < last.seq || next.serverNow < last.serverNow) return;
+    shown.current = { seq, serverNow: next.serverNow };
+    setView((prev) => keepSame(prev, next));
+  }, []);
+
   const refresh = useCallback(async () => {
-    const sent = wallNow();
+    const seq = ++sent.current;
+    const at = wallNow();
     const res = await loadRef.current();
     const received = wallNow();
     if (!res.ok) {
@@ -52,10 +77,10 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
       return;
     }
     setError(null);
-    samples.current = keepBest(samples.current, { sent, received, server: res.data.serverNow });
+    samples.current = keepBest(samples.current, { sent: at, received, server: res.data.serverNow });
     setOffset(clockOffset(samples.current));
-    setView(res.data);
-  }, []);
+    apply(seq, res.data);
+  }, [apply]);
 
   useEffect(() => {
     void refresh();
@@ -91,10 +116,14 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
     };
   }, [due, offset, refresh]);
 
-  // Replaces the view at once with a reply to this device's own action.
-  const show = useCallback((next: V) => {
-    setView(next);
-  }, []);
+  // Replaces the view at once with a reply to this device's own action; polls
+  // already on their way were built before it, so they're dropped.
+  const show = useCallback(
+    (next: V) => {
+      apply(sent.current, next);
+    },
+    [apply],
+  );
   const serverNow = useCallback(() => wallNow() + offset, [offset]);
   return { view, error, refresh, show, serverNow };
 }

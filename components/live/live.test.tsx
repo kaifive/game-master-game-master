@@ -1,5 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { PackRoot } from "@/components/packs/judges-table/root";
 import { holiday2026 } from "@/content/events/holiday-2026";
@@ -88,7 +89,10 @@ describe("live hooks (spec 11)", () => {
   test("S11-AC4: polls about every 700 ms while a game runs, every 4 s otherwise, and not while hidden", async () => {
     let on = false;
     const load = vi.fn((): Promise<{ ok: true; data: LiveView }> =>
-      Promise.resolve({ ok: true, data: on ? active() : { ...idle, serverNow: Date.now() } }),
+      Promise.resolve({
+        ok: true,
+        data: on ? active({ serverNow: Date.now() }) : { ...idle, serverNow: Date.now() },
+      }),
     );
     render(<Probe load={load} />);
     await act(async () => {
@@ -127,6 +131,125 @@ describe("live hooks (spec 11)", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(screen.getByText(/off 61000/)).toBeInTheDocument();
+  });
+});
+
+describe("live replies in order (spec 11)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  type Reply = { ok: true; data: LiveView };
+  /** Replies the test hands out by hand, in any order. */
+  function manual() {
+    const pending: ((r: Reply) => void)[] = [];
+    const load = vi.fn(
+      () =>
+        new Promise<Reply>((resolve) => {
+          pending.push(resolve);
+        }),
+    );
+    return { load, pending };
+  }
+  const at = (serverNow: number, round: number): Reply => ({
+    ok: true,
+    data: active({ serverNow, session: { ...active().session, round } }),
+  });
+
+  function Shown({
+    load,
+    onGame,
+    expose,
+  }: {
+    load: () => Promise<Reply>;
+    onGame?: () => void;
+    expose?: (show: (v: LiveView) => void) => void;
+  }) {
+    const { view, show } = useLive(load);
+    expose?.(show);
+    const game = view?.active ? view.game : null;
+    useEffect(() => {
+      onGame?.();
+    }, [game, onGame]);
+    return <p>{view?.active ? `round ${String(view.session.round)}` : "nothing"}</p>;
+  }
+
+  test("S11-AC9: a slow reply that lands after a newer one is dropped, so the screen never flips back", async () => {
+    const { load, pending } = manual();
+    render(<Shown load={load} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    pending[0]?.(at(1000, 1));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_POLL_MS);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_POLL_MS);
+    });
+    // Two polls in flight: the later one answers first.
+    const [older, newer] = pending.slice(-2);
+    newer?.(at(3000, 3));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText("round 3")).toBeInTheDocument();
+    older?.(at(2000, 2));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText("round 3")).toBeInTheDocument();
+  });
+
+  test("S11-AC9: a poll built before the device's own action's reply doesn't undo it", async () => {
+    const { load, pending } = manual();
+    let show: (v: LiveView) => void = () => undefined;
+    render(
+      <Shown
+        load={load}
+        expose={(s) => {
+          show = s;
+        }}
+      />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    pending[0]?.(at(1000, 1));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_POLL_MS);
+    });
+    // The action's reply comes back; then the poll sent before it lands.
+    act(() => {
+      show(at(2500, 2).data);
+    });
+    pending.at(-1)?.(at(2000, 1));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText("round 2")).toBeInTheDocument();
+  });
+
+  test("S11-AC9: a poll that changes nothing in the game leaves the game the same object, so nothing restarts", async () => {
+    const { load, pending } = manual();
+    const onGame = vi.fn();
+    const game = { board: [1, 2, 3] };
+    render(<Shown load={load} onGame={onGame} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    pending[0]?.({ ok: true, data: active({ serverNow: 1000, game: { ...game } }) });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_POLL_MS);
+    });
+    pending.at(-1)?.({ ok: true, data: active({ serverNow: 1700, game: { ...game } }) });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(onGame).toHaveBeenCalledTimes(2); // null, then the game: never again for a copy
   });
 });
 
@@ -355,6 +478,34 @@ describe("the TV (spec 24)", () => {
       />,
     );
     expect(screen.getByText("tv board")).toBeInTheDocument();
+  });
+
+  test("S24-AC16: when a TV that has met the teams gets its standings after the Showdown screen came on, the menu stays put: nothing on it starts over", () => {
+    localStorage.setItem("gm-met-teams:party", "t1,t2");
+    const menu = [{ id: "fly", title: "Fly-by Count", type: "flyby" }];
+    const at = (totals: { id: string; name: string; color: number; points: number }[]) => (
+      <PackRoot styleRef={holiday2026.style}>
+        <ShowdownScreen
+          slug="party"
+          view={idle}
+          serverNow={() => 0}
+          totals={totals}
+          renderers={{ tap: stand }}
+          menu={menu}
+        />
+      </PackRoot>
+    );
+    const { rerender } = render(at([]));
+    const before = screen.getByRole("region", { name: "Showdowns" });
+    rerender(
+      at([
+        { id: "t1", name: "Reds", color: 1, points: 300 },
+        { id: "t2", name: "Blues", color: 2, points: 500 },
+      ]),
+    );
+    expect(screen.queryByRole("list", { name: "Teams in this showdown" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Showdowns" })).toBe(before);
+    localStorage.clear();
   });
 
   test("S24-AC9: a TV signed in as the host starts a showdown from the menu, and steps it with its own buttons", async () => {
