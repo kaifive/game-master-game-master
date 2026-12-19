@@ -16,10 +16,24 @@ const Question = z.object({
   points: z.number().int().min(0).max(1000).optional(),
   /** A picture shown with the question, such as `/events/holiday-2026/q3.jpg`. */
   picture: z.string().min(1).max(300).optional(),
+  /**
+   * Who Dis? (Khai, 2026-12-19): where in the picture the TV's arrow points,
+   * as percent of its width and height from the top left.
+   */
+  pointAt: z
+    .object({
+      x: z.number().min(0).max(100),
+      y: z.number().min(0).max(100),
+      /** Which way the arrow comes in from; by default the side with more room. */
+      from: z.enum(["upper-left", "upper-right", "lower-left", "lower-right"]).optional(),
+    })
+    .optional(),
 });
 
 const Content = z.object({
   questions: z.array(Question).min(1).max(50),
+  /** The intro's line, when the round words it its own way (Who Dis?, Khai 2026-12-19). */
+  demo: z.string().min(1).max(160).optional(),
   /** Points a question is worth when it doesn't say. */
   points: z.number().int().min(0).max(1000).default(100),
   /** How long a press on a red buzzer locks that team out, as on Jeopardy (S12-AC7). */
@@ -33,6 +47,12 @@ export const PRESS_SLACK_MS = 1000;
 export const PRESS_MAX_AGE_MS = 3000;
 /** How many steps Undo can go back. */
 const UNDO_DEPTH = 20;
+
+export type PointAt = {
+  x: number;
+  y: number;
+  from?: "upper-left" | "upper-right" | "lower-left" | "lower-right" | undefined;
+};
 
 export type Phase = "shown" | "open" | "done";
 export type Result = "right" | "wrong";
@@ -59,6 +79,10 @@ export type BuzzerState = Judging & {
   answer: string;
   points: number;
   picture: string | null;
+  /** Who Dis?: where the TV's arrow points in the picture, in percent. */
+  pointAt: PointAt | null;
+  /** The next question's picture, so the TV loads it ahead and never blinks. */
+  nextPicture: string | null;
   teams: string[];
   lockoutMs: number;
   /** Earlier states of the judging, newest last, for Undo (S12-AC5). */
@@ -185,6 +209,8 @@ function view(s: BuzzerState, role: Role | null, now: number) {
     of: s.of,
     prompt: s.prompt,
     picture: s.picture,
+    pointAt: s.pointAt ?? null,
+    nextPicture: s.nextPicture ?? null,
     points: s.points,
     phase: s.phase,
     openedAt: s.openedAt,
@@ -215,6 +241,7 @@ export type BuzzerView = ReturnType<typeof view>;
 const game: ShowdownGame<C, BuzzerState> = {
   content: Content,
   demo: "Wait for green, then buzz and answer out loud!",
+  demoFor: (c) => c.demo,
   timeout: "Too early? You're locked out for a moment.",
   rounds: (c) => c.questions.length,
   skipResults: true,
@@ -229,6 +256,8 @@ const game: ShowdownGame<C, BuzzerState> = {
       answer: q.answer,
       points: q.points ?? c.points,
       picture: q.picture ?? null,
+      pointAt: q.pointAt ?? null,
+      nextPicture: c.questions[round]?.picture ?? null,
       teams: [...teams],
       lockoutMs: c.earlyLockoutMs,
       phase: "shown",

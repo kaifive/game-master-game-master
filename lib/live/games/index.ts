@@ -21,4 +21,5 @@ export {
   type BuzzerHostView,
   type BuzzerState,
   type BuzzerView,
+  type PointAt,
 } from "./buzzer";

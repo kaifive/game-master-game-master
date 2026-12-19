@@ -86,7 +86,16 @@ function perceptionScript(type: string): Script {
 /** Content for games that can't run without some (the buzzer's questions). */
 const CONTENT: Record<string, unknown> = {
   buzzer: {
+    demo: "Who's the arrow on? Wait for green, buzz in, then say who it is!",
     questions: [
+      // Who Dis? (Khai, 2026-12-19): a photo from the party's round, with its arrow.
+      {
+        id: "jeff",
+        prompt: "Who dis?",
+        answer: "Jeff Sinor",
+        picture: "https://drive.google.com/thumbnail?id=1-HNpc_8Z3oNqX78XFdKb2wHioahdpryL&sz=w1920",
+        pointAt: { x: 79, y: 27, from: "upper-right" },
+      },
       {
         id: "q1",
         prompt: "In wushu, what is the straight sword called?",
@@ -326,7 +335,7 @@ export const TITLES: Record<string, string> = {
   path: "Memory Path",
   shuffle: "Present Shuffle",
   to21: "Snowball to 21",
-  buzzer: "Buzzer Round",
+  buzzer: "Who Dis?",
   staffangle: "Staff Angle",
   ribbon: "Cut the Ribbon",
 };

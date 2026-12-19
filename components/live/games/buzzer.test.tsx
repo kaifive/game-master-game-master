@@ -133,4 +133,58 @@ describe("the buzzer round on the phone, the TV and Controls (spec 12)", () => {
     await user.click(screen.getAllByRole("button", { name: "Undo" })[0] as HTMLElement);
     expect(again).toHaveBeenCalledWith({ action: "host", act: "undo" });
   });
+
+  test("S12-AC8: a Who Dis? question shows the photo with an arrow on the person, loads the next photo, and Controls sees it too", () => {
+    const whoDis = {
+      questions: [
+        {
+          id: "jeff",
+          prompt: "Who dis?",
+          answer: "Jeff",
+          picture: "/jeff.jpg",
+          pointAt: { x: 70, y: 40 },
+        },
+        { id: "danny", prompt: "Who dis?", answer: "Danny", picture: "/danny.jpg" },
+      ],
+    };
+    const r = round("buzzer", [], null, whoDis);
+    show("buzzer", r.view(tv, T0 + 500), T0 + 500, "tv");
+    expect(screen.getByText("Who dis?")).toBeInTheDocument();
+    const photo = screen.getByRole("img", { name: "Who dis? A photo with an arrow on someone" });
+    expect(photo).toHaveAttribute("src", "/jeff.jpg");
+    const arrow = document.querySelector<HTMLElement>("[data-point-at]");
+    expect(arrow?.style.left).toBe("70%");
+    expect(arrow?.style.top).toBe("40%");
+    // Room to the left of the person: the arrow comes in from the upper left.
+    expect(arrow).toHaveAttribute("data-point-at", "upper-left");
+    expect(document.querySelector('img[src="/danny.jpg"]')).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByText("Jeff")).toBeNull();
+    cleanup();
+    const game = showdownFor("buzzer");
+    const Host = LIVE_RENDERERS.buzzer?.Host;
+    if (!game?.hostView || !Host) throw new Error("buzzer");
+    const c = game.content.parse(whoDis);
+    const state = game.deal(c, {
+      seed: 1,
+      round: 1,
+      teams: ["t1", "t2"],
+      startsAt: T0,
+      prev: null,
+    });
+    render(
+      <PackRoot styleRef={holiday2026.style}>
+        <Host
+          view={r.view(tv, T0)}
+          host={game.hostView(state, c, { now: T0, teams: ["t1", "t2"] })}
+          act={vi.fn()}
+          busy={false}
+        />
+      </PackRoot>,
+    );
+    expect(screen.getByRole("img", { name: "The photo on the TV" })).toHaveAttribute(
+      "src",
+      "/jeff.jpg",
+    );
+    expect(screen.getByText("Jeff")).toBeInTheDocument();
+  });
 });
