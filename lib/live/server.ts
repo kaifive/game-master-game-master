@@ -54,7 +54,7 @@ export const runPlayerLiveAction = (
 ) => playerLiveAction(liveDeps(), requireEvent(slug), uid, body);
 export const clearLiveState = (slug: string) => clearLive(liveDeps(), slug);
 export { liveRepo };
-export { finishLive, followCaptain, phaseChangeProblem } from "./service";
+export { finishLive, followCaptain, phaseChangeProblem, teamDeleteProblem } from "./service";
 
 /** A player started over: their earned raffle entries stay in the draw (S34-AC8). */
 export const keepRaffleEntries = (slug: string, player: KeptEntry) =>

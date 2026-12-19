@@ -94,6 +94,7 @@ type Action =
   | { action: "captain"; playerId: string }
   | { action: "moveTeam"; playerId: string; teamId: string }
   | { action: "setCaptain"; teamId: string; playerId: string }
+  | { action: "deleteTeam"; teamId: string }
   | { action: "board"; phones?: boolean; tv?: boolean }
   | { action: "jars" }
   | { action: "stats" }
@@ -867,6 +868,63 @@ function useLiveTeams(slug: string, initial: Teams): Teams {
 }
 
 /**
+ * Deletes a team, say a captain made by mistake (S03-AC13): asked once more,
+ * saying what happens, right in the team's row.
+ */
+function DeleteTeam({
+  name,
+  busy,
+  onDelete,
+}: {
+  name: string;
+  busy: boolean;
+  onDelete: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (!asking)
+    return (
+      <button
+        type="button"
+        disabled={busy}
+        aria-label={`Delete ${name}`}
+        onClick={() => {
+          setAsking(true);
+        }}
+        className="-my-1 min-h-11 rounded-gm px-3 text-sm font-bold text-gm-danger ring-1 ring-gm-border disabled:opacity-50"
+      >
+        Delete
+      </button>
+    );
+  return (
+    <div className="grid basis-full gap-2 rounded-gm bg-gm-bg p-3">
+      <p className="m-0 text-sm text-pretty">
+        Its members go back to no team and it leaves the standings. Everyone keeps their own points.
+      </p>
+      <span className="flex flex-wrap gap-2">
+        <AdminButton
+          tone="danger"
+          disabled={busy}
+          onClick={() => {
+            setAsking(false);
+            onDelete();
+          }}
+        >
+          Yes, delete {name}
+        </AdminButton>
+        <AdminButton
+          tone="secondary"
+          onClick={() => {
+            setAsking(false);
+          }}
+        >
+          Cancel
+        </AdminButton>
+      </span>
+    </div>
+  );
+}
+
+/**
  * Teams, set up in order (spec 33, QA 2026-12-18): choose captains (each is a
  * team), watch them create their teams, then open teams. Nobody else joins:
  * the captain plays for the team and passing the phone happens in the room.
@@ -942,6 +1000,13 @@ function TeamsCard({
                       {t.named && <CheckIcon size={16} />}
                       {t.named ? "Created" : "Waiting"}
                     </span>
+                    <DeleteTeam
+                      name={t.name}
+                      busy={busy}
+                      onDelete={() => {
+                        run({ action: "deleteTeam", teamId: t.id });
+                      }}
+                    />
                   </li>
                 ))}
               </ul>

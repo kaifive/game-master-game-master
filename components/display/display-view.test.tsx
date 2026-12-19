@@ -132,6 +132,37 @@ describe("DisplayView", () => {
     expect(screen.queryByRole("list", { name: "Latest points" })).toBeNull();
   });
 
+  test("S31-AC6: ending the night goes from the slideshow straight to the Champions, never a flash of the reveal", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    liveScreen = "slideshow";
+    const teams = [{ id: "t1", rank: 1, name: "Reds", color: 2, points: 300 }];
+    const live = { phase: "team", players: [row("p1", 1, "Mai", 60)], recent: [], teams };
+    const ended = {
+      ...live,
+      finale: {
+        points: 300,
+        teams: [{ teamId: "t1", name: "Reds", color: 2, selfie: null, stickers: [] }],
+      },
+    };
+    serve(live, ended);
+    show();
+    expect(await screen.findByRole("region", { name: "Join the party" })).toBeInTheDocument();
+    // End the night: the TV's screen switches to the leaderboard before its standings
+    // poll knows the night is over. It fetches the standings at once and waits for them.
+    liveScreen = "leaderboard";
+    const seen: string[] = [];
+    const watch = new MutationObserver(() => {
+      if (screen.queryByRole("list", { name: "Team podium" })) seen.push("reveal");
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SCREEN_POLL_MS);
+    });
+    expect(await screen.findByRole("region", { name: "Champions" })).toBeInTheDocument();
+    watch.disconnect();
+    expect(seen).toEqual([]);
+  });
+
   test("S05-AC3 S35-AC11: the slideshow shows the QR code and the short URL; the QR code carries the join code, so no code is shown", async () => {
     liveScreen = "slideshow";
     serve({ players: [], recent: [] });
@@ -257,7 +288,7 @@ describe("DisplayView", () => {
     expect(await screen.findByText(/No scores yet/)).toBeInTheDocument();
   });
 
-  test("S35-AC13: the leaderboard reveals the top players, then the teams third, second and first", async () => {
+  test("S35-AC13: the leaderboard reveals the top players, then the teams third, second and first, then the rest", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const teams = [
       { id: "t1", rank: 1, name: "Dragons", color: 1, points: 300 },
@@ -273,14 +304,16 @@ describe("DisplayView", () => {
       within(podium)
         .getAllByRole("listitem")
         .map((li) => li.getAttribute("aria-label"));
-    // Face down at first; 4th place and below show straight away.
+    // Face down at first, with no announcer's lines (Khai, 2026-12-19); 4th place and
+    // below stay hidden until the winners are out, so they don't give the order away.
     expect(names()).toEqual(["1st place", "2nd place", "3rd place"]);
-    expect(screen.getByRole("list", { name: "Places 4 and below" })).toHaveTextContent("Snakes");
+    expect(screen.queryByRole("list", { name: "Places 4 and below" })).toBeNull();
+    expect(screen.queryByText("Tonight's results")).toBeNull();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PLAYERS_MS);
     });
     expect(names()).toEqual(["1st place", "2nd place", "3rd place: Tigers, 100 points"]);
-    expect(screen.getByRole("heading", { name: "In third place…" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Places 4 and below" })).toBeNull();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(REVEAL_MS);
     });
@@ -290,7 +323,8 @@ describe("DisplayView", () => {
       await vi.advanceTimersByTimeAsync(REVEAL_MS);
     });
     expect(names()[0]).toBe("1st place: Dragons, 300 points");
-    expect(screen.getByRole("heading", { name: "And the winners are…" })).toBeInTheDocument();
+    expect(screen.queryByText("And the winners are…")).toBeNull();
+    expect(screen.getByRole("list", { name: "Places 4 and below" })).toHaveTextContent("Snakes");
   });
 
   test("S03-AC8: donations show as toasts on the slideshow", async () => {

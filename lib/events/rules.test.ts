@@ -220,6 +220,12 @@ describe("S01-AC10: what pages get never includes codes or game content", () => 
     expect(text).not.toContain("HUNT9");
     expect(text).not.toContain("STAFF");
   });
+
+  test("S01-AC6: the host's name, for the closed-games message, is public", () => {
+    expect(toPublicEvent({ ...valid, host: "Khai" }).host).toBe("Khai");
+    expect("host" in toPublicEvent(valid)).toBe(false);
+    expect(holiday2026.host).toBe("Khai");
+  });
 });
 
 describe("S10-AC7: the party has trivia, not word guess", () => {

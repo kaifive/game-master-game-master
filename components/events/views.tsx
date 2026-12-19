@@ -16,7 +16,7 @@ import { PlayerStrip } from "@/components/players/player-strip";
 import { TotalScore } from "@/components/players/total-score";
 import { useSlots } from "@/components/slots/registry";
 import { Skeleton } from "@/components/ui/skeleton";
-import { gameOpen, type EventStatus, type FinalStandings, type PublicEvent } from "@/lib/events";
+import { gameOpen, type EventStatus, type PublicEvent } from "@/lib/events";
 import type { HubPlays, Instructions, Seat } from "@/lib/games";
 import { earnedEntries, ENTRY_POINTS } from "@/lib/guests";
 
@@ -342,52 +342,30 @@ export function TeamView({ event }: { event: PublicEvent }) {
   );
 }
 
-function Standings({ title, rows }: { title: string; rows: FinalStandings["teams"] }) {
-  const { LeaderboardRow } = useSlots();
-  if (rows.length === 0) return null;
-  return (
-    <section aria-label={title} className="grid gap-2">
-      <h3 className="m-0 font-gm-display text-2xl font-bold">{title}</h3>
-      <ul className="m-0 list-none p-0">
-        {rows.map((r, i) => (
-          <LeaderboardRow
-            key={r.id}
-            rank={i + 1}
-            name={r.name}
-            score={r.points}
-            highlight={i === 0}
-            {...(r.team !== undefined ? { team: r.team } : {})}
-          />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-const TOP_PLAYERS = 10;
-
-/** After the host ends the party: thanks and final standings (S01-AC6). */
-export function EndedView({
-  event,
-  standings,
-}: {
-  event: PublicEvent;
-  standings: FinalStandings | null;
-}) {
-  const empty = !standings || (standings.teams.length === 0 && standings.players.length === 0);
+/**
+ * After the host ends the party (S01-AC6): who ended it and that the games
+ * are closed, with the leaderboard a tap away rather than shown straight
+ * off (Khai, 2026-12-19).
+ */
+export function EndedView({ event }: { event: PublicEvent }) {
   return (
     <>
       <EventBanner event={event} />
       <Body>
-        <h2 className="m-0 font-gm-display text-3xl font-bold">Thanks for playing</h2>
-        {empty ? (
-          <p className="m-0 text-gm-text-muted">No scores were recorded for this event.</p>
-        ) : (
-          <>
-            <Standings title="Teams" rows={standings.teams} />
-            <Standings title="Players" rows={standings.players.slice(0, TOP_PLAYERS)} />
-          </>
-        )}
+        <section className="grid justify-items-center gap-3 rounded-gm bg-gm-surface px-5 py-8 text-center">
+          <h2 className="m-0 font-gm-display text-3xl leading-tight font-bold text-balance">
+            {event.host ? `${event.host} ended the night` : "The night has ended"}
+          </h2>
+          <p className="m-0 text-pretty text-gm-text-muted">
+            Games are closed. Thanks for playing!
+          </p>
+          <Link
+            href={`/${event.slug}/leaderboard`}
+            className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-gm bg-gm-accent px-6 font-bold text-gm-text-on-accent no-underline hover:bg-gm-accent-hover"
+          >
+            View leaderboard <ArrowIcon />
+          </Link>
+        </section>
       </Body>
     </>
   );

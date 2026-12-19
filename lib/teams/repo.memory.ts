@@ -116,6 +116,14 @@ export class MemoryTeamRepo implements TeamRepo {
     return Promise.resolve();
   }
 
+  remove(slug: string, teamId: string) {
+    const d = this.data(slug);
+    if (!d.teams.has(teamId)) return Promise.reject(teamErrors.noTeam());
+    d.teams.delete(teamId);
+    for (const [key, owner] of d.names) if (owner === teamId) d.names.delete(key);
+    return Promise.resolve();
+  }
+
   clear(slug: string) {
     this.events.delete(slug);
     return Promise.resolve();

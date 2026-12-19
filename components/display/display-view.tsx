@@ -230,11 +230,6 @@ function useTvHost(slug: string) {
 function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Props) {
   const { Banner } = useSlots();
   const announce = useAnnouncements();
-  const load = useCallback(async () => {
-    const res = await standingsApi.display(slug);
-    return res.ok ? res.data : null;
-  }, [slug]);
-  const data = usePoll(load, DISPLAY_POLL_MS, announce);
   const signedIn = useTvHost(slug);
   // The host switches the TV between the leaderboard and the showdown (S24-AC9).
   const loadLive = useCallback(
@@ -246,6 +241,35 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
     idleMs: SCREEN_POLL_MS,
     busy: rafflePolling,
   });
+  // Switching to the leaderboard fetches the standings at once and shows nothing until
+  // they land: ending the night switches the screen before the standings poll knows the
+  // night is over, which flashed the reveal before the Champions (Khai, 2026-12-19).
+  const screenNow = live.view?.screen ?? null;
+  const [lastScreen, setLastScreen] = useState(screenNow);
+  const [visits, setVisits] = useState(0);
+  const [boardWait, setBoardWait] = useState(false);
+  if (lastScreen !== screenNow) {
+    setLastScreen(screenNow);
+    // A switch from another screen, not the TV's first look at the leaderboard.
+    if (lastScreen !== null && screenNow === "leaderboard") {
+      setBoardWait(true);
+      setVisits((n) => n + 1);
+    }
+  }
+  const load = useCallback(async () => {
+    const res = await standingsApi.display(slug);
+    return res.ok ? res.data : null;
+    // A new load on each switch to the leaderboard is what fetches at once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, visits]);
+  const onStandings = useCallback(
+    (next: DisplayStandings, previous: DisplayStandings | null) => {
+      announce(next, previous);
+      setBoardWait(false);
+    },
+    [announce],
+  );
+  const data = usePoll(load, DISPLAY_POLL_MS, onStandings);
   const [busy, setBusy] = useState(false);
   const admin = signedIn && live.view && "games" in live.view ? live.view : null;
   const host: TvHost | null = admin
@@ -320,7 +344,9 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
     return (
       <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
         {banner}
-        {ended && data ? (
+        {boardWait ? (
+          <main aria-label="Leaderboard" aria-busy="true" className="min-h-0" />
+        ) : ended && data ? (
           <div className="grid min-h-0 grid-cols-[1fr_minmax(0,22rem)] gap-10 px-8 py-6">
             <main aria-label="Leaderboard" className="min-h-0 overflow-hidden text-2xl">
               <Board data={data} />

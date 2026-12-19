@@ -113,16 +113,13 @@ export const upNext = (s: Judging): string | null =>
     ? (s.buzzes.find((b) => s.results[b.teamId] === undefined)?.teamId ?? null)
     : null;
 
-/** Teams that haven't buzzed on this question, who a reopen lets in. */
-const notBuzzed = (s: BuzzerState) => s.teams.filter((t) => !s.buzzes.some((b) => b.teamId === t));
-
-/** Whether Reopen buzzers makes sense: everyone who buzzed was wrong, and someone is left. */
+/**
+ * Whether Reopen buzzers makes sense: everyone who buzzed was wrong. It
+ * restarts the question, so it works even when every team has had a go
+ * (Khai, 2026-12-19: "re open buzzers should basically restart the round").
+ */
 export const canReopen = (s: BuzzerState) =>
-  s.phase === "open" &&
-  s.buzzes.length > 0 &&
-  upNext(s) === null &&
-  s.winner === null &&
-  notBuzzed(s).length > 0;
+  s.phase === "open" && s.buzzes.length > 0 && upNext(s) === null && s.winner === null;
 
 /** A host step, with the judging as it was kept for Undo. */
 const step = (s: BuzzerState, patch: Partial<Judging>): BuzzerState => ({
@@ -194,7 +191,11 @@ export function hostStep(s: BuzzerState, raw: unknown, now: number): MoveResult<
       return { ok: true, state: step(s, { results: { ...s.results, [current]: "wrong" } }) };
     case "reopen":
       if (!canReopen(s)) return fail("There's nobody left to open the buzzers for.");
-      return { ok: true, state: step(s, { openedAt: now }) };
+      // A clean restart: no buzzes, no verdicts, no lockouts; Wrong cost nothing, so no points move.
+      return {
+        ok: true,
+        state: step(s, { openedAt: now, buzzes: [], results: {}, early: {} }),
+      };
     case "reveal":
       if (s.revealed) return fail("The answer's already out.");
       return { ok: true, state: step(s, { phase: "done", revealed: true }) };

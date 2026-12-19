@@ -587,6 +587,18 @@ export async function phaseChangeProblem(
   return state.session ? "End the showdown first." : null;
 }
 
+/** Why a team can't be deleted now: it's playing in the running showdown (S03-AC13). */
+export async function teamDeleteProblem(
+  live: LiveRepo,
+  slug: string,
+  teamId: string,
+): Promise<string | null> {
+  const state = await live.read(slug);
+  return state.session?.teams.some((t) => t.id === teamId)
+    ? "That team is in the showdown. End the showdown first."
+    : null;
+}
+
 /** The night is over: any showdown ends, and the TV shows the leaderboard, where the finale is. */
 export async function finishLive(live: LiveRepo, slug: string): Promise<void> {
   await live.update(slug, (cur) => ({

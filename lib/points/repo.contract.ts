@@ -171,6 +171,15 @@ export function boardRepoContract(make: () => Promise<BoardRepo>) {
     });
   });
 
+  test("S03-AC13: a deleted team's row leaves the standings", async () => {
+    const board = await make();
+    await board.upsertTeam(SLUG, { id: "t1", name: "Dragons", color: 2, points: 30 });
+    await board.upsertTeam(SLUG, { id: "t2", name: "Elves", color: 1, points: 50 });
+    await board.removeTeam(SLUG, "t1");
+    await board.removeTeam(SLUG, "nope");
+    expect((await board.read(SLUG)).teams.map((t) => t.id)).toEqual(["t2"]);
+  });
+
   test("S04-AC5 S04-AC6: rows can be removed, and the whole board replaced", async () => {
     const board = await make();
     await board.upsert(SLUG, { id: "p1", nickname: "Mai", teamId: null, points: 40 });

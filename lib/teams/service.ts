@@ -210,6 +210,23 @@ export async function dropFromTeam(deps: TeamDeps, event: EventConfig, playerId:
   await publishTeams(deps, event);
 }
 
+/**
+ * The host deletes one team, say a captain made by mistake (S03-AC13): its
+ * members go back to no team, its row leaves the standings and its selfie
+ * file goes. Its ledger entries stay (a rebuild leaves its row nameless, so
+ * hidden), and its members keep their own points. A running showdown is
+ * checked by the caller.
+ */
+export async function deleteTeam(deps: TeamDeps, event: EventConfig, teamId: string) {
+  if (event.scoring === "individual") throw noTeams();
+  const team = (await deps.teams.list(event.slug)).find((t) => t.id === teamId);
+  if (!team) throw new AppError("NOT_FOUND", "That team isn't in this event.");
+  if (team.selfie && deps.files) await deps.files.remove([team.selfie.url]).catch(() => undefined);
+  await deps.teams.remove(event.slug, teamId);
+  await deps.points.board.removeTeam(event.slug, teamId);
+  await publishTeams(deps, event);
+}
+
 /** Deletes every team (S07-AC9). */
 export async function clearTeams(deps: TeamDeps, event: EventConfig) {
   await deps.teams.clear(event.slug);
