@@ -11,7 +11,7 @@ import { LiveCard, WhosPlayed } from "./live-controls";
 import { LivePanel } from "./live-phone";
 import { LiveTv, ShowdownScreen, standingsRows, TEAM_IN_MS, TEAMS_HOLD_MS } from "./live-tv";
 import { ANSWERS_MS, REVEAL_WAIT_MS, Reveal, RevealWait, TRUTH_MS } from "./games/shared";
-import { STANDINGS_HOLD_MS, StandingsUpdate } from "./standings-update";
+import { STANDINGS_HOLD_MS, STANDINGS_ROLL_MS, StandingsUpdate } from "./standings-update";
 import type { ActiveLiveView, LiveRenderer } from "./types";
 import { IDLE_POLL_MS, LIVE_POLL_MS, useLive } from "./use-live";
 
@@ -527,13 +527,30 @@ describe("the TV (spec 24)", () => {
       "3. Reds, 200 points",
     ]);
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(STANDINGS_HOLD_MS + 10);
+      await vi.advanceTimersByTimeAsync(STANDINGS_HOLD_MS + STANDINGS_ROLL_MS + 10);
     });
     expect(order()).toEqual([
       "1. Reds, 500 points, +300, up 2",
       "2. Greens, 450 points",
       "3. Blues, 400 points",
     ]);
+  });
+
+  test("S24-AC10: teams climb past each other as the points roll on, not in one jump", async () => {
+    vi.useFakeTimers();
+    wrap(<StandingsUpdate rows={rows} />);
+    // Halfway through the roll Reds (200 → 500) has passed Blues (400) but not yet Greens (450).
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STANDINGS_HOLD_MS + STANDINGS_ROLL_MS / 2);
+    });
+    expect(screen.getByRole("list", { name: "Team standings" })).toHaveAttribute(
+      "data-phase",
+      "rolling",
+    );
+    const mid = order();
+    expect(mid[0]).toBe("1. Greens, 450 points");
+    expect(mid[1]).toMatch(/^2\. Reds, 4[0-4]\d points$/);
+    expect(mid[2]).toBe("3. Blues, 400 points");
   });
 
   test("S24-AC10: under reduced motion the new standings show at once", () => {
