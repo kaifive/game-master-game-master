@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AppError } from "@/lib/errors";
 import type { EventConfig } from "@/lib/events";
 import { MAX_STICKERS, STICKER_KINDS, type Selfie, type Sticker, type Team } from "./model";
-import { ownPlayer, type TeamDeps } from "./service";
+import { currentTeams, ownPlayer, type TeamDeps } from "./service";
 
 /**
  * Team selfies (spec 31): the captain takes one when naming the team, the
@@ -139,10 +139,13 @@ export async function selfiesFor(deps: TeamDeps, event: EventConfig) {
  */
 export async function finaleFor(deps: TeamDeps, event: EventConfig) {
   if ((await deps.events.status(event.slug)) !== "ended") return null;
-  const [teams, board] = await Promise.all([
+  const [teams, board, summary] = await Promise.all([
     deps.teams.list(event.slug),
     deps.points.board.read(event.slug),
+    currentTeams(deps, event),
   ]);
+  // Named as the standings name it: an unnamed team is "Team <captain>", not "New team".
+  const shownName = new Map(summary.teams.map((t) => [t.id, t.name]));
   if (board.teams.length === 0) return null;
   const top = Math.max(...board.teams.map((t) => t.points));
   const winners = board.teams.filter((t) => t.points === top);
@@ -150,7 +153,7 @@ export async function finaleFor(deps: TeamDeps, event: EventConfig) {
     points: top,
     teams: winners.flatMap((w) => {
       const t = teams.find((x) => x.id === w.id);
-      return t ? [selfieOf(t)] : [];
+      return t ? [{ ...selfieOf(t), name: shownName.get(t.id) ?? selfieOf(t).name }] : [];
     }),
   };
 }
