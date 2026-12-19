@@ -195,10 +195,20 @@ describe("the TV (spec 24)", () => {
     vi.useRealTimers();
   });
 
-  test("S24-AC12: a showdown opens on its teams, one at a time and without scores, then the demo", () => {
+  test("S24-AC12: the first time the TV comes to the Showdown screen, the teams come on one at a time without scores; after that, never again", () => {
     vi.useFakeTimers();
+    localStorage.clear();
     const intro = active({ session: { ...active().session, step: "intro", round: 0 } });
-    wrap(<LiveTv view={intro} serverNow={() => 0} renderers={{ tap: stand }} />);
+    const screenAt = () => (
+      <ShowdownScreen
+        slug="party"
+        view={intro}
+        serverNow={() => 0}
+        totals={[]}
+        renderers={{ tap: stand }}
+      />
+    );
+    const { unmount } = wrap(screenAt());
     const teams = screen.getByRole("list", { name: "Teams in this showdown" });
     expect(within(teams).getByText("Reds")).toBeInTheDocument();
     expect(within(teams).getByText("Blues")).toBeInTheDocument();
@@ -207,6 +217,16 @@ describe("the TV (spec 24)", () => {
     act(() => {
       vi.advanceTimersByTime(2 * TEAM_IN_MS + TEAMS_HOLD_MS);
     });
+    expect(screen.queryByRole("list", { name: "Teams in this showdown" })).not.toBeInTheDocument();
+    expect(screen.getByText("moving demo")).toBeInTheDocument();
+    unmount();
+    // Back on the Showdown screen later, or the next showdown's intro: straight to the game.
+    const { unmount: again } = wrap(screenAt());
+    expect(screen.queryByRole("list", { name: "Teams in this showdown" })).not.toBeInTheDocument();
+    expect(screen.getByText("moving demo")).toBeInTheDocument();
+    again();
+    // A showdown's own intro never opens on the teams.
+    wrap(<LiveTv view={intro} serverNow={() => 0} renderers={{ tap: stand }} />);
     expect(screen.queryByRole("list", { name: "Teams in this showdown" })).not.toBeInTheDocument();
     expect(screen.getByText("moving demo")).toBeInTheDocument();
   });

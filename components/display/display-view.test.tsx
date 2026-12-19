@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { TEAM_IN_MS, TEAMS_HOLD_MS } from "@/components/live/live-tv";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { PackRoot } from "@/components/packs/judges-table/root";
 import { holiday2026 } from "@/content/events/holiday-2026";
@@ -74,6 +75,7 @@ afterEach(() => {
 describe("DisplayView", () => {
   test("S24-AC9: the host's switch puts the Showdown screen on the TV in place of the slideshow, and back", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    localStorage.clear();
     liveScreen = "slideshow";
     serve({
       phase: "team",
@@ -86,6 +88,13 @@ describe("DisplayView", () => {
     liveScreen = "showdown";
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SCREEN_POLL_MS);
+    });
+    // The first time in the night, the teams come on first (S24-AC12), then the menu.
+    expect(await screen.findByRole("list", { name: "Teams in this showdown" })).toHaveTextContent(
+      "Reds",
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TEAM_IN_MS + TEAMS_HOLD_MS);
     });
     expect(await screen.findByRole("heading", { name: "Showdowns" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Team standings" })).toHaveTextContent("Reds");

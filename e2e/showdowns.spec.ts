@@ -28,7 +28,7 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
   // Start: the TV switches to the Showdown screen and plays the demo (S24-AC9, S24-AC4).
   await page.getByRole("button", { name: "Start Fly-by Count" }).click();
   await expect(tv.getByRole("heading", { name: "Fly-by Count" })).toBeVisible();
-  // The teams come on first, without scores, then the demo (S24-AC12).
+  // The TV's first time on the Showdown screen tonight: the teams come on first, then the demo (S24-AC12).
   await expect(tv.getByRole("list", { name: "Teams in this showdown" })).toBeVisible();
   await expect(tv.getByText(/Count the presents as they fly past/)).toBeVisible({
     timeout: 15_000,
@@ -64,9 +64,9 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
   // Results: the TV reveals the count and every team's answer (S24-AC1).
   await expect(page.getByRole("button", { name: "Show results" })).toBeVisible();
   await page.getByRole("button", { name: "Show results" }).click();
-  await expect(tv.getByText(/There were \d+ presents/)).toBeVisible();
-  // Every card waits face down, then they all flip together (S24-AC14).
+  // Every card waits face down, flips to each team's answer, then the count comes up (S24-AC14).
   await expect(tv.getByRole("list", { name: "Answers" })).toContainText("7", { timeout: 15_000 });
+  await expect(tv.getByText(/There were \d+ presents/)).toBeVisible({ timeout: 15_000 });
   await expect(capA.getByText("Look at the TV!")).toBeVisible();
 
   // End early: the TV shows the standings between showdowns (S11-AC1, S24-AC9).
