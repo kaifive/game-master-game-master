@@ -26,6 +26,9 @@ export const holiday2026: EventConfig = {
   soloGamePoints: 100,
   // The TV's slideshow: Khai's "Tv photos" folder, shared as anyone with the link (spec 35).
   photosFolder: "https://drive.google.com/drive/folders/1Ux3XNSEtZWCzxilh48e4On-m6mppwrXT",
+  // Guests upload here; its "(File responses)" folder goes inside photosFolder (Khai, 2026-12-19).
+  photoForm:
+    "https://docs.google.com/forms/d/1gcDwgrABrw3yyBE5NGgQDkU5-Udpxwy07NndTM8aZ6E/viewform",
   // The guest list (spec 36). Public on purpose (Khai, 2026-12-17): anyone with this link can read it.
   guestSheet:
     "https://docs.google.com/spreadsheets/d/1PoRvCEPeOumSOG-4nOY_7eqLdLPHaFHnKEcZCzHQ8b0/edit",
@@ -222,7 +225,8 @@ export const holiday2026: EventConfig = {
       title: "Guessing Jar",
       mode: "solo",
       visibility: "listed",
-      content: { prompt: "How many candies are in the jar?" },
+      // The answer stays in Controls: phones never see it (Khai, 2026-12-19).
+      content: { prompt: "Guess how many gummy bears are in the jar!", answer: 183 },
       scoring: { awardTo: "player" },
       alwaysOpen: true,
     },

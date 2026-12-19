@@ -204,7 +204,7 @@ export function Slideshow({ photos, hint = false }: { photos: Photo[] | null; hi
       src={p.src}
       alt="A photo from the night"
       referrerPolicy="no-referrer"
-      className="block max-h-[58vh] max-w-[64vw] object-contain"
+      className="block max-h-[68vh] max-w-[58vw] object-contain"
     />
   );
   return (

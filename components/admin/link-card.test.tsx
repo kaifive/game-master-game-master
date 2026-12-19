@@ -43,4 +43,23 @@ describe("link cards (spec 33)", () => {
       ["leaderboard", "https://party.app/holiday-2026/leaderboard"],
     ]);
   });
+
+  test("S35-AC15: with a photo form, a fifth link sends guests to it, with its QR code", () => {
+    const form = "https://docs.google.com/forms/d/abc/viewform";
+    const withForm = shareLinks("https://party.app", "holiday-2026", "WUSH7", form);
+    const photos = withForm.find((l) => l.id === "photos")!;
+    expect(withForm).toHaveLength(5);
+    expect(photos.url).toBe(form);
+    render(
+      <AdminRoot>
+        <LinkCard link={photos} />
+      </AdminRoot>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "QR" }));
+    expect(
+      within(screen.getByRole("dialog", { name: /Send a photo .* QR code/ })).getByRole("img", {
+        name: "QR code for docs.google.com/forms/d/abc/viewform",
+      }),
+    ).toBeInTheDocument();
+  });
 });

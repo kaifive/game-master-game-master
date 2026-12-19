@@ -28,6 +28,16 @@ const IMAGE_NAME = /\.(jpe?g|png|heic|heif|webp|gif)$/i;
 /** Whether the page is a folder listing at all (a sign-in or error page isn't). */
 export const isListing = (html: string) => html.includes("flip-entries");
 
+/** The sub-folders in a folder's listing page, in its order (S35-AC4). */
+export function subFolders(html: string): string[] {
+  const ids: string[] = [];
+  for (const part of html.split(/<div class="flip-entry"/).slice(1)) {
+    const id = /\/drive\/folders\/([A-Za-z0-9_-]{10,})/.exec(part)?.[1];
+    if (id) ids.push(id);
+  }
+  return ids;
+}
+
 /**
  * The images in a folder's listing page, in its order: by the file-type icon,
  * or by the file name when the icon is missing. Sub-folders, videos and other

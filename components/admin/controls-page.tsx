@@ -26,7 +26,7 @@ export async function ControlsPage({ slug, section }: { slug: string; section: S
       slug={event.slug}
       name={event.name}
       section={section}
-      links={shareLinks(await origin(), event.slug, event.joinCode)}
+      links={shareLinks(await origin(), event.slug, event.joinCode, event.photoForm)}
       photosUrl={photosUrlOf(event.slug)}
       guestSheetUrl={guestSheetUrlOf(event.slug)}
       games={event.games

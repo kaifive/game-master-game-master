@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { folderId, parseFolder, photoSrc } from "./rules";
-import { createFolderReader } from "./drive";
+import { MAX_FOLDERS, createFolderReader } from "./drive";
 
 /** A trimmed copy of Drive's public folder listing page (embeddedfolderview). */
 const entry = (id: string, title: string, type: string, folder = false) =>
@@ -68,5 +68,49 @@ describe("slideshow photos from Drive (spec 35)", () => {
     expect(warn).toHaveBeenCalledTimes(2);
     const fresh = createFolderReader(() => Promise.reject(new Error("down")), warn);
     expect(await fresh("F2")).toEqual([]);
+  });
+
+  test("S35-AC4: photos in sub-folders, two levels down, come after the folder's own", async () => {
+    const pages: Record<string, string> = {
+      ROOT: page(
+        entry("aaaaaaaaaaaaaaaaaaaa1", "a.jpg", "image/jpeg") +
+          entry("formresponsesfolder1", "Party photos (File responses)", "folder", true),
+      ),
+      formresponsesfolder1: page(
+        entry("questionfolder000001", "Your photos (File responses)", "folder", true),
+      ),
+      questionfolder000001: page(
+        entry("bbbbbbbbbbbbbbbbbbbb2", "b.HEIC", "image/heic") +
+          entry("vvvvvvvvvvvvvvvvvvvv1", "clip.mov", "video/quicktime") +
+          entry("toodeepfolder0000001", "deeper", "folder", true),
+      ),
+      toodeepfolder0000001: page(entry("cccccccccccccccccccc3", "c.jpg", "image/jpeg")),
+    };
+    const fetchPage = vi.fn((url: string) => {
+      const id = new URL(url).searchParams.get("id") ?? "";
+      const html = pages[id];
+      return html ? Promise.resolve(html) : Promise.reject(new Error("missing"));
+    });
+    const read = createFolderReader(fetchPage, vi.fn());
+    expect((await read("ROOT")).map((p) => p.id)).toEqual([
+      "aaaaaaaaaaaaaaaaaaaa1",
+      "bbbbbbbbbbbbbbbbbbbb2",
+    ]);
+    expect(fetchPage).toHaveBeenCalledTimes(3);
+  });
+
+  test("S35-AC4: a folder with many sub-folders reads at most a dozen folders", async () => {
+    const many = Array.from({ length: 30 }, (_, i) => `subfolder${String(i).padStart(10, "0")}`);
+    const fetchPage = vi.fn((url: string) => {
+      const id = new URL(url).searchParams.get("id") ?? "";
+      return Promise.resolve(
+        id === "ROOT"
+          ? page(many.map((f) => entry(f, f, "folder", true)).join(""))
+          : page(entry(`photo-${id}`, "p.jpg", "image/jpeg")),
+      );
+    });
+    const photos = await createFolderReader(fetchPage, vi.fn())("ROOT");
+    expect(fetchPage).toHaveBeenCalledTimes(MAX_FOLDERS);
+    expect(photos).toHaveLength(MAX_FOLDERS - 1);
   });
 });
