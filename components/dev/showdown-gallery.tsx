@@ -1,5 +1,6 @@
 "use client";
 
+import { REVEAL_WAIT_MS } from "@/components/live/games/shared";
 import { LivePanel } from "@/components/live/live-phone";
 import { LiveTv } from "@/components/live/live-tv";
 import type { ActiveLiveView } from "@/components/live/types";
@@ -346,12 +347,15 @@ export function ShowdownTvFrame({
   moment,
   teamCount = 4,
   round = 1,
+  beats = false,
 }: {
   type: string;
   moment: GalleryMoment;
   teamCount?: number;
   /** Which round to show (1 by default). */
   round?: number;
+  /** Play the results in their timed beats, as the party's TV does (?beats=1). */
+  beats?: boolean;
 }) {
   const { Banner } = useSlots();
   const frozen = freeze(type, moment, teamCount, round);
@@ -373,7 +377,7 @@ export function ShowdownTvFrame({
           serverNow={() => frozen.now}
           totals={totals}
           teamsIntro={moment === "teams"}
-          revealWait={0}
+          revealWait={beats ? REVEAL_WAIT_MS : 0}
         />
       </main>
     </div>

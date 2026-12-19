@@ -88,27 +88,28 @@ function AuctionTv({ view, game, serverNow, revealed }: LiveTvProps) {
     for (const b of Object.values(bids)) counts.set(b, (counts.get(b) ?? 0) + 1);
     const winner = auctionWinner(bids);
     return (
-      <div className="grid gap-[3vh]">
-        <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
-          {winner ? (
-            <>
-              {teamName(view, winner)} wins <span className="text-gm-tile-correct">{g.prize}</span>
-            </>
-          ) : (
-            "Every bid tied: nobody wins"
-          )}
-        </p>
-        <Reveal
-          view={view}
-          answer={(t) => (bids[t] === undefined ? null : String(bids[t]))}
-          note={(t) => {
-            const b = bids[t];
-            if (b === undefined) return null;
-            if (t === winner) return "Highest bid nobody tied";
-            return (counts.get(b) ?? 0) > 1 ? "Tied: cancelled" : null;
-          }}
-        />
-      </div>
+      <Reveal
+        view={view}
+        truth={
+          <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
+            {winner ? (
+              <>
+                {teamName(view, winner)} wins{" "}
+                <span className="text-gm-tile-correct">{g.prize}</span>
+              </>
+            ) : (
+              "Every bid tied: nobody wins"
+            )}
+          </p>
+        }
+        answer={(t) => (bids[t] === undefined ? null : String(bids[t]))}
+        note={(t) => {
+          const b = bids[t];
+          if (b === undefined) return null;
+          if (t === winner) return "Highest bid nobody tied";
+          return (counts.get(b) ?? 0) > 1 ? "Tied: cancelled" : null;
+        }}
+      />
     );
   }
   if (now < g.startsAt)

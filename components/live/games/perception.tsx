@@ -108,20 +108,22 @@ function tv(type: string) {
     if (!g) return null;
     if (revealed)
       return (
-        <div className="grid gap-[2vh]">
-          <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
-            It was <span className="text-gm-tile-correct">{g.truth}</span>
-          </p>
-          <TruthScene view={view} g={g} type={type} />
-          <Reveal
-            view={view}
-            answer={(t) => g.said?.[t] ?? null}
-            note={(t) => {
-              const c = g.closeness?.[t];
-              return c === undefined ? null : percent(c);
-            }}
-          />
-        </div>
+        <Reveal
+          view={view}
+          truth={
+            <div className="grid justify-items-center gap-[2vh]">
+              <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
+                It was <span className="text-gm-tile-correct">{g.truth}</span>
+              </p>
+              <TruthScene view={view} g={g} type={type} />
+            </div>
+          }
+          answer={(t) => g.said?.[t] ?? null}
+          note={(t) => {
+            const c = g.closeness?.[t];
+            return c === undefined ? null : percent(c);
+          }}
+        />
       );
     // A view fetched before the start has no scene yet: hold on Get ready
     // until the one after it comes (it's fetched the moment the round starts).

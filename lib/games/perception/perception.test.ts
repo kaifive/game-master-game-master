@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LEVELS, type PerceptionCore } from "./core";
-import { PERCEPTION_CORES, ribbonCore, staffangleCore } from "./games";
+import { PERCEPTION_CORES, RIBBON_WORDS, ribbonCore, staffangleCore } from "./games";
 import { FEEDBACK_MS, perceptionSolo } from "./solo";
 
 const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -44,14 +44,26 @@ describe("perception cores (spec 28)", () => {
     expect(staffangleCore.closeness(t, 62)).toBe(0);
   });
 
-  it("S28-AC1: Cut the Ribbon goes from halves and thirds to fifths and eighths to percentages; full marks within 1%, falling fast to nothing at 12% off", () => {
+  it("S28-AC1: Cut the Ribbon says round 1 as a fraction, round 2 in words, round 3 as a percent; full marks within 1%, falling fast to nothing at 12% off", () => {
     for (const s of seeds) {
-      expect([1 / 2, 1 / 3, 2 / 3, 1 / 4, 3 / 4]).toContain(ribbonCore.deal(s, 1).at);
-      // Written as numbers, like 3/8 (QA, 2026-12-18).
-      expect(ribbonCore.deal(s, 1).label).toMatch(/^\d\/\d of the way$/);
-      expect(ribbonCore.deal(s, 2).label).toMatch(/^\d\/[58] of the way$/);
-      expect(ribbonCore.deal(s, 3).label).toMatch(/^\d0% of the way$/);
+      // Round 1 a fraction (2/5), round 2 in words (three quarters), round 3 a percent (35%): Khai, 2026-12-19.
+      const one = ribbonCore.deal(s, 1);
+      const [n, d] = one.label.split(" ")[0]?.split("/").map(Number) ?? [];
+      expect(one.label).toMatch(/^\d\/\d of the way$/);
+      expect(one.at).toBeCloseTo((n ?? 0) / (d ?? 1));
+      const two = ribbonCore.deal(s, 2);
+      expect(two.label).toMatch(/^(one|two|three|four|five|seven) [a-z]+ of the way$/);
+      expect(Object.values(RIBBON_WORDS)).toContain(two.label.replace(/ of the way$/, ""));
+      const three = ribbonCore.deal(s, 3);
+      expect(three.label).toMatch(/^\d\d% of the way$/);
+      expect(Math.round(three.at * 100)).toBe(Number(three.label.slice(0, 2)));
+      // The right answer, on the TV, says the cut the way it was asked, with the percent.
+      expect(ribbonCore.truth(two)).toMatch(/^[a-z]+ [a-z]+ \(\d+%\) along$/);
+      expect(ribbonCore.truth(three)).toMatch(/^\d\d% along$/);
     }
+    expect(ribbonCore.truth({ level: 2, at: 0.75, label: "three quarters of the way" })).toBe(
+      "three quarters (75%) along",
+    );
     const t = { level: 1 as const, at: 1 / 3, label: "1/3 of the way" };
     expect(ribbonCore.closeness(t, 1 / 3)).toBe(1);
     expect(ribbonCore.closeness(t, 1 / 3 + 0.01)).toBe(1);

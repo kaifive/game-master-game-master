@@ -302,6 +302,7 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
         {banner}
         <main className="min-h-0 overflow-hidden">
           <ShowdownScreen
+            slug={slug}
             view={view}
             serverNow={live.serverNow}
             totals={data && !data.hidden ? data.teams : []}

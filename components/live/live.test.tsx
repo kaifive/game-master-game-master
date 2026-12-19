@@ -10,8 +10,8 @@ import { GameMenu, TvHostBar, TvViewMenu } from "./game-menu";
 import { LiveCard, LiveControls } from "./live-controls";
 import { LivePanel } from "./live-phone";
 import { LiveTv, ShowdownScreen, standingsRows, TEAM_IN_MS, TEAMS_HOLD_MS } from "./live-tv";
-import { REVEAL_WAIT_MS, Reveal, RevealWait } from "./games/shared";
-import { STANDINGS_HOLD_MS, StandingsUpdate } from "./standings-update";
+import { ANSWERS_MS, REVEAL_WAIT_MS, Reveal, RevealWait, TRUTH_MS } from "./games/shared";
+import { STANDINGS_HOLD_MS, STANDINGS_ROLL_MS, StandingsUpdate } from "./standings-update";
 import type { ActiveLiveView, LiveRenderer } from "./types";
 import { IDLE_POLL_MS, LIVE_POLL_MS, useLive } from "./use-live";
 
@@ -213,10 +213,20 @@ describe("the TV (spec 24)", () => {
     vi.useRealTimers();
   });
 
-  test("S24-AC12: a showdown opens on its teams, one at a time and without scores, then the demo", () => {
+  test("S24-AC12: the first time the TV comes to the Showdown screen, the teams come on one at a time without scores; after that, never again", () => {
     vi.useFakeTimers();
+    localStorage.clear();
     const intro = active({ session: { ...active().session, step: "intro", round: 0 } });
-    wrap(<LiveTv view={intro} serverNow={() => 0} renderers={{ tap: stand }} />);
+    const screenAt = () => (
+      <ShowdownScreen
+        slug="party"
+        view={intro}
+        serverNow={() => 0}
+        totals={[]}
+        renderers={{ tap: stand }}
+      />
+    );
+    const { unmount } = wrap(screenAt());
     const teams = screen.getByRole("list", { name: "Teams in this showdown" });
     expect(within(teams).getByText("Reds")).toBeInTheDocument();
     expect(within(teams).getByText("Blues")).toBeInTheDocument();
@@ -227,9 +237,19 @@ describe("the TV (spec 24)", () => {
     });
     expect(screen.queryByRole("list", { name: "Teams in this showdown" })).not.toBeInTheDocument();
     expect(screen.getByText("moving demo")).toBeInTheDocument();
+    unmount();
+    // Back on the Showdown screen later, or the next showdown's intro: straight to the game.
+    const { unmount: again } = wrap(screenAt());
+    expect(screen.queryByRole("list", { name: "Teams in this showdown" })).not.toBeInTheDocument();
+    expect(screen.getByText("moving demo")).toBeInTheDocument();
+    again();
+    // A showdown's own intro never opens on the teams.
+    wrap(<LiveTv view={intro} serverNow={() => 0} renderers={{ tap: stand }} />);
+    expect(screen.queryByRole("list", { name: "Teams in this showdown" })).not.toBeInTheDocument();
+    expect(screen.getByText("moving demo")).toBeInTheDocument();
   });
 
-  test("S24-AC14: between rounds every team's answer waits face down, then they all flip together", () => {
+  test("S24-AC14: a round's results come in beats: face down, each team's answer, the right answer, then the points", () => {
     vi.useFakeTimers();
     const results = active({
       session: { ...active().session, step: "results" },
@@ -240,27 +260,53 @@ describe("the TV (spec 24)", () => {
     });
     const answers = (
       <RevealWait.Provider value={REVEAL_WAIT_MS}>
-        <Reveal view={results} answer={(id) => (id === "t1" ? "12" : "9")} />
+        <Reveal
+          view={results}
+          answer={(id) => (id === "t1" ? "12" : "9")}
+          truth={<p>There were 12</p>}
+        />
       </RevealWait.Provider>
     );
+    const shownText = (text: string) => screen.getByText(text).closest("[aria-hidden]") === null;
+    const points = () => screen.queryByRole("img", { name: "Reds this round: 30 points" });
     const { unmount } = wrap(answers);
-    expect(screen.getByText("Every answer is in…")).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Answers coming up" })).not.toHaveTextContent(/12|9/);
+    // Loading: every card face down.
+    expect(shownText("Every answer is in…")).toBe(true);
+    expect(screen.getByRole("list", { name: "Answers coming up" })).toBeInTheDocument();
+    expect(shownText("12")).toBe(false);
+    expect(shownText("There were 12")).toBe(false);
+    // Then what each team said, the right answer still hidden.
     act(() => {
       vi.advanceTimersByTime(REVEAL_WAIT_MS);
     });
-    const shown = screen.getByRole("list", { name: "Answers" });
-    expect(shown).toHaveTextContent("12");
-    expect(shown).toHaveTextContent("9");
+    expect(screen.getByRole("list", { name: "Answers" })).toBeInTheDocument();
+    expect(shownText("12")).toBe(true);
+    expect(shownText("9")).toBe(true);
+    expect(shownText("There were 12")).toBe(false);
+    expect(points()).toBeNull();
+    // Then the right answer.
+    act(() => {
+      vi.advanceTimersByTime(ANSWERS_MS);
+    });
+    expect(shownText("There were 12")).toBe(true);
+    expect(points()).toBeNull();
+    // Then the points, with "+30" coming off the card.
+    act(() => {
+      vi.advanceTimersByTime(TRUTH_MS);
+    });
+    expect(points()).toBeInTheDocument();
+    expect(screen.getByText("+30")).toBeInTheDocument();
     unmount();
-    // Under reduced motion, and on a renderer alone, the answers are there at once.
+    // Under reduced motion, and on a renderer alone, everything is there at once.
     setReducedMotion(true);
     const { unmount: gone } = wrap(answers);
-    expect(screen.getByRole("list", { name: "Answers" })).toHaveTextContent("12");
+    expect(points()).toBeInTheDocument();
+    expect(shownText("There were 12")).toBe(true);
     gone();
     setReducedMotion(false);
     wrap(<Reveal view={results} answer={() => "1"} />);
     expect(screen.getByRole("list", { name: "Answers" })).toBeInTheDocument();
+    expect(points()).toBeInTheDocument();
   });
 
   test("S24-AC4: the intro plays the game's demo with its one line, and holds a still frame under reduced motion", () => {
@@ -510,13 +556,30 @@ describe("the TV (spec 24)", () => {
       "3. Reds, 200 points",
     ]);
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(STANDINGS_HOLD_MS + 10);
+      await vi.advanceTimersByTimeAsync(STANDINGS_HOLD_MS + STANDINGS_ROLL_MS + 10);
     });
     expect(order()).toEqual([
       "1. Reds, 500 points, +300, up 2",
       "2. Greens, 450 points",
       "3. Blues, 400 points",
     ]);
+  });
+
+  test("S24-AC10: teams climb past each other as the points roll on, not in one jump", async () => {
+    vi.useFakeTimers();
+    wrap(<StandingsUpdate rows={rows} />);
+    // Halfway through the roll Reds (200 → 500) has passed Blues (400) but not yet Greens (450).
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STANDINGS_HOLD_MS + STANDINGS_ROLL_MS / 2);
+    });
+    expect(screen.getByRole("list", { name: "Team standings" })).toHaveAttribute(
+      "data-phase",
+      "rolling",
+    );
+    const mid = order();
+    expect(mid[0]).toBe("1. Greens, 450 points");
+    expect(mid[1]).toMatch(/^2\. Reds, 4[0-4]\d points$/);
+    expect(mid[2]).toBe("3. Blues, 400 points");
   });
 
   test("S24-AC10: under reduced motion the new standings show at once", () => {

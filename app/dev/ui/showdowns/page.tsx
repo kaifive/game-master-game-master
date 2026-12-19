@@ -15,6 +15,7 @@ type Props = {
     teams?: string;
     as?: string;
     round?: string;
+    beats?: string;
   }>;
 };
 
@@ -43,7 +44,13 @@ export default async function ShowdownGalleryPage({ searchParams }: Props) {
           round={round}
         />
       ) : (
-        <ShowdownTvFrame type={type} moment={moment} teamCount={teamCount} round={round} />
+        <ShowdownTvFrame
+          type={type}
+          moment={moment}
+          teamCount={teamCount}
+          round={round}
+          beats={q.beats === "1"}
+        />
       )}
     </PackRoot>
   );

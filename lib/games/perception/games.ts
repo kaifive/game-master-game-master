@@ -67,26 +67,39 @@ export const staffangleCore: PerceptionCore<AngleTask, number> = {
 
 export type RibbonTask = { level: Level; at: number; label: string };
 
-/** Where to cut, written as numbers, like 3/8, never in words (Khai, 2026-12-18). */
-const FRACTIONS: Record<1 | 2, [number, number][]> = {
-  1: [
-    [1, 2],
-    [1, 3],
-    [2, 3],
-    [1, 4],
-    [3, 4],
-  ],
-  2: [
-    [1, 5],
-    [2, 5],
-    [3, 5],
-    [4, 5],
-    [1, 8],
-    [3, 8],
-    [5, 8],
-    [7, 8],
-  ],
+/**
+ * Where to cut (Khai, 2026-12-19: "Round 1 is like a fraction. Round 2 is
+ * like English like three quarters. Round 3 is a percent."): round 1 as a
+ * fraction in numbers, round 2 in words, round 3 as a percentage.
+ */
+const FRACTIONS: [number, number][] = [
+  [1, 2],
+  [1, 3],
+  [2, 3],
+  [1, 4],
+  [3, 4],
+  [1, 5],
+  [2, 5],
+  [3, 5],
+  [4, 5],
+];
+
+/** Round 2's cuts, said in words: the trickier fifths and eighths too. */
+export const RIBBON_WORDS: Record<string, string> = {
+  "1/3": "one third",
+  "2/3": "two thirds",
+  "3/4": "three quarters",
+  "1/5": "one fifth",
+  "2/5": "two fifths",
+  "3/5": "three fifths",
+  "4/5": "four fifths",
+  "3/8": "three eighths",
+  "5/8": "five eighths",
+  "7/8": "seven eighths",
 };
+
+/** Round 3's percentages: any step of 5, never half way or the ends. */
+const PERCENTS = [10, 15, 20, 25, 30, 35, 40, 45, 55, 60, 65, 70, 75, 80, 85, 90];
 
 export const ribbonCore: PerceptionCore<RibbonTask, number> = {
   type: "ribbon",
@@ -94,17 +107,22 @@ export const ribbonCore: PerceptionCore<RibbonTask, number> = {
   demo: "Cut the ribbon where the screen says, by eye!",
   timeout: "Out of time? What's on your phone goes in.",
   instructions: [
-    "The screen says how far along to cut, like 1/3.",
+    "The screen says how far along to cut: round 1 as a fraction (2/5), round 2 in words (three quarters), round 3 as a percent (35%).",
     "Tap the ribbon where you'd cut it; tap again to move it.",
     "Lock it in. Spot on scores full points; a little off and they drop fast. Three cuts, each trickier.",
   ],
   deal(seed, level) {
     const random = seededRandom(seed);
     if (level === 3) {
-      const tenths = pick(random, [1, 2, 3, 4, 6, 7, 8, 9]);
-      return { level, at: tenths / 10, label: `${String(tenths * 10)}% of the way` };
+      const pct = pick(random, PERCENTS);
+      return { level, at: pct / 100, label: `${String(pct)}% of the way` };
     }
-    const [n, d] = pick(random, FRACTIONS[level]);
+    if (level === 2) {
+      const key = pick(random, Object.keys(RIBBON_WORDS));
+      const [n = 1, d = 2] = key.split("/").map(Number);
+      return { level, at: n / d, label: `${RIBBON_WORDS[key] ?? key} of the way` };
+    }
+    const [n, d] = pick(random, FRACTIONS);
     return { level, at: n / d, label: `${String(n)}/${String(d)} of the way` };
   },
   showMs: () => 0,
@@ -113,7 +131,12 @@ export const ribbonCore: PerceptionCore<RibbonTask, number> = {
   valid: (_t, a) => a >= 0 && a <= 1,
   closeness: (t, a) => sharp(Math.abs(a - t.at), 0.01, 0.12),
   scene: (t, phase) => ({ label: t.label, at: phase === "reveal" ? t.at : null }),
-  truth: (t) => `${String(Math.round(t.at * 100))}% along`,
+  // The cut said the way it was asked, with the percent the teams' answers are in.
+  truth: (t) => {
+    const pct = `${String(Math.round(t.at * 100))}%`;
+    const asked = t.label.replace(/ of the way$/, "");
+    return asked === pct ? `${pct} along` : `${asked} (${pct}) along`;
+  },
   said: (_t, a) => `${String(Math.round(a * 100))}% along`,
 };
 
