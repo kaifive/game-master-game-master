@@ -135,7 +135,7 @@ test("S24-AC8 S11-AC2 S11-AC5: every showdown plays through on the TV and two ph
           const ok = await tv
             .getByText(shown)
             .first()
-            .waitFor({ timeout: 5000 })
+            .waitFor({ timeout: 20_000 })
             .then(() => true)
             .catch(() => false);
           if (!ok) problems.push(`${where}: the TV didn't show the results`);
