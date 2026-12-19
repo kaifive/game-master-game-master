@@ -28,7 +28,7 @@ export const holiday2026: EventConfig = {
   photosFolder: "https://drive.google.com/drive/folders/1Ux3XNSEtZWCzxilh48e4On-m6mppwrXT",
   // Guests upload here; its "(File responses)" folder goes inside photosFolder (Khai, 2026-12-19).
   photoForm:
-    "https://docs.google.com/forms/d/1gcDwgrABrw3yyBE5NGgQDkU5-Udpxwy07NndTM8aZ6E/viewform",
+    "https://docs.google.com/forms/d/e/1FAIpQLSdX-cYKBd3T1dKSGr1BRvFFlM9zHtR0sZIi1gqPYXdSQUVbrw/viewform",
   // The guest list (spec 36). Public on purpose (Khai, 2026-12-17): anyone with this link can read it.
   guestSheet:
     "https://docs.google.com/spreadsheets/d/1PoRvCEPeOumSOG-4nOY_7eqLdLPHaFHnKEcZCzHQ8b0/edit",
