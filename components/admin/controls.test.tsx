@@ -236,21 +236,36 @@ describe("Admin sign-in and library", () => {
     });
   });
 
-  test("S06-AC5 S07-AC1: the library lists events with status; sign out goes back", async () => {
+  test("S06-AC5 S07-AC1 S33-AC21: the library lists events with status and what they hold; sign out goes back", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.resolve(new Response(null, { status: 204 }))),
     );
     render(
       <EventLibrary
-        events={[{ slug: "holiday-2026", name: "Nova Wushu Holiday Party", status: "live" }]}
+        events={[
+          {
+            slug: "holiday-2026",
+            name: "Nova Wushu Holiday Party",
+            status: "live",
+            solo: 15,
+            showdowns: 1,
+            teams: true,
+          },
+        ]}
+        games={30}
       />,
     );
-    expect(screen.getByRole("link", { name: /Nova Wushu Holiday Party/ })).toHaveAttribute(
+    const card = within(screen.getByRole("listitem", { name: "Nova Wushu Holiday Party" }));
+    expect(card.getByRole("link", { name: "Open Controls" })).toHaveAttribute(
       "href",
       "/admin/holiday-2026",
     );
-    expect(screen.getByText("live")).toBeInTheDocument();
+    expect(card.getByText("live")).toBeInTheDocument();
+    // S33-AC21: what it holds, and the TV in a new tab.
+    expect(card.getByText("15 solo games · 1 showdown · Teams")).toBeInTheDocument();
+    expect(card.getByRole("link", { name: "TV display ↗" })).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: /Game library/ })).toHaveTextContent("30 games");
     render(<SignOutButton />);
     await userEvent
       .setup()
