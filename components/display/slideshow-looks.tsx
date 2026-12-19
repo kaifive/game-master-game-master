@@ -126,20 +126,26 @@ const LIE = [
 ];
 
 /** The second print of a pair leans its own way, a little more than the first. */
+/** Per-print wobble of the corner tape, so no two prints are taped the same. */
+const TAPE_TURN = [6, -4, 2, -7, 4, -2, 8];
 const PAIR_TILT = [4, -5, 3, -3.5, 5.5, -2.5];
 
 /**
- * A short strip of candy-cane washi tape holding the print's top edge: red and
- * white stripes on thin, slightly see-through paper (the stickers' fixed prop
- * palette, so it stays red and white in every theme).
+ * A strip of candy-cane washi tape folded across one corner of a print, like
+ * photo-corner tape: red and white stripes on thin, slightly see-through paper
+ * (the stickers' fixed prop palette, so it stays red and white in every theme).
  */
-function Tape({ tilt }: { tilt: number }) {
+function CornerTape({ corner, turn }: { corner: "tl" | "br"; turn: number }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute -top-[1.6vh] left-1/2 z-10 h-[3.4vh] w-[12vh] opacity-85 shadow-[0_0.3vh_0.6vh_rgb(0_0_0/0.25)]"
+      className={cx(
+        "absolute z-10 h-[3.2vh] w-[11vh] opacity-85 shadow-[0_0.3vh_0.6vh_rgb(0_0_0/0.25)]",
+        corner === "tl" ? "top-0 left-0" : "right-0 bottom-0",
+      )}
       style={{
-        transform: `translateX(-50%) rotate(${String(tilt)}deg)`,
+        // Centred on the corner, square across it (-45deg), a few degrees off.
+        transform: `translate(${corner === "tl" ? "-50%, -50%" : "50%, 50%"}) rotate(${String(-45 + turn)}deg)`,
         background:
           "repeating-linear-gradient(-45deg, var(--sticker-red) 0 0.9vh, var(--sticker-white) 0.9vh 1.8vh)",
         // Torn ends, like tape pulled off the roll.
@@ -147,6 +153,17 @@ function Tape({ tilt }: { tilt: number }) {
           "polygon(0 8%, 3% 0, 97% 4%, 100% 0, 98% 50%, 100% 100%, 96% 94%, 2% 100%, 0 92%, 2% 50%)",
       }}
     />
+  );
+}
+
+/** A few candies left in a heap at the table's corner, under the prints (Khai, 2026-12-19). */
+function CandyPile() {
+  return (
+    <div aria-hidden="true" className="absolute bottom-[3vh] left-[2.5vh] h-[22vh] w-[26vh]">
+      <Mint wrapped={false} className="bottom-[7vh] left-[9vh] w-[9vh] rotate-[50deg]" />
+      <Mint className="bottom-0 left-0 w-[16vh] rotate-[18deg]" />
+      <Mint className="bottom-[1.5vh] left-[11vh] w-[13vh] -rotate-[32deg]" />
+    </div>
   );
 }
 
@@ -161,6 +178,7 @@ function Polaroid({
   newest,
   dropping,
   delayed,
+  turn,
   dim,
 }: {
   photo: Photo;
@@ -170,6 +188,8 @@ function Polaroid({
   dropping: boolean;
   /** The second of a pair lands half a second after the first (Khai, 2026-12-19: "one two drop"). */
   delayed: boolean;
+  /** How far this print's corner tape strays from square, in degrees. */
+  turn: number;
   dim: number;
 }) {
   return (
@@ -189,7 +209,8 @@ function Polaroid({
         } as CSSProperties
       }
     >
-      <Tape tilt={tilt > 0 ? -5 : 4} />
+      <CornerTape corner="tl" turn={turn} />
+      <CornerTape corner="br" turn={-turn * 0.7} />
       {/* eslint-disable-next-line @next/next/no-img-element -- Drive serves the photo (ADR-051). */}
       <img
         src={photo.src}
@@ -229,8 +250,7 @@ export function PolaroidShow({
       className="relative h-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,var(--color-gm-surface-raised),var(--color-gm-bg)_75%)]"
       style={STICKER_PALETTE as CSSProperties}
     >
-      {/* One peppermint left on the table, under the prints (Khai, 2026-12-19). */}
-      <Mint className="bottom-[5vh] left-[4vh] w-[14vh] rotate-[24deg]" />
+      <CandyPile />
       {show.recent.map(({ key, photos: shot }, i, all) => {
         const lie = LIE[key % LIE.length] ?? { tilt: 0, dx: 0, dy: 0 };
         const newest = key === top;
@@ -258,6 +278,7 @@ export function PolaroidShow({
                   newest={newest}
                   dropping={newest && show.entering}
                   delayed={k === 1}
+                  turn={TAPE_TURN[(key + k) % TAPE_TURN.length] ?? 0}
                   dim={all.length - 1 - i}
                 />
               ))}

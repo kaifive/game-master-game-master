@@ -110,11 +110,12 @@ export function useSlideshowPhotos(slug: string): Photo[] | null {
 /**
  * A wrapped peppermint, tucked over a corner of the frame (Khai, 2026-12-17:
  * "candy cane border and mints"). A prop, so it keeps its real colors.
+ * `wrapped={false}` drops the twisted wrapper ends: a bare candy for a pile.
  */
-export function Mint({ className }: { className: string }) {
+export function Mint({ className, wrapped = true }: { className: string; wrapped?: boolean }) {
   return (
     <svg
-      viewBox="-80 -48 160 96"
+      viewBox={wrapped ? "-80 -48 160 96" : "-48 -48 96 96"}
       aria-hidden="true"
       className={cx(
         "pointer-events-none absolute drop-shadow-[0_0.6vh_0.8vh_rgb(0_0_0/0.35)]",
@@ -122,19 +123,23 @@ export function Mint({ className }: { className: string }) {
       )}
     >
       {/* The wrapper's twisted ends. */}
-      <g
-        fill="var(--sticker-white)"
-        stroke="var(--sticker-fur-line)"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      >
-        <path d="M-38 0L-76 -26Q-70 0 -76 26Z" />
-        <path d="M38 0L76 -26Q70 0 76 26Z" />
-      </g>
-      <g stroke="var(--sticker-fur-line)" strokeWidth="1.5" fill="none">
-        <path d="M-50 -10L-68 -16M-50 10L-68 16" />
-        <path d="M50 -10L68 -16M50 10L68 16" />
-      </g>
+      {wrapped && (
+        <>
+          <g
+            fill="var(--sticker-white)"
+            stroke="var(--sticker-fur-line)"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          >
+            <path d="M-38 0L-76 -26Q-70 0 -76 26Z" />
+            <path d="M38 0L76 -26Q70 0 76 26Z" />
+          </g>
+          <g stroke="var(--sticker-fur-line)" strokeWidth="1.5" fill="none">
+            <path d="M-50 -10L-68 -16M-50 10L-68 16" />
+            <path d="M50 -10L68 -16M50 10L68 16" />
+          </g>
+        </>
+      )}
       <circle r="41" fill="var(--sticker-white)" stroke="var(--sticker-fur-line)" strokeWidth="2" />
       <path
         d="M0 0Q21.1 13.0 40.0 0.0A40 40 0 0 1 28.3 28.3Q5.8 24.1 0 0Z M0 0Q-13.0 21.1 0.0 40.0A40 40 0 0 1 -28.3 28.3Q-24.1 5.8 0 0Z M0 0Q-21.1 -13.0 -40.0 0.0A40 40 0 0 1 -28.3 -28.3Q-5.8 -24.1 0 0Z M0 0Q13.0 -21.1 -0.0 -40.0A40 40 0 0 1 28.3 -28.3Q24.1 -5.8 0 0Z"
