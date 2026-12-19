@@ -1,3 +1,4 @@
+import type { GuestRepo } from "@/lib/guests";
 import { AppError } from "@/lib/errors";
 import type { LiveRepo } from "@/lib/live";
 import { clearDrawings, type DrawingDeps } from "@/lib/drawings";
@@ -30,6 +31,8 @@ export type AdminDeps = TeamDeps & {
   drawings?: DrawingDeps;
   /** The live session store (spec 11), cleared with test data. */
   live?: LiveRepo;
+  /** The guest list (spec 32): clearing test data undoes check-ins but keeps the RSVP list. */
+  guests?: GuestRepo;
 };
 
 export type ControlsPlayer = AdminPlayer & { points: number; teamId: string | null };
@@ -326,6 +329,15 @@ export async function clearTestData(deps: AdminDeps, event: EventConfig, confirm
   if (deps.drawings) await clearDrawings(deps.drawings, event.slug);
   // A live game and the who's-up rotation are test data too (spec 11).
   if (deps.live) await deps.live.clear(event.slug);
+  // Raffle tickets come from check-ins: undo them and drop walk-ins, keeping the
+  // RSVP list itself (S07-AC13).
+  if (deps.guests)
+    await deps.guests.update(event.slug, (list) => ({
+      ...list,
+      guests: list.guests
+        .filter((g) => g.source === "list")
+        .map((g) => ({ ...g, checkedIn: false, checkedInAt: null, extra: 0, won: 0 })),
+    }));
 }
 
 /** The kept drawings, with each player's name and game title (S18-AC8). */

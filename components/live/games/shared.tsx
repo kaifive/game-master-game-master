@@ -128,11 +128,11 @@ export function LockedIn({ view, locked }: { view: ActiveLiveView; locked: reado
 }
 
 /** How long the round's answers wait face down before they all flip together (QA, 2026-12-18). */
-export const REVEAL_WAIT_MS = 2200;
+export const REVEAL_WAIT_MS = 1000;
 /** How long the teams' answers show before the right answer joins them (Khai, 2026-12-19). */
-export const ANSWERS_MS = 2200;
+export const ANSWERS_MS = 1200;
 /** How long the right answer shows before the points come up. */
-export const TRUTH_MS = 2000;
+export const TRUTH_MS = 1000;
 /** The gap between one team's points coming up and the next's. */
 export const POINTS_STAGGER_MS = 250;
 

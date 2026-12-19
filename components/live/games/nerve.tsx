@@ -152,7 +152,11 @@ function AuctionController({ view, game, serverNow, revealed, send, busy }: Live
   if (now < g.startsAt)
     return <PhoneNote title="Get ready…">The prize is coming up on the TV.</PhoneNote>;
   if (now > g.closesAt)
-    return <PhoneNote title="Time's up">Your lowest number was spent.</PhoneNote>;
+    return (
+      <PhoneNote title="Time's up">
+        {pick !== null ? `Your ${String(pick)} was bid.` : "Your lowest number was spent."}
+      </PhoneNote>
+    );
   const left = g.left[view.you?.teamId ?? ""] ?? [];
   return (
     <section aria-label="Your bid" className="grid gap-4">
@@ -173,6 +177,9 @@ function AuctionController({ view, game, serverNow, revealed, send, busy }: Live
               aria-label={has ? String(n) : `${String(n)}, used`}
               onClick={() => {
                 setPick(n);
+                // The server keeps the selection, so it's bid even if this phone
+                // sleeps through the end (S26-AC5).
+                void send({ pick: n });
               }}
               className={cx(
                 "grid min-h-16 place-items-center rounded-gm font-gm-display text-3xl font-bold",

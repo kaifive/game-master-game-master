@@ -286,7 +286,6 @@ export const holiday2026: EventConfig = {
       [
         ["flyby", "Fly-by Count"],
         ["auction", "Auction"],
-        ["path", "Memory Path"],
         ["staffangle", "Staff Angle"],
         ["blindstop", "Blind Stop"],
         ["snatch", "Share or Snatch"],

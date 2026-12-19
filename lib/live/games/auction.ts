@@ -32,6 +32,11 @@ export type AuctionState = {
   prizes: number[];
   /** Points each team has won in earlier rounds. */
   won: Record<string, number>;
+  /**
+   * The number each team has selected but not bid: bid for it when time runs
+   * out (S26-AC5). Missing on states from before it was kept.
+   */
+  picks?: Record<string, number>;
 };
 
 /** The winner: the highest bid nobody else made, or null if every bid tied. */
@@ -66,7 +71,7 @@ function view(s: AuctionState, _c: unknown, { role, revealed }: ViewCtx) {
 const game: ShowdownGame<C, AuctionState> = {
   content: Content,
   demo: "Secret bids, 1 to 10, each once. Highest unique bid wins!",
-  timeout: "Out of time? You spend your lowest number.",
+  timeout: "Out of time? Your selected number is bid.",
   rounds: (c) => c.rounds,
   deal(c, { seed, startsAt, teams, prev }) {
     // Round 1 deals the prizes in a seeded order; later rounds carry everything forward.
@@ -93,6 +98,16 @@ const game: ShowdownGame<C, AuctionState> = {
     };
   },
   move(s, _c, { teamId, move, now }) {
+    // A selection, sent with each tap, so a phone that sleeps or lags at the
+    // end still bids it (S26-AC5).
+    const pick = z.object({ pick: z.number().int() }).safeParse(move);
+    if (pick.success) {
+      if (now > s.closesAt || s.bids[teamId] !== undefined || now < s.startsAt)
+        return { ok: true, state: s };
+      if (!(s.left[teamId] ?? []).includes(pick.data.pick))
+        return { ok: false, message: "You've used that number." };
+      return { ok: true, state: { ...s, picks: { ...s.picks, [teamId]: pick.data.pick } } };
+    }
     const parsed = z.object({ bid: z.number().int() }).safeParse(move);
     if (!parsed.success) return { ok: false, message: "Pick one of your numbers." };
     if (now < s.startsAt) return { ok: false, message: "Not yet!" };
@@ -103,11 +118,16 @@ const game: ShowdownGame<C, AuctionState> = {
     return { ok: true, state: { ...s, bids: { ...s.bids, [teamId]: parsed.data.bid } } };
   },
   tick: (s) => s,
-  // A team that didn't bid spends its lowest number left.
+  // A team that didn't bid spends the number it selected, or else its lowest left.
   close(s) {
     const bids = { ...s.bids };
     for (const t of s.teams)
       if (bids[t] === undefined) {
+        const picked = s.picks?.[t];
+        if (picked !== undefined && (s.left[t] ?? []).includes(picked)) {
+          bids[t] = picked;
+          continue;
+        }
         const low = Math.min(...(s.left[t] ?? []));
         if (Number.isFinite(low)) bids[t] = low;
       }

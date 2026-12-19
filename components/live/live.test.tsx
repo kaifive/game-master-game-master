@@ -469,6 +469,12 @@ describe("the TV (spec 24)", () => {
     set.mockRestore();
   });
 
+  test('S24-AC14: the beats are quick: about 3 s from face down to the points (Khai, 2026-12-19: "a bit slow")', () => {
+    expect(REVEAL_WAIT_MS).toBe(1000);
+    expect(ANSWERS_MS).toBe(1200);
+    expect(TRUTH_MS).toBe(1000);
+  });
+
   test("S24-AC14: a round's results come in beats: face down, each team's answer, the right answer, then the points", () => {
     vi.useFakeTimers();
     const results = active({

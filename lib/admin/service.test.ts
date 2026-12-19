@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { MemoryGuestRepo } from "@/lib/guests";
 import { holiday2026 } from "@/content/events/holiday-2026";
 import { isAppError } from "@/lib/errors";
 import { MemoryEventRuntimeRepo } from "@/lib/events";
@@ -275,6 +276,36 @@ describe("controls", () => {
       status: 409,
       message: "Test data can't be cleared once the night has ended.",
     });
+  });
+});
+
+describe("clearing test data keeps the RSVP list (Khai, 2026-12-19)", () => {
+  it("S07-AC13: check-ins, extra and won tickets and walk-ins go; the RSVP guests stay", async () => {
+    const guests = new MemoryGuestRepo();
+    deps.guests = guests;
+    const guest = (id: string, source: "list" | "door") => ({
+      id,
+      name: id,
+      family: "F",
+      key: `f|${id}`,
+      checkedIn: true,
+      checkedInAt: 5,
+      source,
+      extra: 2,
+      won: 1,
+      allergies: id === "ann" ? "nuts" : null,
+    });
+    await guests.update(SLUG, () => ({
+      guests: [guest("ann", "list"), guest("walkin", "door")],
+      updatedAt: 1,
+      sheetHash: "h",
+    }));
+    await clearTestData(deps, event, "CLEAR");
+    const after = await guests.read(SLUG);
+    expect(after.guests).toEqual([
+      { ...guest("ann", "list"), checkedIn: false, checkedInAt: null, extra: 0, won: 0 },
+    ]);
+    expect(after.sheetHash).toBe("h");
   });
 });
 
