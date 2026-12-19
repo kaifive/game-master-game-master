@@ -33,11 +33,14 @@ export function nameAt(r: RaffleView, now: number): string | null {
     const p = Math.min(1, Math.max(0, 1 - (r.landsAt - now) / LAND_MS));
     if (p >= 1) return r.winner;
     // An ease-out: changes come quickly at first and slow towards the end. The
-    // last change is the winner, so it stops there rather than going one more
-    // (Khai, 2026-12-16).
-    const step = Math.floor(LANDING_FLIPS * (1 - (1 - p) ** 3));
-    if (step >= LANDING_FLIPS - 1) return r.winner;
-    return names[step % names.length] ?? null;
+    // winner comes up only as it lands, at landsAt, turning gold in the same
+    // flip, so it's never shown as a plain name first and then flipped again
+    // (Khai, 2026-12-19: "shows the winner then flips again"). Other names only
+    // until then, so the last change is always onto the winner.
+    const others = names.filter((n) => n !== r.winner);
+    const pool = others.length > 0 ? others : names;
+    const step = Math.floor(LANDING_FLIPS * (1 - (1 - p) ** 2));
+    return pool[step % pool.length] ?? null;
   }
   return null;
 }

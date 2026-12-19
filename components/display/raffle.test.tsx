@@ -45,11 +45,30 @@ describe("the TV raffle (spec 32)", () => {
     const seen = new Set([0, 170, 340, 510].map((t) => nameAt(r, 10_000 + t)));
     expect(seen.size).toBeGreaterThan(1);
     const landing = raffle({ status: "landing", landsAt: 20_000, winner: "Lan" });
-    expect(["Mai", "Bao", "Lan"]).toContain(nameAt(landing, 20_000 - LAND_MS / 2));
+    expect(["Mai", "Bao"]).toContain(nameAt(landing, 20_000 - LAND_MS / 2));
     expect(nameAt(landing, 20_000)).toBe("Lan");
-    // The last change is the winner: it stops there, not one name later.
-    expect(nameAt(landing, 20_000 - 300)).toBe("Lan");
+    // The winner comes up once, as it lands: never shown as a plain name just before (Khai, 2026-12-19).
+    for (let t = 20_000 - LAND_MS; t < 20_000; t += 50) expect(nameAt(landing, t)).not.toBe("Lan");
     expect(nameAt(raffle({ status: "landed", winner: "Bao" }), 0)).toBe("Bao");
+  });
+
+  test("S32-AC15: the card turns over to the winner once, gold, when it lands: no second flip to the same name", () => {
+    let now = 20_000 - 200;
+    const landing = raffle({ status: "landing", landsAt: 20_000, winner: "Lan" });
+    const { rerender } = wrap(<RaffleScreen raffle={landing} serverNow={() => now} />);
+    const card = () => document.querySelector("[data-raffle-name] [data-raffle-card]");
+    expect(card()?.getAttribute("data-raffle-card")).toBe("name");
+    expect(card()?.textContent).not.toBe("Lan");
+    now = 20_000;
+    rerender(<RaffleScreen raffle={{ ...landing }} serverNow={() => now} />);
+    const won = card();
+    expect(won?.getAttribute("data-raffle-card")).toBe("winner");
+    expect(won?.textContent).toBe("Lan");
+    // The server's own "landed" arriving later keeps the same card: no flip again.
+    rerender(
+      <RaffleScreen raffle={raffle({ status: "landed", winner: "Lan" })} serverNow={() => now} />,
+    );
+    expect(card()).toBe(won);
   });
 
   test("S32-AC9: idle shows who's in; landed shows the winner; reduced motion says Drawing… instead of flipping", () => {
