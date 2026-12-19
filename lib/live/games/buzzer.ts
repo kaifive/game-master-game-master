@@ -83,6 +83,12 @@ export type BuzzerState = Judging & {
   pointAt: PointAt | null;
   /** The next question's picture, so the TV loads it ahead and never blinks. */
   nextPicture: string | null;
+  /**
+   * Every later question's picture, so the TV starts loading them all from
+   * the first question: a 16 MB photo near the end is ready by its turn
+   * (Khai, 2026-12-19). Missing on states dealt before it was added.
+   */
+  laterPictures?: string[];
   teams: string[];
   lockoutMs: number;
   /** Earlier states of the judging, newest last, for Undo (S12-AC5). */
@@ -211,6 +217,7 @@ function view(s: BuzzerState, role: Role | null, now: number) {
     picture: s.picture,
     pointAt: s.pointAt ?? null,
     nextPicture: s.nextPicture ?? null,
+    laterPictures: s.laterPictures ?? (s.nextPicture ? [s.nextPicture] : []),
     points: s.points,
     phase: s.phase,
     openedAt: s.openedAt,
@@ -258,6 +265,7 @@ const game: ShowdownGame<C, BuzzerState> = {
       picture: q.picture ?? null,
       pointAt: q.pointAt ?? null,
       nextPicture: c.questions[round]?.picture ?? null,
+      laterPictures: c.questions.slice(round).flatMap((x) => (x.picture ? [x.picture] : [])),
       teams: [...teams],
       lockoutMs: c.earlyLockoutMs,
       phase: "shown",

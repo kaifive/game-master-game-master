@@ -263,4 +263,33 @@ describe("buzzer round (spec 12)", () => {
       }),
     ).toThrow();
   });
+
+  it("S12-AC9: every later photo in the round loads ahead from the first question, so a big file is ready by its turn", () => {
+    const photos = buzzer.content.parse({
+      questions: [
+        { id: "q1", prompt: "Who dis?", answer: "A", picture: "/a.jpg" },
+        { id: "q2", prompt: "Plain", answer: "B" },
+        { id: "q3", prompt: "Who dis?", answer: "C", picture: "/c.jpg" },
+        { id: "q4", prompt: "Who dis?", answer: "D", picture: "/d.jpg" },
+      ],
+    });
+    const mm: Machine = { game: buzzer, content: photos };
+    const s0 = startSession(mm, {
+      id: "s",
+      gameId: "who-dis",
+      type: "buzzer",
+      title: "Who Dis?",
+      teams: playtestTeams(2),
+      seed: 1,
+      now: T0,
+    });
+    const s1 = ok(next(mm, s0, T0));
+    const tv = (s: typeof s1, at: number) =>
+      (liveView(mm, s, { kind: "tv" }, at) as { game: BuzzerView }).game;
+    expect(tv(s1, T0).laterPictures).toEqual(["/c.jpg", "/d.jpg"]);
+    const s3 = ok(next(mm, ok(next(mm, s1, T0 + 10)), T0 + 20));
+    expect(tv(s3, T0 + 20).laterPictures).toEqual(["/d.jpg"]);
+    const s4 = ok(next(mm, s3, T0 + 30));
+    expect(tv(s4, T0 + 30).laterPictures).toEqual([]);
+  });
 });

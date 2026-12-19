@@ -137,10 +137,28 @@ export function PointedPhoto({
   );
 }
 
-/** The next question's photo, loading out of sight so it shows at once on Next. */
-function Preload({ src }: { src: string | null }) {
-  // eslint-disable-next-line @next/next/no-img-element -- only here to warm the browser's cache.
-  return src ? <img src={src} alt="" aria-hidden="true" className="hidden" /> : null;
+/**
+ * The round's later photos, loading out of sight from the first question so
+ * each shows at once on Next, even a huge file near the end. Lazy loading is
+ * off: a hidden img would otherwise wait to be scrolled to.
+ */
+function Preload({ srcs }: { srcs: string[] }) {
+  return (
+    <>
+      {srcs.map((src) => (
+        // eslint-disable-next-line @next/next/no-img-element -- only here to warm the browser's cache.
+        <img
+          key={src}
+          src={src}
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+          referrerPolicy="no-referrer"
+          className="hidden"
+        />
+      ))}
+    </>
+  );
 }
 
 /** The question, as big as the room needs, with its picture. */
@@ -166,7 +184,7 @@ function Question({ g, size }: { g: BuzzerView; size: "tv" | "phone" }) {
           className={cx("rounded-gm object-contain", tv ? "max-h-[30vh]" : "max-h-48")}
         />
       )}
-      <Preload src={g.nextPicture} />
+      <Preload srcs={g.laterPictures} />
     </div>
   );
 }
@@ -218,7 +236,7 @@ function WhoDis({
         </p>
         {children}
       </div>
-      <Preload src={g.nextPicture} />
+      <Preload srcs={g.laterPictures} />
     </div>
   );
 }
