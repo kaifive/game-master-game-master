@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckIcon, CrossIcon } from "@/components/icons/game";
 import { useSlots } from "@/components/slots/registry";
 import type { BuzzerHostView, BuzzerView } from "@/lib/live";
@@ -179,20 +179,70 @@ function Answer({ view, g }: { view: ActiveLiveView; g: BuzzerView }) {
   );
 }
 
-function Tv({ view, game }: LiveTvProps) {
-  const g = game as BuzzerView | null;
-  if (!g) return null;
-  if (g.answer !== null)
-    return (
-      <div className="grid gap-[3vh]">
-        <Question g={g} size="tv" />
-        <Answer view={view} g={g} />
-      </div>
-    );
+/** The question with the buzz order or the answer under it. */
+function TvQuestion({ view, g }: { view: ActiveLiveView; g: BuzzerView }) {
   return (
     <div className="grid gap-[3vh]">
       <Question g={g} size="tv" />
-      {g.buzzes.length > 0 ? <Order view={view} g={g} /> : <StateBar open={g.phase === "open"} />}
+      {g.answer !== null ? (
+        <Answer view={view} g={g} />
+      ) : g.buzzes.length > 0 ? (
+        <Order view={view} g={g} />
+      ) : (
+        <StateBar open={g.phase === "open"} />
+      )}
+    </div>
+  );
+}
+
+/** How long the last question takes to fade out under the next. */
+export const NEXT_QUESTION_MS = 500;
+
+/**
+ * The TV. A new question fades in as the last one fades out on top of it,
+ * the old one gone quickly and the new one a beat behind, so the swap is one
+ * smooth change: never a hard cut, an empty screen or two questions jumbled
+ * together (Khai, 2026-12-19: "next question had a blink").
+ */
+function Tv({ view, game }: LiveTvProps) {
+  const g = game as BuzzerView | null;
+  const [shown, setShown] = useState<{ view: ActiveLiveView; g: BuzzerView } | null>(null);
+  const [leaving, setLeaving] = useState<{ view: ActiveLiveView; g: BuzzerView } | null>(null);
+  // The question that was on screen: kept for the fade when the next one comes.
+  if (g && shown?.g !== g) {
+    if (shown && shown.g.index !== g.index) setLeaving(shown);
+    setShown({ view, g });
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const id = setTimeout(() => {
+      setLeaving(null);
+    }, NEXT_QUESTION_MS);
+    return () => {
+      clearTimeout(id);
+    };
+  }, [leaving]);
+  if (!g) return null;
+  return (
+    <div className="grid">
+      {leaving && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none [grid-area:1/1] motion-safe:animate-[gm-question-out_220ms_ease-in_both] motion-reduce:hidden"
+        >
+          <TvQuestion view={leaving.view} g={leaving.g} />
+        </div>
+      )}
+      <div
+        key={g.index}
+        data-question={g.index}
+        className={cx(
+          "[grid-area:1/1]",
+          leaving && "motion-safe:animate-[gm-question-in_350ms_ease-out_150ms_both]",
+        )}
+      >
+        <TvQuestion view={view} g={g} />
+      </div>
     </div>
   );
 }

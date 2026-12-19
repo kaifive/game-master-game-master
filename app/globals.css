@@ -373,6 +373,18 @@ body {
   }
 }
 
+/* The buzzer round's next question cross-fades in over the last (Khai, 2026-12-19: "a blink"). */
+@keyframes gm-question-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes gm-question-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Between rounds every team's answer card waits face down, then all flip together (QA, 2026-12-18). */
 @keyframes gm-card-wait {
   0%,
