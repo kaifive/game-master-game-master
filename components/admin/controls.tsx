@@ -22,6 +22,7 @@ import {
   Segmented,
   Stat,
   StatusBadge,
+  SwitchRow,
 } from "./ui";
 
 type Player = {
@@ -124,29 +125,18 @@ function BoardSwitches({
   busy: boolean;
 }) {
   const row = (where: "phones" | "tv", label: string) => (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gm-border pt-3">
-      <p className="m-0 font-bold">
-        {label}:{" "}
-        <span className={board[where] ? "" : "text-gm-danger"}>
-          {board[where] ? "Shown" : "Hidden"}
-        </span>
-      </p>
-      <AdminButton
-        tone="secondary"
-        disabled={busy}
-        aria-pressed={!board[where]}
-        onClick={() => {
-          run({ action: "board", [where]: !board[where] });
-        }}
-      >
-        {board[where]
-          ? `Hide on ${where === "tv" ? "the TV" : "phones"}`
-          : `Show on ${where === "tv" ? "the TV" : "phones"}`}
-      </AdminButton>
-    </div>
+    <SwitchRow
+      label={label}
+      checked={board[where]}
+      disabled={busy}
+      hint={board[where] ? undefined : "Hidden: scores stay secret until you turn it back on."}
+      onChange={(on) => {
+        run({ action: "board", [where]: on });
+      }}
+    />
   );
   return (
-    <div className="mt-3 grid gap-3">
+    <div className="grid gap-4">
       {row("phones", "Leaderboard on phones")}
       {row("tv", "Leaderboard on the TV")}
     </div>
@@ -242,18 +232,13 @@ function JarsCard({
                 </div>
               )}
               {j.ranked.length > 3 && (
-                <div>
-                  <AdminButton
-                    tone="secondary"
-                    onClick={() => {
-                      setAll((x) => ({ ...x, [j.gameId]: !x[j.gameId] }));
-                    }}
-                  >
-                    {all[j.gameId]
-                      ? "Hide the full list"
-                      : `Show all ${String(j.ranked.length)} guesses`}
-                  </AdminButton>
-                </div>
+                <SwitchRow
+                  label={`Show all ${String(j.ranked.length)} guesses`}
+                  checked={all[j.gameId] === true}
+                  onChange={(on) => {
+                    setAll((x) => ({ ...x, [j.gameId]: on }));
+                  }}
+                />
               )}
               {all[j.gameId] && (
                 <div className="grid gap-2">
@@ -906,22 +891,6 @@ function TeamsCard({
   return (
     <Card title={`Teams (${String(teams.teams.length)})`}>
       <div className="grid gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-gm bg-gm-bg px-3 py-2">
-          <span className="font-bold">Teams: {closed ? "Closed" : "Open"}</span>
-          {!closed && (
-            // Not primary: it's the button Khai almost never wants (QA, 2026-11-25).
-            <Confirm
-              label="Close teams"
-              sure="Yes, close teams"
-              tone="secondary"
-              disabled={busy}
-              onConfirm={() => {
-                run({ action: "phase", phase: "individual" });
-              }}
-            />
-          )}
-        </div>
-
         <Step title="1. Choose captains">
           <p className="m-0 text-sm text-pretty text-gm-text-muted">
             Each captain is a team: they get a Team tab on their phone to create it, and play the
@@ -980,37 +949,39 @@ function TeamsCard({
           )}
         </Step>
 
-        {closed ? (
-          <Step title="3. Open teams">
-            <p className="m-0 text-sm text-pretty text-gm-text-muted">
-              The leaderboard shows the teams, and showdowns can start.
-              {!all && teams.teams.length > 0 && " Some captains are still creating their team."}
-            </p>
-            <div>
-              <Confirm
-                label="Open teams"
-                sure="Yes, open teams"
-                tone="primary"
-                disabled={busy}
-                onConfirm={() => {
-                  run({ action: "phase", phase: "team" });
-                }}
-              />
-            </div>
-          </Step>
-        ) : (
-          <Step title="3. Showdowns">
-            <p className="m-0 text-sm text-pretty text-gm-text-muted">
-              Teams are open.{" "}
-              <a
-                href={`/admin/${slug}/showdowns`}
-                className="font-bold text-gm-accent-ink underline underline-offset-4"
-              >
-                Go to Showdowns
-              </a>
-            </p>
-          </Step>
-        )}
+        {/* One switch for the team phase (QA round G): asks once more either way. */}
+        <Step title="3. Open teams">
+          <SwitchRow
+            label="Teams open"
+            checked={!closed}
+            disabled={busy}
+            confirm={{ on: "Yes, open teams", off: "Yes, close teams" }}
+            onChange={(on) => {
+              run({ action: "phase", phase: on ? "team" : "individual" });
+            }}
+            hint={
+              closed ? (
+                <>
+                  Turn on when the captains are ready: the leaderboard shows the teams, and
+                  showdowns can start.
+                  {!all &&
+                    teams.teams.length > 0 &&
+                    " Some captains are still creating their team."}
+                </>
+              ) : (
+                <>
+                  Teams are open.{" "}
+                  <a
+                    href={`/admin/${slug}/showdowns`}
+                    className="font-bold text-gm-accent-ink underline underline-offset-4"
+                  >
+                    Go to Showdowns
+                  </a>
+                </>
+              )
+            }
+          />
+        </Step>
       </div>
     </Card>
   );
@@ -1041,7 +1012,7 @@ export function Controls({
   photosUrl?: string | null;
   /** The event's guest Sheet, for the Check-in section (spec 36); null when it has none. */
   guestSheetUrl?: string | null;
-  /** Whether the event has teams or live games: shows the Showdown card and Who's played (S11-AC1, S24-AC2). */
+  /** Whether the event has teams or live games: shows the Showdown card (S11-AC1). */
   live?: boolean;
 }) {
   const [view, setView] = useState(initial);
@@ -1076,6 +1047,7 @@ export function Controls({
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [playerSort, setPlayerSort] = useState<"score" | "name">("score");
   const [confirmText, setConfirmText] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const hydrated = useHydrated();
@@ -1139,9 +1111,13 @@ export function Controls({
   }, [slug, section]);
   const guestsHere = guests ? `${String(guests.here)} of ${String(guests.total)}` : "…";
 
-  const shown = view.players.filter((p) =>
-    p.nickname.toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  const shown = view.players
+    .filter((p) => p.nickname.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) =>
+      playerSort === "score" && b.points !== a.points
+        ? b.points - a.points
+        : a.nickname.localeCompare(b.nickname, undefined, { sensitivity: "base" }),
+    );
 
   const link = (...ids: ShareLink["id"][]) => links.filter((l) => ids.includes(l.id));
   const errorBox = error && (
@@ -1152,35 +1128,53 @@ export function Controls({
       {error}
     </p>
   );
+  // End the night, on the dashboard and the TV, Showdowns and End of night sections, saying
+  // just what it does and that Reopen undoes it (QA round G, Khai: "I have no idea what
+  // happens then").
   const statusCard = (
     <Card title="The night">
-      <div className="flex flex-wrap items-center gap-3">
-        <StatusBadge status={view.status} />
+      <div className="grid gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusBadge status={view.status} />
+          {view.status === "live" ? (
+            <Confirm
+              label="End the night"
+              sure="Yes, end it"
+              disabled={busy}
+              onConfirm={() => {
+                run({ action: "end" });
+              }}
+            />
+          ) : (
+            <Confirm
+              label="Reopen"
+              sure="Yes, reopen it"
+              tone="primary"
+              disabled={busy}
+              onConfirm={() => {
+                run({ action: "reopen" });
+              }}
+            />
+          )}
+        </div>
         {view.status === "live" ? (
-          <Confirm
-            label="End the night"
-            sure="Yes, end it"
-            disabled={busy}
-            onConfirm={() => {
-              run({ action: "end" });
-            }}
-          />
+          <div className="grid gap-2 text-sm text-pretty">
+            <p className="m-0">
+              <span className="font-bold">For the finale:</span> put the Leaderboard on the TV first
+              to play the reveal (teams in third, second, then first), then end the night.
+            </p>
+            <p className="m-0 text-gm-text-muted">
+              Ending puts <span className="font-bold text-gm-text">Champions!</span> on the TV with
+              the winning team&apos;s dressed-up selfie, closes the solo games and joining, and ends
+              a running showdown. Nothing is deleted: Reopen puts everything back.
+            </p>
+          </div>
         ) : (
-          <Confirm
-            label="Reopen"
-            sure="Yes, reopen it"
-            tone="primary"
-            disabled={busy}
-            onConfirm={() => {
-              run({ action: "reopen" });
-            }}
-          />
+          <p className="m-0 text-sm text-pretty text-gm-text-muted">
+            The night has ended: the TV shows the Champions finale, and games and joining are
+            closed. Reopen to carry on: scores, teams and photos are all still here.
+          </p>
         )}
-        <p className="m-0 text-sm text-pretty text-gm-text-muted">
-          {view.status === "live"
-            ? "Games are open. Ending closes them and puts the champions on the TV."
-            : "Games are closed and the final standings show."}
-        </p>
       </div>
     </Card>
   );
@@ -1218,6 +1212,7 @@ export function Controls({
         <>
           <Links links={link("tv", "photos")} />
           <LiveControls slug={slug} show="screens" photosUrl={photosUrl} />
+          {statusCard}
         </>
       )}
 
@@ -1245,6 +1240,15 @@ export function Controls({
                   setSearch(e.target.value);
                 }}
                 className={field}
+              />
+              <Segmented
+                label="Sort by"
+                value={playerSort}
+                onChange={setPlayerSort}
+                options={[
+                  { value: "score", label: "Score" },
+                  { value: "name", label: "Name" },
+                ]}
               />
               {shown.length === 0 ? (
                 <p className="m-0 text-gm-text-muted">
@@ -1339,6 +1343,7 @@ export function Controls({
           ) : (
             <p className="m-0 text-gm-text-muted">This event has no showdowns.</p>
           )}
+          {statusCard}
         </>
       )}
 

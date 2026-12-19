@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { PackRoot } from "@/components/packs/judges-table/root";
 import { holiday2026 } from "@/content/events/holiday-2026";
 import { showdownFor } from "@/lib/live";
 import { LIVE_RENDERERS } from "../renderers";
+import { NEXT_QUESTION_MS } from "./buzzer";
 import { cap, HOST, round, show, T0, tv } from "./showdown-kit.test.helpers";
 
 const content = {
@@ -52,6 +53,35 @@ describe("the buzzer round on the phone, the TV and Controls (spec 12)", () => {
     cleanup();
     show("buzzer", open.view(tv, OPEN + 100), OPEN + 100, "tv");
     expect(screen.getByText("Buzz now!")).toBeInTheDocument();
+  });
+
+  test("S12-AC1: the next question cross-fades in over the last one on the TV, never an empty screen", () => {
+    vi.useFakeTimers();
+    const Tv = LIVE_RENDERERS.buzzer?.Tv;
+    if (!Tv) throw new Error("buzzer");
+    const first = quiz().view(tv, T0 + 500);
+    const second = {
+      ...first,
+      game: { ...(first.game as object), index: 2, prompt: "What is the broadsword called?" },
+    };
+    const at = (v: typeof first) => (
+      <PackRoot styleRef={holiday2026.style}>
+        <Tv view={v} game={v.game} serverNow={() => T0 + 500} revealed={false} />
+      </PackRoot>
+    );
+    const { rerender, container } = render(at(first));
+    rerender(at(second));
+    // Both on screen for the fade: the new one live, the old one hidden from screen readers.
+    expect(screen.getByText("What is the broadsword called?")).toBeInTheDocument();
+    expect(
+      screen.getByText("What is the straight sword called?").closest("[aria-hidden]"),
+    ).not.toBeNull();
+    expect(container.querySelector("[data-question='2']")).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(NEXT_QUESTION_MS);
+    });
+    expect(screen.queryByText("What is the straight sword called?")).toBeNull();
+    vi.useRealTimers();
   });
 
   test("S12-AC7: pressing while red sends the press and says Too early!", () => {
@@ -132,5 +162,59 @@ describe("the buzzer round on the phone, the TV and Controls (spec 12)", () => {
     expect(again).toHaveBeenCalledWith({ action: "host", act: "reopen" });
     await user.click(screen.getAllByRole("button", { name: "Undo" })[0] as HTMLElement);
     expect(again).toHaveBeenCalledWith({ action: "host", act: "undo" });
+  });
+
+  test("S12-AC8: a Who Dis? question shows the photo with an arrow on the person, loads the next photo, and Controls sees it too", () => {
+    const whoDis = {
+      questions: [
+        {
+          id: "jeff",
+          prompt: "Who dis?",
+          answer: "Jeff",
+          picture: "/jeff.jpg",
+          pointAt: { x: 70, y: 40 },
+        },
+        { id: "danny", prompt: "Who dis?", answer: "Danny", picture: "/danny.jpg" },
+      ],
+    };
+    const r = round("buzzer", [], null, whoDis);
+    show("buzzer", r.view(tv, T0 + 500), T0 + 500, "tv");
+    expect(screen.getByText("Who dis?")).toBeInTheDocument();
+    const photo = screen.getByRole("img", { name: "Who dis? A photo with an arrow on someone" });
+    expect(photo).toHaveAttribute("src", "/jeff.jpg");
+    const arrow = document.querySelector<HTMLElement>("[data-point-at]");
+    expect(arrow?.style.left).toBe("70%");
+    expect(arrow?.style.top).toBe("40%");
+    // Room to the left of the person: the arrow comes in from the upper left.
+    expect(arrow).toHaveAttribute("data-point-at", "upper-left");
+    expect(document.querySelector('img[src="/danny.jpg"]')).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByText("Jeff")).toBeNull();
+    cleanup();
+    const game = showdownFor("buzzer");
+    const Host = LIVE_RENDERERS.buzzer?.Host;
+    if (!game?.hostView || !Host) throw new Error("buzzer");
+    const c = game.content.parse(whoDis);
+    const state = game.deal(c, {
+      seed: 1,
+      round: 1,
+      teams: ["t1", "t2"],
+      startsAt: T0,
+      prev: null,
+    });
+    render(
+      <PackRoot styleRef={holiday2026.style}>
+        <Host
+          view={r.view(tv, T0)}
+          host={game.hostView(state, c, { now: T0, teams: ["t1", "t2"] })}
+          act={vi.fn()}
+          busy={false}
+        />
+      </PackRoot>,
+    );
+    expect(screen.getByRole("img", { name: "The photo on the TV" })).toHaveAttribute(
+      "src",
+      "/jeff.jpg",
+    );
+    expect(screen.getByText("Jeff")).toBeInTheDocument();
   });
 });

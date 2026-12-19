@@ -137,6 +137,23 @@ describe("Controls", () => {
     expect(sent.at(-1)).toEqual({ action: "reopen" });
   });
 
+  test("S33-AC25: End the night is in the TV and Showdowns sections too, saying what it does and that Reopen undoes it", () => {
+    server(() => ({ status: 200, json: { status: "live", players } }));
+    for (const section of ["tv", "showdowns", "end", "dashboard"] as const) {
+      const { unmount } = controls("live", section);
+      const night = within(screen.getByRole("region", { name: "The night" }));
+      expect(night.getByRole("button", { name: "End the night" })).toBeInTheDocument();
+      expect(night.getByText(/Champions/)).toBeInTheDocument();
+      expect(night.getByText(/Nothing is deleted/)).toBeInTheDocument();
+      expect(night.getByText(/Reopen/)).toBeInTheDocument();
+      unmount();
+    }
+    controls("ended", "tv");
+    const night = within(screen.getByRole("region", { name: "The night" }));
+    expect(night.getByRole("button", { name: "Reopen" })).toBeInTheDocument();
+    expect(night.getByText(/scores, teams and photos are all still here/)).toBeInTheDocument();
+  });
+
   test("S07-AC3: lists players with points and restarts, and finds them by name", async () => {
     server(() => ({ status: 200, json: { status: "live", players } }));
     controls("live", "players");
@@ -147,6 +164,35 @@ describe("Controls", () => {
     await userEvent.setup().type(screen.getByPlaceholderText("Find a player"), "ba");
     expect(within(list).queryByText("Mai")).toBeNull();
     expect(within(list).getByText("Bao")).toBeInTheDocument();
+  });
+
+  test("S33-AC23: players sort by score (high first) or by name", async () => {
+    const user = userEvent.setup();
+    const three = [
+      ...players,
+      { id: "p3", nickname: "Anh", points: 40, restarts: 0, joinedAt: Date.now(), teamId: null },
+    ];
+    server(() => ({ status: 200, json: { status: "live", players: three } }));
+    render(
+      <AdminRoot>
+        <Controls
+          slug="holiday-2026"
+          name="Nova Wushu Holiday Party"
+          section="players"
+          games={[]}
+          initial={{ status: "live", players: three, teams: null }}
+        />
+      </AdminRoot>,
+    );
+    const names = () =>
+      within(screen.getByRole("list", { name: "Players" }))
+        .getAllByRole("button", { expanded: false })
+        .map((b) => b.querySelector(".truncate")?.textContent);
+    const sort = within(screen.getByRole("group", { name: "Sort by" }));
+    expect(sort.getByRole("button", { name: "Score" })).toHaveAttribute("aria-pressed", "true");
+    expect(names()).toEqual(["Mai", "Anh", "Bao"]);
+    await user.click(sort.getByRole("button", { name: "Name" }));
+    expect(names()).toEqual(["Anh", "Bao", "Mai"]);
   });
 
   test("S07-AC4 S07-AC5 S07-AC6 S07-AC7: each fix-up sends its action", async () => {
@@ -236,21 +282,35 @@ describe("Admin sign-in and library", () => {
     });
   });
 
-  test("S06-AC5 S07-AC1: the library lists events with status; sign out goes back", async () => {
+  test("S06-AC5 S07-AC1 S33-AC21: the library lists events with status and what they hold; sign out goes back", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.resolve(new Response(null, { status: 204 }))),
     );
     render(
       <EventLibrary
-        events={[{ slug: "holiday-2026", name: "Nova Wushu Holiday Party", status: "live" }]}
+        events={[
+          {
+            slug: "holiday-2026",
+            name: "Nova Wushu Holiday Party",
+            status: "live",
+            solo: 15,
+            showdowns: 1,
+            teams: true,
+          },
+        ]}
+        games={30}
       />,
     );
-    expect(screen.getByRole("link", { name: /Nova Wushu Holiday Party/ })).toHaveAttribute(
-      "href",
-      "/admin/holiday-2026",
-    );
-    expect(screen.getByText("live")).toBeInTheDocument();
+    const card = within(screen.getByRole("listitem", { name: "Nova Wushu Holiday Party" }));
+    expect(
+      card.getByRole("link", { name: "Open Controls for Nova Wushu Holiday Party" }),
+    ).toHaveAttribute("href", "/admin/holiday-2026");
+    expect(card.getByText("live")).toBeInTheDocument();
+    // S33-AC21: what it holds, and the TV in a new tab.
+    expect(card.getByText("15 solo games · 1 showdown · Teams")).toBeInTheDocument();
+    expect(card.getByRole("link", { name: "TV display ↗" })).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: /Game library/ })).toHaveTextContent("30 games");
     render(<SignOutButton />);
     await userEvent
       .setup()
@@ -315,7 +375,11 @@ describe("Controls teams", () => {
       );
     const teamsPage = show("teams");
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Open teams" }));
+    // S33-AC24: the team phase is one switch that asks once more.
+    const open = screen.getByRole("switch", { name: "Teams open" });
+    expect(open).not.toBeChecked();
+    await user.click(open);
+    expect(sent).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Yes, open teams" }));
     // Making captains and moving players is in Players (spec 33).
     teamsPage.unmount();
@@ -403,7 +467,7 @@ describe("Controls teams", () => {
     vi.useRealTimers();
   });
 
-  test("S07-AC11: the host hides and shows the leaderboard on phones and the TV separately", async () => {
+  test("S07-AC11 S33-AC24: the host hides and shows the leaderboard on phones and the TV separately, with switches", async () => {
     server((body) => ({
       status: 200,
       json: {
@@ -425,12 +489,15 @@ describe("Controls teams", () => {
       </AdminRoot>,
     );
     const user = userEvent.setup();
-    expect(screen.getByText("Leaderboard on phones:")).toHaveTextContent("Shown");
-    await user.click(screen.getByRole("button", { name: "Hide on phones" }));
-    expect(await screen.findByRole("button", { name: "Show on phones" })).toBeInTheDocument();
-    expect(screen.getByText("Leaderboard on phones:")).toHaveTextContent("Hidden");
-    expect(screen.getByRole("button", { name: "Hide on the TV" })).toBeInTheDocument();
+    // S33-AC24: two switches, not Show/Hide buttons; no stray rule above the first.
+    const phones = screen.getByRole("switch", { name: /Leaderboard on phones/ });
+    expect(phones).toBeChecked();
+    await user.click(phones);
     expect(sent).toEqual([{ action: "board", phones: false }]);
+    expect(await screen.findByRole("switch", { name: /Leaderboard on phones/ })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: /Leaderboard on the TV/ })).toBeChecked();
+    const card = screen.getByRole("region", { name: "Standings" });
+    expect(card.querySelector(".border-t")).toBeNull();
   });
 
   test("S17-AC3: the jar card fills in the answer, shows the three closest, lists every guess sorted, and releases the scores", async () => {
@@ -494,7 +561,7 @@ describe("Controls teams", () => {
         .map((l) => l.textContent),
     ).toEqual(["1stMai180 · off by 3", "2ndBao190 · off by 7", "3rdKim150 · off by 33"]);
     // Every guess, sorted however the host likes.
-    await user.click(screen.getByRole("button", { name: "Show all 4 guesses" }));
+    await user.click(screen.getByRole("switch", { name: "Show all 4 guesses" }));
     const every = screen.getByRole("list", { name: "Every guess for Guessing Jar" });
     await user.click(screen.getByRole("button", { name: "Name" }));
     expect(

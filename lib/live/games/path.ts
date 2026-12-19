@@ -60,10 +60,14 @@ export const levelFor = (levels: readonly z.infer<typeof Level>[], round: number
 
 export type Square = [number, number]; // [col, row], row 0 at the top
 
+/** The most squares in a row a path goes the same way (Khai, 2026-12-19). */
+export const MAX_RUN = 4;
+
 /**
  * A path from the seed: starts on the bottom row, moves one square up, left
- * or right at a time, never onto a square it's been, and ends on the top row,
- * with a length in range (S27-AC1).
+ * or right at a time, never onto a square it's been, never more than
+ * MAX_RUN steps in a row the same way, and ends on the top row, with a length
+ * in range (S27-AC1).
  */
 export function dealPath(
   seed: number,
@@ -71,10 +75,13 @@ export function dealPath(
 ): Square[] {
   const random = seededRandom(seed);
   let best: Square[] = [];
-  for (let attempt = 0; attempt < 400; attempt++) {
+  for (let attempt = 0; attempt < 2000; attempt++) {
     const path: Square[] = [[Math.floor(random() * c.cols), c.rows - 1]];
     const seen = new Set([String(path[0])]);
     let lastSide = 0;
+    // How many steps in a row have gone the same way (up, or the same side).
+    let run = 0;
+    let stuck = false;
     while ((path[path.length - 1]?.[1] ?? 0) > 0) {
       const [col, row] = path[path.length - 1] ?? [0, 0];
       // A step may not touch any earlier square but the one it came from, so the
@@ -84,6 +91,7 @@ export function dealPath(
       const sides = [-1, 1].filter(
         (d) =>
           d !== -lastSide &&
+          !(d === lastSide && run >= MAX_RUN) &&
           col + d >= 0 &&
           col + d < c.cols &&
           !seen.has(String([col + d, row])) &&
@@ -91,16 +99,24 @@ export function dealPath(
       );
       // Sideways now and then, to wind the path; never so often it can't fit the length.
       const roomLeft = c.maxLength - path.length - row;
+      // After MAX_RUN steps up it must turn; with nowhere to turn, this try is no good.
+      const mustTurn = lastSide === 0 && run >= MAX_RUN;
+      if (mustTurn && sides.length === 0) {
+        stuck = true;
+        break;
+      }
       const side =
-        sides.length > 0 && roomLeft > 0 && random() < 0.42
+        sides.length > 0 && (mustTurn || (roomLeft > 0 && random() < 0.42))
           ? sides[Math.floor(random() * sides.length)]
           : undefined;
       // Going up onto a square beside an earlier one would fork too: go up only where it's clear.
       const next: Square = side !== undefined ? [col + side, row] : [col, row - 1];
+      run = (side ?? 0) === lastSide ? run + 1 : 1;
       lastSide = side ?? 0;
       path.push(next);
       seen.add(String(next));
     }
+    if (stuck) continue;
     if (path.length >= c.minLength && path.length <= c.maxLength) return path;
     if (
       Math.abs(path.length - c.minLength) < Math.abs(best.length - c.minLength) ||
@@ -223,7 +239,7 @@ export function litCount(
 
 const game: ShowdownGame<C, PathState> = {
   content: Content,
-  demo: "Remember the path, then cross it!",
+  demo: "Watch the path light up, then cross it one step at a time!",
   timeout: "Out of time? 5 seconds a step, or you're out.",
   rounds: (_c, teams) => lapRounds(teams),
   deal: (c, { seed, round, teams, startsAt }) => {

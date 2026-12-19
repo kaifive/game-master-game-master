@@ -47,7 +47,7 @@ function view(s: BlindState, _c: unknown, { role, revealed }: ViewCtx) {
 
 const game: ShowdownGame<C, BlindState> = {
   content: Content,
-  demo: "Stop the hidden clock at exactly 10.00!",
+  demo: "The clock hides after 3 seconds. Stop it at exactly 10.00!",
   timeout: "Out of time? No stop scores 0.",
   rounds: (c) => c.rounds,
   deal: (c, { startsAt, teams }) => ({

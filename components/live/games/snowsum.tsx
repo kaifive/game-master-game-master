@@ -121,20 +121,20 @@ function Tv({ view, game, serverNow, revealed }: LiveTvProps) {
   if (revealed) {
     // Just the total, then every team's: no working shown (Khai, 2026-11-24).
     return (
-      <div className="grid gap-[3vh]">
-        <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
-          The total was <span className="text-gm-tile-correct">{g.total}</span>
-        </p>
-        <Reveal
-          view={view}
-          answer={(t) => (g.answers?.[t] === undefined ? null : String(g.answers[t]))}
-          note={(t) => {
-            const a = g.answers?.[t];
-            if (a === undefined || g.total === null) return null;
-            return a === g.total ? "Exactly right!" : null;
-          }}
-        />
-      </div>
+      <Reveal
+        view={view}
+        truth={
+          <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
+            The total was <span className="text-gm-tile-correct">{g.total}</span>
+          </p>
+        }
+        answer={(t) => (g.answers?.[t] === undefined ? null : String(g.answers[t]))}
+        note={(t) => {
+          const a = g.answers?.[t];
+          if (a === undefined || g.total === null) return null;
+          return a === g.total ? "Exactly right!" : null;
+        }}
+      />
     );
   }
   if (now < g.startsAt) return <GetReady startsAt={g.startsAt} now={now} line="Do the math!" />;

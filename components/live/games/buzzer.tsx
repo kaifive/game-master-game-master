@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CheckIcon, CrossIcon } from "@/components/icons/game";
 import { useSlots } from "@/components/slots/registry";
-import type { BuzzerHostView, BuzzerView } from "@/lib/live";
+import type { BuzzerHostView, BuzzerView, PointAt } from "@/lib/live";
 import { cx } from "@/lib/ui";
 import type {
   ActiveLiveView,
@@ -34,19 +34,121 @@ function LockIcon({ size = 28 }: { size?: number }) {
   );
 }
 
+type Point = PointAt;
+type From = NonNullable<PointAt["from"]>;
+
+/** Where the arrow comes in from: the side with more room, from below if the person is near the top. */
+const fromOf = (p: Point): From =>
+  p.from ?? (`${p.y < 35 ? "lower" : "upper"}-${p.x >= 50 ? "left" : "right"}` as From);
+const TURN: Record<From, string> = {
+  "upper-left": "0deg",
+  "upper-right": "90deg",
+  "lower-left": "-90deg",
+  "lower-right": "180deg",
+};
+
+/**
+ * Who Dis? (Khai, 2026-12-19): a fat hand-drawn arrow whose tip sits on the
+ * person. Drawn coming in from the upper left, then turned about its tip to
+ * come in from the side with room; it nudges toward the person, and holds
+ * still under reduced motion.
+ */
+function Arrow({ at, size }: { at: Point; size: "tv" | "phone" | "host" }) {
+  const from = fromOf(at);
+  return (
+    <span
+      aria-hidden="true"
+      data-point-at={from}
+      className="pointer-events-none absolute h-0 w-0"
+      style={{ left: `${String(at.x)}%`, top: `${String(at.y)}%`, rotate: TURN[from] }}
+    >
+      <svg
+        viewBox="0 0 100 100"
+        className={cx(
+          "absolute right-0 bottom-0 overflow-visible drop-shadow-[0_0.4vh_0.6vh_rgb(0_0_0/0.45)] motion-safe:animate-[gm-point_900ms_ease-in-out_infinite_alternate]",
+          size === "tv" ? "h-[16vh] w-[16vh]" : size === "phone" ? "h-20 w-20" : "h-12 w-12",
+        )}
+      >
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+          {/* A dark outline under the color, so it reads on any photo. */}
+          <path
+            d="M6 8 C 30 4, 58 22, 64 52 S 80 86, 94 94"
+            className="stroke-gm-bg"
+            strokeWidth="17"
+          />
+          <path d="M70 96 L95 95 L92 70" className="stroke-gm-bg" strokeWidth="17" />
+          <path
+            d="M6 8 C 30 4, 58 22, 64 52 S 80 86, 94 94"
+            className="stroke-gm-warning"
+            strokeWidth="9"
+          />
+          <path d="M70 96 L95 95 L92 70" className="stroke-gm-warning" strokeWidth="9" />
+        </g>
+      </svg>
+    </span>
+  );
+}
+
+/** A photo with the arrow on someone; it sizes the box, so the arrow's percents land on the photo. */
+export function PointedPhoto({
+  src,
+  at,
+  size,
+  label,
+  className,
+  fill,
+}: {
+  src: string;
+  at: Point;
+  size: "tv" | "phone" | "host";
+  label: string;
+  className: string;
+  /**
+   * Grow the photo to fill this box (vh tall, vw wide), even past its own
+   * size: old scans are often small. Its shape is read once it loads.
+   */
+  fill?: { vh: number; vw: number };
+}) {
+  const [ratio, setRatio] = useState<number | null>(null);
+  const measure = (img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalHeight > 0) setRatio(img.naturalWidth / img.naturalHeight);
+  };
+  return (
+    <span className="relative inline-block">
+      {/* eslint-disable-next-line @next/next/no-img-element -- Drive serves the photo (ADR-051). */}
+      <img
+        src={src}
+        alt={label}
+        referrerPolicy="no-referrer"
+        // A photo already in the cache loads before React is listening: measure it on mount too.
+        ref={fill ? measure : undefined}
+        onLoad={(e) => {
+          measure(e.currentTarget);
+        }}
+        style={
+          fill && ratio
+            ? { height: `min(${String(fill.vh)}vh, ${String(fill.vw / ratio)}vw)`, width: "auto" }
+            : undefined
+        }
+        className={cx("block rounded-gm object-contain ring-4 ring-gm-surface-raised", className)}
+      />
+      <Arrow at={at} size={size} />
+    </span>
+  );
+}
+
+/** The next question's photo, loading out of sight so it shows at once on Next. */
+function Preload({ src }: { src: string | null }) {
+  // eslint-disable-next-line @next/next/no-img-element -- only here to warm the browser's cache.
+  return src ? <img src={src} alt="" aria-hidden="true" className="hidden" /> : null;
+}
+
 /** The question, as big as the room needs, with its picture. */
 function Question({ g, size }: { g: BuzzerView; size: "tv" | "phone" }) {
   const tv = size === "tv";
   return (
     <div className={cx("grid justify-items-center text-center", tv ? "gap-[2vh]" : "gap-2")}>
-      <p
-        className={cx(
-          "m-0 font-bold text-gm-text-muted tabular-nums",
-          tv ? "text-[clamp(1rem,2.6vh,1.9rem)]" : "text-base",
-        )}
-      >
-        Question {g.index} of {g.of} · {g.points} points
-      </p>
+      <QuestionLine g={g} tv={tv} />
       <p
         className={cx(
           "m-0 font-gm-display font-bold text-balance",
@@ -64,6 +166,59 @@ function Question({ g, size }: { g: BuzzerView; size: "tv" | "phone" }) {
           className={cx("rounded-gm object-contain", tv ? "max-h-[30vh]" : "max-h-48")}
         />
       )}
+      <Preload src={g.nextPicture} />
+    </div>
+  );
+}
+
+function QuestionLine({ g, tv }: { g: BuzzerView; tv: boolean }) {
+  return (
+    <p
+      className={cx(
+        "m-0 font-bold text-gm-text-muted tabular-nums",
+        tv ? "text-[clamp(1rem,2.6vh,1.9rem)]" : "text-base",
+      )}
+    >
+      Question {g.index} of {g.of} · {g.points} points
+    </p>
+  );
+}
+
+/**
+ * Who Dis? on the TV (Khai, 2026-12-19): the photo big on the left with its
+ * arrow, and on the right the question, then the buzzers, the order or the
+ * answer, so a 16:9 screen gives the photo all its height.
+ */
+function WhoDis({
+  g,
+  at,
+  picture,
+  children,
+}: {
+  g: BuzzerView;
+  at: PointAt;
+  picture: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid min-h-[68vh] grid-cols-[54vw_minmax(0,1fr)] items-center justify-items-center gap-[3vw] px-[2vw]">
+      <PointedPhoto
+        key={picture}
+        src={picture}
+        at={at}
+        size="tv"
+        fill={{ vh: 66, vw: 54 }}
+        label="Who dis? A photo with an arrow on someone"
+        className="max-h-[66vh] max-w-[54vw] motion-safe:animate-[gm-pop_var(--gm-motion-base)_var(--gm-ease-out)]"
+      />
+      <div className="grid justify-items-center gap-[3vh] text-center">
+        <QuestionLine g={g} tv />
+        <p className="m-0 font-gm-display text-[clamp(3rem,13vh,10rem)] leading-none font-bold text-balance text-gm-warning">
+          {g.prompt}
+        </p>
+        {children}
+      </div>
+      <Preload src={g.nextPicture} />
     </div>
   );
 }
@@ -179,20 +334,78 @@ function Answer({ view, g }: { view: ActiveLiveView; g: BuzzerView }) {
   );
 }
 
-function Tv({ view, game }: LiveTvProps) {
-  const g = game as BuzzerView | null;
-  if (!g) return null;
-  if (g.answer !== null)
+/** The question with the buzz order or the answer under it. */
+function TvQuestion({ view, g }: { view: ActiveLiveView; g: BuzzerView }) {
+  const below =
+    g.answer !== null ? (
+      <Answer view={view} g={g} />
+    ) : g.buzzes.length > 0 ? (
+      <Order view={view} g={g} />
+    ) : (
+      <StateBar open={g.phase === "open"} />
+    );
+  if (g.picture && g.pointAt)
     return (
-      <div className="grid gap-[3vh]">
-        <Question g={g} size="tv" />
-        <Answer view={view} g={g} />
-      </div>
+      <WhoDis g={g} at={g.pointAt} picture={g.picture}>
+        {below}
+      </WhoDis>
     );
   return (
     <div className="grid gap-[3vh]">
       <Question g={g} size="tv" />
-      {g.buzzes.length > 0 ? <Order view={view} g={g} /> : <StateBar open={g.phase === "open"} />}
+      {below}
+    </div>
+  );
+}
+
+/** How long the last question takes to fade out under the next. */
+export const NEXT_QUESTION_MS = 500;
+
+/**
+ * The TV. A new question fades in as the last one fades out on top of it,
+ * the old one gone quickly and the new one a beat behind, so the swap is one
+ * smooth change: never a hard cut, an empty screen or two questions jumbled
+ * together (Khai, 2026-12-19: "next question had a blink").
+ */
+function Tv({ view, game }: LiveTvProps) {
+  const g = game as BuzzerView | null;
+  const [shown, setShown] = useState<{ view: ActiveLiveView; g: BuzzerView } | null>(null);
+  const [leaving, setLeaving] = useState<{ view: ActiveLiveView; g: BuzzerView } | null>(null);
+  // The question that was on screen: kept for the fade when the next one comes.
+  if (g && shown?.g !== g) {
+    if (shown && shown.g.index !== g.index) setLeaving(shown);
+    setShown({ view, g });
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const id = setTimeout(() => {
+      setLeaving(null);
+    }, NEXT_QUESTION_MS);
+    return () => {
+      clearTimeout(id);
+    };
+  }, [leaving]);
+  if (!g) return null;
+  return (
+    <div className="grid">
+      {leaving && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none [grid-area:1/1] motion-safe:animate-[gm-question-out_220ms_ease-in_both] motion-reduce:hidden"
+        >
+          <TvQuestion view={leaving.view} g={leaving.g} />
+        </div>
+      )}
+      <div
+        key={g.index}
+        data-question={g.index}
+        className={cx(
+          "[grid-area:1/1]",
+          leaving && "motion-safe:animate-[gm-question-in_350ms_ease-out_150ms_both]",
+        )}
+      >
+        <TvQuestion view={view} g={g} />
+      </div>
     </div>
   );
 }
@@ -322,6 +535,17 @@ function Host({ view, host, act, busy }: LiveHostProps) {
           Question {h.index} of {h.of} · {h.points} points
         </p>
         <p className="m-0 text-lg font-bold">{h.prompt}</p>
+        {h.picture && h.pointAt && (
+          <span>
+            <PointedPhoto
+              src={h.picture}
+              at={h.pointAt}
+              size="host"
+              label="The photo on the TV"
+              className="max-h-40 max-w-full"
+            />
+          </span>
+        )}
         <p className="m-0 rounded-gm bg-gm-surface-raised px-3 py-2">
           <span className="text-sm font-bold text-gm-text-muted">Answer: </span>
           <strong>{h.answer}</strong>

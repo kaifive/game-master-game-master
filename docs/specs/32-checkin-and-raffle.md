@@ -199,7 +199,7 @@ The name is held up on a big score card, the way every result is at this party (
 - [x] AC-12: The TV switches to the Raffle screen from Controls or the host bar, and Start switches it there; on a signed-in TV space or a click starts and stops but never claims; Claimed and Not here are host-bar buttons; a TV not signed in only shows.
 - [x] AC-13: The TV's flip names never include skipped guests or guests with no tickets, and phones never see the raffle.
 - [x] AC-14: The check-in page, the Guests card and the TV raffle screen pass the layout sweep (375 px phone, tablet, 1920 and 1280 TV) with no page-level sideways scroll.
-- [x] AC-15: The TV raffle holds the name on a score card: "And the winner is…" while landing; once landed the card is gold, "Winner!" shows, and confetti fires once for that draw; never under reduced motion.
+- [x] AC-15: The TV raffle holds the name on a score card: "And the winner is…" while landing; the winner's name never shows before it lands, then the card turns over once to the winner, gold, "Winner!" shows, and confetti fires once for that draw, with no second flip to the same name (Khai, 2026-12-19); never under reduced motion.
 - [x] AC-16: The last prize's winner isn't flipped and can't win the next raffle, unless nobody else holds a ticket.
 - [x] AC-17: Nobody can win more than twice in a night, however many entries they hold; with only such people left, Start says "Nobody left to draw.".
 - [x] AC-18: Leaving the raffle screen claims a winner already landed and drops a draw still flipping or landing; coming back shows a fresh raffle.

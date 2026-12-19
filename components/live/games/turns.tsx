@@ -1,6 +1,7 @@
 "use client";
 
 import { CrossIcon } from "@/components/icons/game";
+import { DEMO_LOOP_MS, DemoTeam, useDemoClock } from "./demo-kit";
 import { Present } from "./flyby";
 import { litCount, type PathView, type ShuffleView, type Square, type To21View } from "@/lib/live";
 import { cx } from "@/lib/ui";
@@ -198,22 +199,72 @@ function To21Controller({ view, game, serverNow, revealed, send, busy }: LiveCon
   );
 }
 
+/** The demo's teams, in the colors the TV gives teams 1 to 3. */
+const DEMO_TEAMS = [
+  { color: 1, name: "Reds" },
+  { color: 2, name: "Blues" },
+  { color: 4, name: "Greens" },
+] as const;
+
+/**
+ * The shared count grows as each team takes its turn: Reds +2, Blues +3,
+ * Greens +2, then Reds +3 makes exactly 21 and wins (Khai, 2026-12-19: it
+ * wasn't clear the count adds up from everyone's turns). Still, it shows the win.
+ */
 function To21Demo({ still }: { still: boolean }) {
+  const t = useDemoClock(still, 4200);
+  const phase = t / DEMO_LOOP_MS;
+  const turns = [
+    { at: 0.12, team: 0, add: 2 },
+    { at: 0.27, team: 1, add: 3 },
+    { at: 0.41, team: 2, add: 2 },
+    { at: 0.55, team: 0, add: 3 },
+  ];
+  const done = turns.filter((x) => phase >= x.at);
+  const count = 11 + done.reduce((n, x) => n + x.add, 0);
+  const won = count === 21;
+  const next = turns[done.length];
   return (
-    <div className="grid h-full w-full place-items-center">
-      <div className="flex items-center gap-[1.4em] font-gm-display text-[clamp(1.6rem,7vh,4rem)] font-bold">
-        <span className="grid size-[2.4em] place-items-center rounded-full bg-gm-tile-present text-gm-tile-present-ink shadow-md">
-          18
-        </span>
+    <div className="grid h-full w-full grid-cols-[auto_1fr] items-center gap-[6%] px-[7%] text-[clamp(0.8rem,3vh,1.9rem)]">
+      <div className="grid justify-items-center gap-[0.3em]">
         <span
+          key={count}
           className={cx(
-            "text-gm-accent-ink",
-            !still && "motion-safe:animate-[gm-demo-answer_5s_linear_infinite]",
+            "grid size-[4.4em] place-items-center rounded-full font-gm-display text-[1.6em] font-bold shadow-md",
+            won
+              ? "bg-gm-tile-correct text-gm-tile-correct-ink"
+              : "bg-gm-tile-present text-gm-tile-present-ink",
+            !still && "motion-safe:animate-[gm-pop_var(--gm-motion-base)_var(--gm-ease-out)]",
           )}
         >
-          +3 = 21!
+          {count}
         </span>
+        <span className="font-bold text-gm-text-muted">Make 21</span>
       </div>
+      <ol className="m-0 grid list-none gap-[0.3em] p-0">
+        {turns.map((x, k) => {
+          const who = DEMO_TEAMS[x.team] ?? DEMO_TEAMS[0];
+          const taken = k < done.length;
+          return (
+            <li
+              key={k}
+              className={cx(
+                "flex items-center justify-between gap-[0.6em] rounded-gm px-[0.5em] py-[0.15em]",
+                taken ? "bg-gm-surface-raised" : "opacity-40",
+                next === x && "ring-2 ring-gm-text",
+              )}
+            >
+              <DemoTeam color={who.color} name={who.name} />
+              <span className="font-gm-display font-bold tabular-nums">
+                {taken ? `+${String(x.add)}` : "…"}
+              </span>
+            </li>
+          );
+        })}
+        <li className={cx("font-gm-display font-bold text-gm-tile-correct", !won && "invisible")}>
+          21! Reds win.
+        </li>
+      </ol>
     </div>
   );
 }
@@ -468,26 +519,52 @@ function PathController({ view, game, serverNow, revealed, send, busy }: LiveCon
   );
 }
 
+/**
+ * The path lights up one square at a time, goes dark, then the team crosses
+ * it from the bottom, a step at a time (up, right, up), each right step
+ * staying lit. Still, it shows the crossing done.
+ */
 function PathDemo({ still }: { still: boolean }) {
-  const lit = [12, 7, 8, 3];
+  const t = useDemoClock(still, 4600);
+  const phase = t / DEMO_LOOP_MS;
+  const path = [12, 7, 8, 3];
+  // Lighting up: one more square every tenth of the loop, all held until 45%.
+  const shown = phase < 0.45 ? Math.min(path.length, Math.floor(phase / 0.1) + 1) : 0;
+  // Crossing: the start square is given; a step at 55%, 65% and 75%.
+  const crossed = phase < 0.45 ? 0 : 1 + [0.55, 0.65, 0.75].filter((x) => phase >= x).length;
+  const across = crossed === path.length && phase >= 0.8;
   return (
-    <div className="grid h-full w-full place-items-center">
-      <div className="grid h-[70%] grid-cols-5 gap-[4px]" style={{ aspectRatio: "5 / 3" }}>
-        {/* Every square stays put; the path lights over it in turn, so nothing blinks out (Khai, 2026-11-24). */}
-        {Array.from({ length: 15 }, (_, i) => (
-          <span key={i} className="relative rounded-[3px] bg-gm-tile-absent">
-            {lit.includes(i) && (
-              <span
-                className={cx(
-                  "absolute inset-0 rounded-[3px] bg-gm-tile-correct",
-                  !still &&
-                    "opacity-0 motion-safe:animate-[gm-demo-flash_5s_linear_infinite] motion-safe:[animation-fill-mode:backwards]",
-                )}
-                style={{ animationDelay: `${String(lit.indexOf(i) * 0.5)}s` }}
-              />
-            )}
-          </span>
-        ))}
+    <div className="grid h-full w-full content-center justify-items-center gap-[0.4em] text-[clamp(0.8rem,3vh,1.9rem)]">
+      <span className="font-gm-display font-bold">
+        {phase < 0.45 ? "Remember the path…" : across ? "Across!" : "Now cross it!"}
+      </span>
+      <div
+        className="grid h-[11em] max-h-[22vh] grid-cols-5 gap-[4px]"
+        style={{ aspectRatio: "5 / 3" }}
+      >
+        {Array.from({ length: 15 }, (_, i) => {
+          const k = path.indexOf(i);
+          const lit = k >= 0 && k < shown;
+          const stepped = k >= 0 && k < crossed;
+          const here = k >= 0 && k === crossed - 1;
+          return (
+            <span
+              key={i}
+              className={cx(
+                "relative grid place-items-center rounded-[3px] transition-colors duration-150",
+                lit || stepped ? "bg-gm-tile-correct" : "bg-gm-tile-absent",
+              )}
+            >
+              {here && (
+                <span
+                  aria-hidden="true"
+                  className="size-[55%] rounded-full ring-2 ring-gm-text"
+                  style={{ background: team(1) }}
+                />
+              )}
+            </span>
+          );
+        })}
       </div>
     </div>
   );
@@ -713,7 +790,7 @@ function ShuffleController({ view, game, serverNow, revealed, send, busy }: Live
   if (revealed) return <PhoneResult view={view} />;
   const me = view.you?.teamId ?? "";
   if (now < g.shuffleEndsAt)
-    return <PhoneNote title="Watch the TV!">Follow the big presents as they shuffle.</PhoneNote>;
+    return <PhoneNote title="Watch the TV!">Follow the presents as they shuffle.</PhoneNote>;
   if (me in g.picks)
     return (
       <PhoneNote title={g.picks[me] ? `You got ${String(g.picks[me].value)}` : "Time's up"}>
@@ -766,27 +843,68 @@ function ShuffleController({ view, game, serverNow, revealed, send, busy }: Live
   );
 }
 
+/**
+ * The presents show their points, cover up and swap, then the teams take
+ * turns: Reds pick one (it's theirs and out of play), then Blues pick a
+ * different one (Khai, 2026-12-19: it wasn't clear the next team picks from
+ * what's left). Still, it shows both picks.
+ */
 function ShuffleDemo({ still }: { still: boolean }) {
+  const t = useDemoClock(still, 4600);
+  const phase = t / DEMO_LOOP_MS;
+  const values = [10, 50, 30];
+  const covered = phase >= 0.18;
+  // The left and right presents swap places once, while covered.
+  const swap = phase < 0.22 ? 0 : phase < 0.34 ? (phase - 0.22) / 0.12 : 1;
+  // After the swap, slot 0 holds present 2 and slot 2 holds present 0.
+  const picks = [
+    { at: 0.55, slot: 2, team: DEMO_TEAMS[0] },
+    { at: 0.78, slot: 0, team: DEMO_TEAMS[1] },
+  ].filter((p) => phase >= p.at);
+  const turn =
+    phase < 0.4 ? null : phase < 0.55 ? DEMO_TEAMS[0] : phase < 0.78 ? DEMO_TEAMS[1] : null;
+  const valueAt = (slot: number) => values[slot === 0 ? 2 : slot === 2 ? 0 : 1] ?? 0;
   return (
-    <div className="flex h-full w-full items-center justify-center gap-[6%] text-[clamp(1.6rem,8vh,4rem)]">
-      {[0, 1, 2].map((i) => (
-        <span
-          key={i}
-          className={cx(
-            "relative w-[1.6em]",
-            i === 1 &&
-              !still &&
-              "motion-safe:animate-[gm-demo-fall_5s_var(--gm-ease-out)_infinite]",
-          )}
-        >
-          <Present i={0} />
-          {i === 1 && (
-            <span className="absolute inset-[22%] grid place-items-center rounded-[4px] bg-gm-tile-present font-gm-display text-[0.5em] font-bold text-gm-tile-present-ink">
-              50
+    <div className="grid h-full w-full content-center justify-items-center gap-[0.5em] text-[clamp(0.8rem,3vh,1.9rem)]">
+      <span className="h-[1.4em] font-gm-display font-bold">
+        {!covered
+          ? "Watch the points…"
+          : phase < 0.4
+            ? "…follow the shuffle"
+            : turn
+              ? `${turn.name}' turn to pick`
+              : "Picked presents are gone"}
+      </span>
+      <div className="flex items-end justify-center gap-[1.4em] text-[2.2em]">
+        {[0, 1, 2].map((slot) => {
+          const pick = picks.find((p) => p.slot === slot);
+          // Before the swap each present sits in its own slot; during it, 0 and 2 slide across.
+          const shift = slot === 0 ? swap * 2 : slot === 2 ? -swap * 2 : 0;
+          return (
+            <span
+              key={slot}
+              className="relative grid w-[1.6em] justify-items-center gap-[0.1em]"
+              style={
+                covered && phase < 0.34
+                  ? { transform: `translateX(${String(shift * 1.5)}em)` }
+                  : undefined
+              }
+            >
+              <span className="relative w-full">
+                <Present i={0} className={cx("w-full", pick && "opacity-35")} />
+                {(!covered || pick) && (
+                  <span className="absolute inset-[22%] grid place-items-center rounded-[4px] bg-gm-tile-present font-gm-display text-[0.5em] font-bold text-gm-tile-present-ink">
+                    {covered ? valueAt(slot) : values[slot]}
+                  </span>
+                )}
+              </span>
+              <span className={cx("text-[0.4em]", !pick && "invisible")}>
+                <DemoTeam color={pick?.team.color ?? 1} name={pick?.team.name ?? "Reds"} />
+              </span>
             </span>
-          )}
-        </span>
-      ))}
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { exact, fmtSeconds, type BlindView, type LastView } from "@/lib/live";
 import { cx } from "@/lib/ui";
 import type { LiveControllerProps, LiveRenderer, LiveTvProps } from "../types";
+import { DEMO_LOOP_MS, useDemoClock } from "./demo-kit";
 import { GetReady, PhoneNote, PhoneResult, Reveal, StopButton, useServerTime } from "./shared";
 
 /**
@@ -42,20 +43,18 @@ function BlindTv({ view, game, serverNow, revealed }: LiveTvProps) {
   if (!g) return null;
   if (revealed)
     return (
-      <div className="grid gap-[3vh]">
-        <Target ms={g.targetMs} />
-        <Reveal
-          view={view}
-          answer={(t) => (g.stops?.[t] === undefined ? null : fmtSeconds(g.stops[t]))}
-          note={(t) => {
-            const ms = g.stops?.[t];
-            if (ms === undefined) return null;
-            if (exact(ms, g.targetMs)) return "Exactly!";
-            const off = ms - g.targetMs;
-            return `${fmtSeconds(Math.abs(off))} ${off > 0 ? "late" : "early"}`;
-          }}
-        />
-      </div>
+      <Reveal
+        view={view}
+        truth={<Target ms={g.targetMs} />}
+        answer={(t) => (g.stops?.[t] === undefined ? null : fmtSeconds(g.stops[t]))}
+        note={(t) => {
+          const ms = g.stops?.[t];
+          if (ms === undefined) return null;
+          if (exact(ms, g.targetMs)) return "Exactly!";
+          const off = ms - g.targetMs;
+          return `${fmtSeconds(Math.abs(off))} ${off > 0 ? "late" : "early"}`;
+        }}
+      />
     );
   if (now < g.startsAt)
     return (
@@ -106,30 +105,57 @@ function BlindController({ view, game, serverNow, revealed, send }: LiveControll
   );
 }
 
+/** When the captain taps Stop in each demo's loop: as the phone beside it taps (S24-AC4). */
+const DEMO_STOP = 0.55;
+
+/** A demo clock card, sized by the demo screen. */
+function DemoClock({
+  children,
+  tone,
+}: {
+  children: React.ReactNode;
+  tone: "card" | "urgent" | "good";
+}) {
+  return (
+    <span
+      className={cx(
+        "grid min-w-[4.2em] place-items-center rounded-gm px-[0.4em] font-gm-display text-[2.4em] leading-tight font-bold tabular-nums shadow-md",
+        tone === "card" && "bg-gm-tile-present text-gm-tile-present-ink",
+        tone === "urgent" && "bg-gm-accent text-gm-text-on-accent",
+        tone === "good" && "bg-gm-tile-correct text-gm-tile-correct-ink",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
 /**
- * The goal over the clock ("Stop at 10.00"), the clock running and then
- * hiding behind a "?", and a line saying to count in your head (S24-AC4;
- * Khai, 2026-12-18: "2.71" and "?" on their own were unclear).
+ * The clock counts up from 0.00 under "Stop at 10.00", hides behind "?" at
+ * 3.00 and keeps running, then the team stops it: 9.87, 0.13 off (Khai,
+ * 2026-12-19: "still just showing 2.71"). Still, it shows the stop.
  */
 function BlindDemo({ still }: { still: boolean }) {
+  const t = useDemoClock(still, 4000);
+  const phase = t / DEMO_LOOP_MS;
+  const stopAt = 9870;
+  const ms = Math.min(stopAt, Math.round((phase / DEMO_STOP) * stopAt));
+  const stopped = phase >= DEMO_STOP;
   return (
     <div className="grid h-full w-full content-center justify-items-center gap-[0.25em] text-[clamp(0.9rem,3.6vh,2.2rem)]">
       <span className="font-gm-display font-bold">
         Stop at <span className="text-gm-tile-correct">10.00</span>
       </span>
-      <div className="grid place-items-center rounded-gm bg-gm-tile-present px-[0.5em] font-gm-display text-[2.4em] leading-tight font-bold text-gm-tile-present-ink tabular-nums shadow-md">
-        <span className="col-start-1 row-start-1">
-          <span className={cx(!still && "motion-safe:animate-[gm-demo-show_5s_linear_infinite]")}>
-            {still ? "?" : "2.71"}
-          </span>
-        </span>
-        {!still && (
-          <span className="col-start-1 row-start-1 opacity-0 motion-safe:animate-[gm-demo-hide_5s_linear_infinite]">
-            ?
-          </span>
-        )}
-      </div>
-      <span className="font-bold text-gm-text-muted">The clock hides: count in your head!</span>
+      <DemoClock tone={stopped ? "good" : "card"}>
+        {stopped || ms < 3000 ? fmtSeconds(ms) : "?"}
+      </DemoClock>
+      <span className="font-bold text-gm-text-muted">
+        {stopped
+          ? "Stopped: 0.13 off!"
+          : ms < 3000
+            ? "Watch it count…"
+            : "Hidden: count in your head!"}
+      </span>
     </div>
   );
 }
@@ -151,20 +177,18 @@ function LastTv({ view, game, serverNow, revealed }: LiveTvProps) {
   if (!g) return null;
   if (revealed)
     return (
-      <div className="grid gap-[3vh]">
-        <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
-          Closest to zero scores most
-        </p>
-        <Reveal
-          view={view}
-          answer={(t) =>
-            g.stops?.[t] === undefined
-              ? "Too late"
-              : `${fmtSeconds(g.countdownMs - g.stops[t])} left`
-          }
-          note={(t) => (g.stops?.[t] === undefined ? "Hit zero before stopping" : null)}
-        />
-      </div>
+      <Reveal
+        view={view}
+        truth={
+          <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
+            Closest to zero scores most
+          </p>
+        }
+        answer={(t) =>
+          g.stops?.[t] === undefined ? "Too late" : `${fmtSeconds(g.countdownMs - g.stops[t])} left`
+        }
+        note={(t) => (g.stops?.[t] === undefined ? "Hit zero before stopping" : null)}
+      />
     );
   if (now < g.startsAt)
     return <GetReady startsAt={g.startsAt} now={now} line="Stop it as late as you dare!" />;
@@ -220,17 +244,29 @@ function LastController({ view, game, serverNow, revealed, send }: LiveControlle
   );
 }
 
-/** The countdown runs down and stops at 0.12 (S24-AC4). */
+/**
+ * The countdown runs down from 10.00, turning red for the last 3 seconds,
+ * and the team stops it at 0.42: late, so it scores well (Khai, 2026-12-19:
+ * "just blinking same number"). Still, it shows the stop.
+ */
 function LastDemo({ still }: { still: boolean }) {
+  const t = useDemoClock(still, 4000);
+  const phase = t / DEMO_LOOP_MS;
+  const stoppedLeft = 420;
+  const left = Math.max(
+    stoppedLeft,
+    Math.round(10_000 - (phase / DEMO_STOP) * (10_000 - stoppedLeft)),
+  );
+  const stopped = phase >= DEMO_STOP;
   return (
-    <div className="grid h-full w-full place-items-center text-[clamp(2rem,10vh,6rem)]">
-      <div className="grid place-items-center rounded-gm bg-gm-accent px-[0.5em] font-gm-display leading-tight font-bold text-gm-text-on-accent tabular-nums shadow-md">
-        <span
-          className={cx(!still && "motion-safe:animate-[gm-pop_1s_var(--gm-ease-out)_infinite]")}
-        >
-          0.12
-        </span>
-      </div>
+    <div className="grid h-full w-full content-center justify-items-center gap-[0.25em] text-[clamp(0.9rem,3.6vh,2.2rem)]">
+      <span className="font-gm-display font-bold">Stop it as late as you dare</span>
+      <DemoClock tone={stopped ? "good" : left <= URGENT_MS ? "urgent" : "card"}>
+        {fmtSeconds(left)}
+      </DemoClock>
+      <span className="font-bold text-gm-text-muted">
+        {stopped ? "Stopped with 0.42 left: big points!" : "Zero first? You get nothing."}
+      </span>
     </div>
   );
 }

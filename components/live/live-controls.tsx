@@ -1,19 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { sectionHref } from "@/lib/admin";
 import { slideshowApi } from "@/lib/slideshow";
-import { AdminButton, adminButtonLook, Card, field, Segmented } from "@/components/admin/ui";
+import { AdminButton, adminButtonLook, Card, Segmented } from "@/components/admin/ui";
 import { EndEarly } from "./game-menu";
 import { CheckIcon } from "@/components/icons/game";
-import {
-  adminLiveApi,
-  type AdminLiveAct,
-  type AdminLiveView,
-  type Roster,
-  type Screen,
-} from "@/lib/live";
+import { adminLiveApi, type AdminLiveAct, type AdminLiveView, type Screen } from "@/lib/live";
 import { cx } from "@/lib/ui";
 import { LIVE_RENDERERS } from "./renderers";
 import { useHeld, useLive } from "./use-live";
@@ -127,132 +121,6 @@ function ShowdownList({ view, act, busy }: { view: AdminLiveView; act: Act; busy
         })}
       </ul>
     </div>
-  );
-}
-
-/** One team in Who's played: tap a name when they've played (S24-AC2). */
-function TeamPlayed({ team, act, busy }: { team: Roster; act: Act; busy: boolean }) {
-  const inputId = useId();
-  const [name, setName] = useState("");
-  return (
-    <li className="grid gap-2 border-t border-gm-border pt-3 first:border-t-0 first:pt-0">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="inline-block size-3 shrink-0 rounded-full"
-            style={{ background: swatch(team.color) }}
-          />
-          <span className="truncate font-bold">{team.name}</span>
-          <span className="text-sm text-gm-text-muted tabular-nums">
-            {team.done} of {team.total} played
-          </span>
-        </span>
-        {team.everyone && (
-          <AdminButton
-            tone="secondary"
-            disabled={busy}
-            onClick={() => {
-              act({ action: "reset", teamId: team.teamId });
-            }}
-          >
-            Everyone&apos;s played: start over
-          </AdminButton>
-        )}
-      </div>
-      <ul aria-label={`${team.name} people`} className="m-0 flex list-none flex-wrap gap-2 p-0">
-        {team.people.map((p) => (
-          <li key={p.id} className="flex">
-            <button
-              type="button"
-              aria-pressed={p.played}
-              disabled={busy}
-              onClick={() => {
-                act({ action: "played", teamId: team.teamId, personId: p.id, played: !p.played });
-              }}
-              className={cx(
-                "inline-flex min-h-11 items-center gap-1 border-2 px-3 text-sm font-bold text-gm-text",
-                p.added ? "rounded-l-full" : "rounded-full",
-                p.played ? "" : "border-dashed border-gm-border bg-gm-surface",
-              )}
-              style={
-                p.played
-                  ? {
-                      borderColor: swatch(team.color),
-                      background: `color-mix(in srgb, ${swatch(team.color)} 40%, transparent)`,
-                    }
-                  : undefined
-              }
-            >
-              {p.played && <CheckIcon size={16} />}
-              {p.name}
-            </button>
-            {p.added && (
-              <button
-                type="button"
-                aria-label={`Remove ${p.name}`}
-                disabled={busy}
-                onClick={() => {
-                  act({ action: "remove", teamId: team.teamId, personId: p.id });
-                }}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-r-full border-2 border-l-0 border-gm-border bg-gm-surface text-gm-text-muted"
-              >
-                ×
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!name.trim()) return;
-          act({ action: "add", teamId: team.teamId, name });
-          setName("");
-        }}
-      >
-        <label htmlFor={inputId} className="sr-only">
-          Add someone to {team.name}
-        </label>
-        <input
-          id={inputId}
-          value={name}
-          maxLength={28}
-          placeholder="Add someone without a phone"
-          autoComplete="off"
-          onChange={(e) => {
-            setName(e.target.value);
-          }}
-          className={field}
-        />
-        <AdminButton type="submit" tone="secondary" disabled={busy || !name.trim()}>
-          Add
-        </AdminButton>
-      </form>
-    </li>
-  );
-}
-
-/** Who's played, every team (S24-AC2, ADR-038). */
-export function WhosPlayed({ view, act, busy }: { view: AdminLiveView; act: Act; busy: boolean }) {
-  return (
-    <Card title="Who's played">
-      {view.played.length === 0 ? (
-        <p className="m-0 text-gm-text-muted">Teams show here once they&apos;re made.</p>
-      ) : (
-        <div className="grid gap-3">
-          <p className="m-0 text-sm text-pretty text-gm-text-muted">
-            Tap someone once they&apos;ve played. Kept all night, across every showdown.
-          </p>
-          <ul aria-label="Who's played" className="m-0 grid list-none gap-3 p-0">
-            {view.played.map((t) => (
-              <TeamPlayed key={t.teamId} team={t} act={act} busy={busy} />
-            ))}
-          </ul>
-        </div>
-      )}
-    </Card>
   );
 }
 
@@ -382,7 +250,6 @@ export function LiveCard({ view, act, busy }: { view: AdminLiveView; act: Act; b
   );
 }
 
-/** The Showdown card and Who's played, following the session (S11-AC4) and sending the host's actions. */
 /**
  * The raffle (spec 32): put it on the TV, then one stage that says where the
  * draw is and offers only its next step: Start, Stop, then Claimed or Not here
@@ -734,8 +601,9 @@ export function TvScreens({
 }
 
 /**
- * The live cards for one Controls section (spec 33): the showdown and Who's
- * played, the raffle, or just what the TV shows now.
+ * The live cards for one Controls section (spec 33): the showdown, the
+ * raffle, or just what the TV shows now. Who's played is no longer shown
+ * (Khai, 2026-12-19).
  */
 export function LiveControls({
   slug,
@@ -774,7 +642,6 @@ export function LiveControls({
       )}
       {(part === "all" || part === "showdowns") && <LiveCard view={view} act={act} busy={busy} />}
       {(part === "all" || part === "raffle") && <RaffleCard view={view} act={act} busy={busy} />}
-      {(part === "all" || part === "showdowns") && <WhosPlayed view={view} act={act} busy={busy} />}
     </>
   );
 }

@@ -7,9 +7,19 @@
  * - recall: how much of the reference the ink comes near, with the inner
  *   shapes counting more than the outer ring (a circle alone isn't the logo).
  * The match is their geometric mean, mapped to a share of the points.
+ *
+ * Only outlines count (Khai, 2026-12-19: "score based on the outline of
+ * stuff, not the filling in"): a shape that's colored in is judged by its
+ * edge, the same as one drawn as an outline, so filling neither helps nor costs.
  */
 export type Point = [number, number];
-export type Reference = { size: number; edges: number[] };
+export type Reference = {
+  size: number;
+  /** The shapes' outlines: what a drawing is judged against. */
+  edges: number[];
+  /** Every square inside the shapes: coloring them in isn't ink off the logo. */
+  body: number[];
+};
 
 /** Lines this many grid squares from the reference count fully; one square further, half. */
 export const TOLERANCE = 2;
@@ -111,9 +121,75 @@ function distances(cells: Set<number>, size: number): Int32Array {
   return dist;
 }
 
+/** The squares next to `cells` (the 8 around each, and each itself). */
+function grow(cells: Set<number>, size: number): Set<number> {
+  const out = new Set<number>();
+  for (const c of cells) {
+    const x = c % size;
+    const y = Math.floor(c / size);
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < size && ny < size) out.add(ny * size + nx);
+      }
+  }
+  return out;
+}
+
+/**
+ * The outline of the ink: small gaps closed (so scribbled shading reads as one
+ * shape), then only the squares on its edge kept. A line stays a line; a
+ * colored-in shape becomes its outline.
+ */
+export function outlineOf(ink: Set<number>, size: number): Set<number> {
+  return edgeOf(closeGaps(ink, size), size);
+}
+
+/** The ink with gaps of a square or so filled in: scribbled shading reads as one shape. */
+function closeGaps(ink: Set<number>, size: number): Set<number> {
+  const grown = grow(ink, size);
+  // Shrink back: a square stays if all 8 around it were grown, or it was ink.
+  const outside = new Set<number>();
+  for (let c = 0; c < size * size; c++) if (!grown.has(c)) outside.add(c);
+  const edgeOfGrid = (c: number) => {
+    const x = c % size;
+    const y = Math.floor(c / size);
+    return x === 0 || y === 0 || x === size - 1 || y === size - 1;
+  };
+  const shrunkAway = grow(outside, size);
+  const closed = new Set<number>();
+  for (const c of grown) if (ink.has(c) || (!shrunkAway.has(c) && !edgeOfGrid(c))) closed.add(c);
+  return closed;
+}
+
+/** The squares on the edge of a shape. */
+function edgeOf(closed: Set<number>, size: number): Set<number> {
+  const out = new Set<number>();
+  for (const c of closed) {
+    const x = c % size;
+    const y = Math.floor(c / size);
+    const sides = [
+      [x - 1, y],
+      [x + 1, y],
+      [x, y - 1],
+      [x, y + 1],
+    ];
+    if (
+      sides.some(
+        ([nx = 0, ny = 0]) =>
+          nx < 0 || ny < 0 || nx >= size || ny >= size || !closed.has(ny * size + nx),
+      )
+    )
+      out.add(c);
+  }
+  return out;
+}
+
 /** How well a drawing matches, from 0 to 1, before mapping to points. */
 export function matchOf(strokes: Point[][], ref: Reference): number {
-  const ink = rasterize(strokes, ref.size);
+  const closed = closeGaps(rasterize(strokes, ref.size), ref.size);
+  const ink = edgeOf(closed, ref.size);
   if (ink.size === 0) return 0;
   const edges = new Set(ref.edges);
   const toRef = distances(edges, ref.size);
@@ -131,7 +207,12 @@ export function matchOf(strokes: Point[][], ref: Reference): number {
       ? 1
       : cells.reduce((sum, c) => sum + credit(toInk[c] ?? -1), 0) / cells.length;
   const recall = RING_WEIGHT * found(ring) + (1 - RING_WEIGHT) * found(inner);
-  const overInk = Math.min(1, (INK_LIMIT * ref.edges.length) / ink.size);
+  // Too much ink counts against: the outline, plus anything colored in well off
+  // the shapes (a scribble), but not a shape colored in (its inside is on the logo).
+  const toBody = distances(new Set(ref.body), ref.size);
+  let off = 0;
+  for (const c of closed) if (!ink.has(c) && (toBody[c] ?? 0) > TOLERANCE) off++;
+  const overInk = Math.min(1, (INK_LIMIT * ref.edges.length) / (ink.size + off));
   return Math.sqrt(precision * recall) * overInk;
 }
 

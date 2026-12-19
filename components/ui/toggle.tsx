@@ -13,18 +13,27 @@ export function Toggle({
   checked,
   onChange,
   className,
+  disabled = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (on: boolean) => void;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
-    <label className={cx("inline-flex min-h-11 cursor-pointer items-center gap-3", className)}>
+    <label
+      className={cx(
+        "inline-flex min-h-11 items-center gap-3",
+        disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+        className,
+      )}
+    >
       <input
         type="checkbox"
         role="switch"
         checked={checked}
+        disabled={disabled}
         onChange={(e) => {
           onChange(e.target.checked);
         }}

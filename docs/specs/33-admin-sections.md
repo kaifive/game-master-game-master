@@ -39,14 +39,14 @@ search matched; the admin Guests section can add guests too.
    | Players | `/admin/[slug]/players` | players and their tools (spec 07) |
    | Solo games | `/admin/[slug]/games` | How the games are going (dashboard), Guessing Jar, photos to rate, drawings |
    | Teams | `/admin/[slug]/teams` | team phase, team size, teams, selfies, donations, standings on/off |
-   | Showdowns | `/admin/[slug]/showdowns` | the showdown card and Who's played (spec 24) |
+   | Showdowns | `/admin/[slug]/showdowns` | the showdown card (spec 24); Who's played is gone (QA round G) |
    | Raffle | `/admin/[slug]/raffle` | the raffle card (spec 32) and tickets left |
    | End of night | `/admin/[slug]/end` | End the night / Reopen, rebuild points, backup and prune, clear test data |
 
 2. Every section page needs an admin session (S07-AC10). A section's data loads
    on its own page only, so the dashboard doesn't fetch photos or drawings.
 3. The sidebar shows the event's name, the sections with the current one marked
-   (`aria-current="page"`), and a link back to the event library.
+   (`aria-current="page"`), and a link back to the event library (at the bottom, behavior 17).
    - **Desktop and tablet (≥ 1024 px):** a fixed sidebar on the left.
    - **Phone:** a top bar with the section's name and a menu button that opens
      the sidebar as a drawer. Picking a section, tapping outside or Escape
@@ -113,6 +113,21 @@ Solo games opens on **How the games are going**: tiles for players playing (of a
     and "no" count as nothing.
     - **Where it shows:** a guest with allergies shows a ⚠ badge with the text, on the check-in page and in the admin Check-in section. When every member of a family has the same allergies, the badge sits on the family's row instead.
     - **Re-uploading:** the latest file's allergies replace the old ones, as with the other merge rules (S32-AC2).
+
+### QA round G (Khai, 2026-12-19)
+
+17. **The menu.** The event's name heads the sidebar and the phone drawer, ruled off from the sections below it. **All events** sits at the bottom, away from the sections.
+18. **No Who's played.** Controls no longer shows the Who's played card (spec 24 behavior 3).
+19. **The events library** (`/admin`, "ugly", Khai): a dark top bar like Controls' sidebar with Game Master and Sign out; then one card per event with its name, status, what it holds ("15 solo games · 12 showdowns · Teams"), **Open Controls** and **TV display ↗** (new tab); then the Game library as a row with its game count.
+20. **Allergies in Controls are just the ⚠️** (Khai: "just show the emoji for allergy and hover for tooltip"). In the admin Check-in section a guest with allergies shows a ⚠️ beside their name; hovering shows the words as a tooltip, and a tap (phones) shows them in a small bubble; a screen reader hears "Allergies: …". The door helpers' check-in page keeps the full badge with the words.
+21. **Sorting players.** The Players section has **Sort by: Score | Name** under the search. Score (the default) lists the highest first, ties by name; Name is alphabetical, ignoring case.
+22. **Switches for two-state settings** (Khai: "everywhere in admin where it is like a button switching two states it should be a toggle"). One switch control (role `switch`, 44 px, the admin theme) is used for:
+    - **Standings:** Leaderboard on phones, Leaderboard on the TV (no confirm; "Hidden: scores stay secret…" under one that's off). The card has no rule above the first switch.
+    - **Teams open** (Teams, step 3), which asks once more either way ("Yes, open teams", "Yes, close teams"); it replaces the Teams: Open/Closed row and its Close teams button.
+    - **Show all N guesses** on a Guessing Jar.
+    - **Hide checked in** (already a switch).
+    Buttons stay buttons when they do something or fetch a list (Show photos, Refresh, Start, the raffle's steps). **End the night** and **Reopen** stay buttons too: ending is an event the room sees (the finale), not a setting.
+23. **The night card, where you need it** (Khai: "the end the night button should be somewhere more accessible… I don't want to end and clear the night"). The night card (status, End the night or Reopen, both asking twice) shows on the dashboard, End of night, **TV** and **Showdowns**. While live it says: "For the finale: put the Leaderboard on the TV first to play the reveal (teams in third, second, then first), then end the night." and "Ending puts **Champions!** on the TV with the winning team's dressed-up selfie, closes the solo games and joining, and ends a running showdown. Nothing is deleted: Reopen puts everything back." Once ended: "The night has ended: the TV shows the Champions finale, and games and joining are closed. Reopen to carry on: scores, teams and photos are all still here."
 
 ## Data
 
@@ -189,6 +204,14 @@ hard to set up, and the showdown dropdown hard to use. So:
 - [x] AC-16: Teams sets up in order (choose captains, captains create their teams, open teams; QA round F, spec 03 AC-11 and AC-12), and makes a captain straight from the list of players without a team.
 - [x] AC-18: Solo games opens on a dashboard: players playing, games played, scores in, games per player, every solo game ranked by players with runs, scores, average and best, it loads on opening and on Refresh only (QA F14).
 - [x] AC-17: A player's tools are grouped (Points, Team, Games) with restart, remove and ban folded under More; a select and its button are one control under one label.
+
+- [x] AC-19: The event's name heads the menu with a rule under it, and All events is the menu's last link.
+- [x] AC-20: The Showdowns section shows no Who's played card.
+- [x] AC-22: In the admin Check-in section a guest's allergies show as only the ⚠️, with the words as its tooltip and in a bubble on a tap.
+- [x] AC-23: Players sort by score, highest first (the default), or by name.
+- [x] AC-24: Standings, Teams open and a jar's full list are switches; Teams open asks once more; the Standings card has no rule above its first switch.
+- [x] AC-25: The night card shows in TV, Showdowns, End of night and the dashboard, says ending shows Champions and deletes nothing, and once ended offers Reopen saying scores, teams and photos are still there.
+- [x] AC-21: The events library shows each event's name, status and what it holds, with Open Controls and the TV link (new tab), and the game library with its count.
 
 ## Tests
 

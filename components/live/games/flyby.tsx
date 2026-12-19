@@ -52,11 +52,30 @@ export function Present({ i, className }: { i: number; className?: string }) {
   );
 }
 
+/** The question once a kind is known: "How many [present] red presents?". */
+function KindAsk({ ask, size }: { ask: number; size: "tv" | "phone" }) {
+  return (
+    <span className="inline-flex flex-wrap items-center justify-center gap-[0.3em]">
+      How many
+      <Present i={ask} className={size === "tv" ? "w-[1.2em]" : "w-9"} />
+      <strong>{PRESENT_KINDS[ask] ?? ""} presents?</strong>
+    </span>
+  );
+}
+
+/** The kind whose name takes the most room, to size the question before it's known. */
+const WIDEST_KIND = PRESENT_KINDS.reduce(
+  (w, k, i) => (k.length > (PRESENT_KINDS[w]?.length ?? 0) ? i : w),
+  0,
+);
+
 /**
  * "How many presents?", or "How many [present] red presents?" once it's asked.
  * A round that asks about one kind never says "How many presents?" while the
  * kind is on its way: it says the kind is coming (Khai, 2026-12-18: the
- * question changed under the room).
+ * question changed under the room). Its box is sized for the longest
+ * question from the start, so nothing jumps when the kind comes in (Khai,
+ * 2026-12-19).
  */
 export function PresentAsk({
   ask,
@@ -67,12 +86,24 @@ export function PresentAsk({
   size: "tv" | "phone";
   byKind?: boolean;
 }) {
-  if (ask === null) return <>{byKind ? "Which kind? Here it comes…" : "How many presents?"}</>;
+  if (!byKind && ask === null) return <>How many presents?</>;
   return (
-    <span className="inline-flex flex-wrap items-center justify-center gap-[0.3em]">
-      How many
-      <Present i={ask} className={size === "tv" ? "w-[1.2em]" : "w-9"} />
-      <strong>{PRESENT_KINDS[ask] ?? ""} presents?</strong>
+    <span className="inline-grid place-items-center">
+      <span data-sizer aria-hidden="true" className="invisible [grid-area:1/1]">
+        <KindAsk ask={WIDEST_KIND} size={size} />
+      </span>
+      <span className="[grid-area:1/1]">
+        {ask === null ? (
+          "Which kind? Here it comes…"
+        ) : (
+          <span
+            key={ask}
+            className="inline-block motion-safe:animate-[gm-pop_var(--gm-motion-base)_var(--gm-ease-out)]"
+          >
+            <KindAsk ask={ask} size={size} />
+          </span>
+        )}
+      </span>
     </span>
   );
 }
@@ -157,25 +188,21 @@ function Tv({ view, game, serverNow, revealed }: LiveTvProps) {
   if (!g) return null;
   if (revealed)
     return (
-      <div className="grid gap-[3vh]">
-        <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
-          There were <span className="text-gm-tile-correct">{g.count}</span>
-          {g.ask !== null ? ` ${PRESENT_KINDS[g.ask] ?? ""}` : ""} presents
-        </p>
-        <Reveal
-          view={view}
-          answer={(t) => (g.answers?.[t] === undefined ? null : String(g.answers[t]))}
-          note={(t) => {
-            const a = g.answers?.[t];
-            if (a === undefined || g.count === null) return null;
-            return a === g.count
-              ? "Exactly right!"
-              : Math.abs(a - g.count) === 1
-                ? "One off"
-                : null;
-          }}
-        />
-      </div>
+      <Reveal
+        view={view}
+        truth={
+          <p className="m-0 text-center font-gm-display text-[clamp(2rem,6vh,4.5rem)] font-bold">
+            There were <span className="text-gm-tile-correct">{g.count}</span>
+            {g.ask !== null ? ` ${PRESENT_KINDS[g.ask] ?? ""}` : ""} presents
+          </p>
+        }
+        answer={(t) => (g.answers?.[t] === undefined ? null : String(g.answers[t]))}
+        note={(t) => {
+          const a = g.answers?.[t];
+          if (a === undefined || g.count === null) return null;
+          return a === g.count ? "Exactly right!" : Math.abs(a - g.count) === 1 ? "One off" : null;
+        }}
+      />
     );
   if (now < g.startsAt)
     return (
@@ -235,7 +262,7 @@ function Controller({ view, game, serverNow, revealed, send, busy }: LiveControl
   );
 }
 
-/** Five presents drift across; someone in the room calls out the count (S24-AC4). */
+/** Five presents drift across, then the TV asks how many (S24-AC4). */
 function Demo({ still }: { still: boolean }) {
   return (
     // The presents fly in and out past the demo screen's edges: clipped on purpose.
@@ -257,6 +284,15 @@ function Demo({ still }: { still: boolean }) {
           />
         ))}
       </div>
+      {/* Once they've flown past, the TV asks, as the real round does. */}
+      <span
+        className={cx(
+          "absolute inset-0 grid place-items-center font-gm-display text-[0.8em] font-bold",
+          still ? "hidden" : "opacity-0 motion-safe:animate-[gm-demo-answer_5s_linear_infinite]",
+        )}
+      >
+        How many presents?
+      </span>
     </div>
   );
 }

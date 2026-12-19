@@ -59,11 +59,15 @@ TV; the event file chooses per game (ADR-040).
 
 ### Cut the Ribbon (`ribbon`)
 
-1. A ribbon stretches across the screen with no marks on it. The screen says a fraction
-   as numbers ("Cut it 1/3 of the way along"; Khai, 2026-12-18: never in words). The player taps where to cut and can move it.
+1. A ribbon stretches across the screen with no marks on it. The screen says where to cut,
+   a different way each round (Khai, 2026-12-19, replacing 2026-12-18's numbers only): round 1
+   as a fraction in numbers ("Cut it 2/5 of the way along": halves, thirds, quarters, fifths),
+   round 2 in words ("Cut it three quarters of the way along": thirds, quarters, fifths and
+   eighths), round 3 as a percentage in steps of 5 ("Cut it 35% of the way along", never 50%).
+   The player taps where to cut and can move it.
    Solo locks it in; a showdown phone sends the cut after each tap, and the last one before time's up counts.
-2. Levels: 1/2, 1/3, 2/3, 1/4 and 3/4; fifths and eighths (like 3/8); any fraction in tenths, said
-   as a percentage ("Cut it 70% of the way along"). 10 s to answer.
+2. 10 s to answer. The TV's right answer says the cut the way it was asked, with its
+   percentage, since the teams' answers are in percent ("It was three quarters (75%) along").
 3. Closeness rewards skill (Khai, 2026-11-25): within 1% of the ribbon is full marks,
    then the square of what's left of the miss up to 12% (5% off is 0.40, 12% or more 0).
 

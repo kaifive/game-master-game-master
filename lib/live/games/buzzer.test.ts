@@ -215,4 +215,52 @@ describe("buzzer round (spec 12)", () => {
         for (const p of points) expect([0, 200]).toContain(p);
       }
   });
+
+  it("S12-AC8: a Who Dis? photo question sends its photo and arrow point, and the next photo to load ahead", () => {
+    const photos = buzzer.content.parse({
+      demo: "Wait for green, buzz in, then say who it is!",
+      questions: [
+        {
+          id: "jeff",
+          prompt: "Who dis?",
+          answer: "Jeff",
+          picture: "https://drive.google.com/thumbnail?id=AAA&sz=w1920",
+          pointAt: { x: 72, y: 26 },
+        },
+        { id: "q2", prompt: "Who dis?", answer: "Danny", picture: "/b.jpg" },
+        { id: "q3", prompt: "Plain question", answer: "Yes" },
+      ],
+    });
+    const mm: Machine = { game: buzzer, content: photos };
+    const s0 = startSession(mm, {
+      id: "s",
+      gameId: "who-dis",
+      type: "buzzer",
+      title: "Who Dis?",
+      teams: playtestTeams(2),
+      seed: 1,
+      now: T0,
+    });
+    const s1 = ok(next(mm, s0, T0));
+    const g1 = (liveView(mm, s1, { kind: "tv" }, T0) as { game: BuzzerView }).game;
+    expect(g1.picture).toBe("https://drive.google.com/thumbnail?id=AAA&sz=w1920");
+    expect(g1.pointAt).toEqual({ x: 72, y: 26 });
+    expect(g1.nextPicture).toBe("/b.jpg");
+    expect(JSON.stringify(g1)).not.toContain("Jeff");
+    expect((liveView(mm, s1, { kind: "tv" }, T0) as { demo: string }).demo).toBe(
+      "Wait for green, buzz in, then say who it is!",
+    );
+    expect((tvView(begin(), T0) as unknown as { demo: string }).demo).toBe(
+      "Wait for green, then buzz and answer out loud!",
+    );
+    const s2 = ok(next(mm, s1, T0 + 20));
+    const g2 = (liveView(mm, s2, { kind: "tv" }, T0 + 20) as { game: BuzzerView }).game;
+    expect(g2.pointAt).toBeNull();
+    expect(g2.nextPicture).toBeNull();
+    expect(() =>
+      buzzer.content.parse({
+        questions: [{ id: "x", prompt: "Who dis?", answer: "A", pointAt: { x: 120, y: 5 } }],
+      }),
+    ).toThrow();
+  });
 });

@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { lapRounds, leadCounts } from "../fairness";
 import type { AnyShowdown, MoveResult, Role } from "../model";
 import { PLAYTEST_TEAM_COUNTS, playtest, type Bot, type BotContext } from "../playtest";
-import { dealPath, OUT_MS, PATH_HOLD_MS, path, type PathState, type Square } from "./path";
+import {
+  dealPath,
+  MAX_RUN,
+  OUT_MS,
+  PATH_HOLD_MS,
+  PATH_LEVELS,
+  path,
+  type PathState,
+  type Square,
+} from "./path";
 import { afterSwaps, shuffle, TIMEUP_MS, type ShuffleState } from "./shuffle";
 import { to21, type To21State } from "./to21";
 
@@ -107,6 +116,27 @@ describe("Memory Path", () => {
         }
       }
     }
+  });
+
+  it("S27-AC1: never goes more than 4 squares in a row the same way, at every level", () => {
+    for (const level of PATH_LEVELS)
+      for (let seed = 1; seed < 300; seed++) {
+        const p = dealPath(seed, { cols: 5, rows: 9, ...level });
+        expect(p.length).toBeGreaterThanOrEqual(level.minLength);
+        expect(p.length).toBeLessThanOrEqual(level.maxLength);
+        let run = 1;
+        for (let i = 2; i < p.length; i++) {
+          const d = (k: number) => {
+            const a: Square = p[k - 1] ?? [0, 0];
+            const b: Square = p[k] ?? [0, 0];
+            return [b[0] - a[0], b[1] - a[1]].join();
+          };
+          run = d(i) === d(i - 1) ? run + 1 : 1;
+          expect(run, `seed ${String(seed)} path ${JSON.stringify(p)}`).toBeLessThanOrEqual(
+            MAX_RUN,
+          );
+        }
+      }
   });
 
   it("S27-AC1: shows then hides the path, knocks a team out on a wrong or slow step, keeps its right squares lit, and pays the crosser most, part way less, and nothing done least", () => {

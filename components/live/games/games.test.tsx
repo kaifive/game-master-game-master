@@ -96,6 +96,15 @@ describe("count showdowns on the phone and TV (spec 25)", () => {
     expect(screen.getByText("How many presents?")).toBeInTheDocument();
   });
 
+  test("S25-AC3: the one-kind question is sized for the longest question before the kind comes, so nothing jumps", () => {
+    const { container, rerender } = render(<PresentAsk ask={null} size="tv" byKind />);
+    const before = container.querySelector("[data-sizer]")?.textContent;
+    expect(before).toMatch(/^How many ?\w+ presents\?$/);
+    rerender(<PresentAsk ask={0} size="tv" byKind />);
+    expect(container.querySelector("[data-sizer]")?.textContent).toBe(before);
+    expect(screen.getByText("red presents?")).toBeInTheDocument();
+  });
+
   test("S25-AC1: the phone waits while the presents fly, then takes one number and locks it in", () => {
     const r = round("flyby");
     const during = r.s.showEndsAt ?? 0;
@@ -241,5 +250,17 @@ describe("stop showdowns on the phone and TV (spec 25)", () => {
     const answers = screen.getByRole("list", { name: "Answers" });
     expect(within(answers).getByText("0.50 left")).toBeInTheDocument();
     expect(within(answers).getByText("Too late")).toBeInTheDocument();
+  });
+});
+
+describe("every showdown's how to play (spec 24)", () => {
+  test("S24-AC4: each has a demo, the team's phone with the button it taps, and says what the captain does, on the TV and on their phone", () => {
+    for (const [type, r] of Object.entries(LIVE_RENDERERS)) {
+      expect(r.Demo, type).toBeDefined();
+      expect(r.phone, type).toBeDefined();
+      expect(r.phone?.keys[r.phone.tap], type).toBeDefined();
+      expect(r.how, type).toMatch(/captain/);
+      expect(r.you, type).toMatch(/here|Tap|Pick|Drag|Buzz/);
+    }
   });
 });

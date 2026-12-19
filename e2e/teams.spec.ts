@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { setTeamsOpen } from "./support/party";
 
 // The team phase is shared by every test on the e2e server, so this runs in its
 // own project after the others (playwright.config.ts) and switches back at the end.
@@ -34,11 +35,7 @@ test("S03-AC1 S03-AC2 S03-AC8 S03-AC11 S29-AC1 S31-AC1: teams from captain to TV
   await page.getByRole("link", { name: /Nova Wushu Holiday Party/ }).click();
   await page.goto("/admin/holiday-2026/teams");
   // A retry starts from wherever the last attempt stopped.
-  if (await page.getByRole("button", { name: "Close teams" }).isVisible()) {
-    await page.getByRole("button", { name: "Close teams" }).click();
-    await page.getByRole("button", { name: "Yes, close teams" }).click();
-    await expect(page.getByText("Teams: Closed")).toBeVisible();
-  }
+  await setTeamsOpen(page, false);
   // Making a captain is in Players; the teams and the phase are in Teams (spec 33).
   await page.goto("/admin/holiday-2026/players");
   await page.getByPlaceholder("Find a player").fill(captain);
@@ -65,9 +62,7 @@ test("S03-AC1 S03-AC2 S03-AC8 S03-AC11 S29-AC1 S31-AC1: teams from captain to TV
   await cap.getByRole("button", { name: "Create team" }).click();
   await expect(cap.getByText(`You're on ${team}`)).toBeVisible();
 
-  await page.getByRole("button", { name: "Open teams" }).click();
-  await page.getByRole("button", { name: "Yes, open teams" }).click();
-  await expect(page.getByText("Teams: Open")).toBeVisible();
+  await setTeamsOpen(page, true);
 
   // Nobody else joins teams: no Team tab, no nudge (S03-AC11). Controls saw the team
   // created without a refresh (S03-AC12).
@@ -105,7 +100,5 @@ test("S03-AC1 S03-AC2 S03-AC8 S03-AC11 S29-AC1 S31-AC1: teams from captain to TV
   await page.getByRole("button", { name: "Show the slideshow on the TV" }).click();
 
   await page.goto("/admin/holiday-2026/teams");
-  await page.getByRole("button", { name: "Close teams" }).click();
-  await page.getByRole("button", { name: "Yes, close teams" }).click();
-  await expect(page.getByText("Teams: Closed")).toBeVisible();
+  await setTeamsOpen(page, false);
 });

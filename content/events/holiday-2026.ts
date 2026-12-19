@@ -28,7 +28,7 @@ export const holiday2026: EventConfig = {
   photosFolder: "https://drive.google.com/drive/folders/1Ux3XNSEtZWCzxilh48e4On-m6mppwrXT",
   // Guests upload here; its "(File responses)" folder goes inside photosFolder (Khai, 2026-12-19).
   photoForm:
-    "https://docs.google.com/forms/d/1gcDwgrABrw3yyBE5NGgQDkU5-Udpxwy07NndTM8aZ6E/viewform",
+    "https://docs.google.com/forms/d/e/1FAIpQLSdX-cYKBd3T1dKSGr1BRvFFlM9zHtR0sZIi1gqPYXdSQUVbrw/viewform",
   // The guest list (spec 36). Public on purpose (Khai, 2026-12-17): anyone with this link can read it.
   guestSheet:
     "https://docs.google.com/spreadsheets/d/1PoRvCEPeOumSOG-4nOY_7eqLdLPHaFHnKEcZCzHQ8b0/edit",
@@ -275,19 +275,25 @@ export const holiday2026: EventConfig = {
       content: holidayTrivia,
       scoring: { awardTo: "team" },
     },
-    // Showdowns (specs 24, 25): team games the host runs on the TV; captains' phones are
+    // Showdowns (specs 24 to 28): team games the host runs on the TV; captains' phones are
     // the controllers. Hidden from the phones' list: the "Live now" banner leads there.
+    // In the order Controls lists them (Khai, 2026-12-19: "too similar next to each
+    // other"): no two of a kind back to back (count, stop, nerve, turns, perception), an
+    // easy watch-and-count opener, the social Share or Snatch mid-night, and a tense
+    // turn-by-turn finish.
     ...(
       [
         ["flyby", "Fly-by Count"],
-        ["snowsum", "Snow Sum"],
-        ["blindstop", "Blind Stop"],
-        ["lastsecond", "Last Second"],
         ["auction", "Auction"],
-        ["stockings", "Stocking Stuffer"],
-        ["snatch", "Share or Snatch"],
         ["path", "Memory Path"],
+        ["staffangle", "Staff Angle"],
+        ["blindstop", "Blind Stop"],
+        ["snatch", "Share or Snatch"],
+        ["snowsum", "Snow Sum"],
         ["shuffle", "Present Shuffle"],
+        ["ribbon", "Cut the Ribbon"],
+        ["stockings", "Stocking Stuffer"],
+        ["lastsecond", "Last Second"],
         ["to21", "Snowball to 21"],
       ] as const
     ).map(([type, title]) => ({
@@ -300,36 +306,23 @@ export const holiday2026: EventConfig = {
       content: {},
       scoring: { awardTo: "team" as const },
     })),
-    // Perception games (spec 28): each can run solo or as a showdown (ADR-040). The
-    // showdowns are ready to start from Controls; the solo versions are off until Khai
-    // chooses which to put on the menu.
+    // Perception games (spec 28) can also run solo (ADR-040); the solo versions are off
+    // until Khai chooses which to put on the menu.
     ...(
       [
         ["staffangle", "Staff Angle"],
         ["ribbon", "Cut the Ribbon"],
       ] as const
-    ).flatMap(([type, title]) => [
-      {
-        id: type,
-        type,
-        title,
-        mode: "live" as const,
-        phase: "team" as const,
-        visibility: "hidden" as const,
-        content: {},
-        scoring: { awardTo: "team" as const },
-      },
-      {
-        id: `${type}-solo`,
-        type,
-        title,
-        mode: "solo" as const,
-        phase: "individual" as const,
-        visibility: "off" as const,
-        content: {},
-        scoring: { awardTo: "player" as const },
-      },
-    ]),
+    ).map(([type, title]) => ({
+      id: `${type}-solo`,
+      type,
+      title,
+      mode: "solo" as const,
+      phase: "individual" as const,
+      visibility: "off" as const,
+      content: {},
+      scoring: { awardTo: "player" as const },
+    })),
     // Second modes (spec 30, ADR-041): the counting showdowns as solo games, off
     // until Khai puts them on the menu.
     ...(
@@ -347,29 +340,69 @@ export const holiday2026: EventConfig = {
       content: {},
       scoring: { awardTo: "player" as const },
     })),
-    // Spec 12: the host's buzzer round. Sample questions until Khai writes the
-    // party's own (Q35); hidden, so it's only started from Controls.
+    // Spec 12: Who Dis? (Khai, 2026-12-19): a baby or childhood photo with an
+    // arrow on someone; teams buzz in and say who it is. The photos are shortcuts
+    // in Khai's Who Dis folder to Danny's files, each shared as "anyone with the
+    // link" so the TV can show it from Drive (ADR-051). Hidden, so it's only
+    // started from Controls. Danny's arrow is on the boy on the right; Jeff's on
+    // the baby being held.
     {
       id: "buzzer-round",
       type: "buzzer",
-      title: "Buzzer Round",
+      title: "Who Dis?",
       mode: "live",
       phase: "team",
       visibility: "hidden",
       content: {
+        demo: "Who's the arrow on? Wait for green, buzz in, then say who it is!",
         questions: [
-          { id: "jian", prompt: "What is the wushu straight sword called?", answer: "Jian" },
-          { id: "dao", prompt: "What is the wushu broadsword called?", answer: "Dao" },
-          { id: "gun", prompt: "What is the wushu staff called?", answer: "Gun" },
           {
-            id: "taolu",
-            prompt: "What is a wushu routine, a set sequence of moves, called?",
-            answer: "Taolu",
+            id: "audrey",
+            prompt: "Who dis?",
+            answer: "Audrey Tran",
+            picture:
+              "https://drive.google.com/thumbnail?id=1o9boePJgfJJsdn84mEZW9iCdRt02T_ST&sz=w1920",
+            pointAt: { x: 58, y: 40, from: "upper-right" },
           },
           {
-            id: "reindeer",
-            prompt: "How many reindeer pull Santa's sleigh, counting Rudolph?",
-            answer: "Nine",
+            id: "jeff",
+            prompt: "Who dis?",
+            answer: "Jeff Sinor",
+            picture:
+              "https://drive.google.com/thumbnail?id=1-HNpc_8Z3oNqX78XFdKb2wHioahdpryL&sz=w1920",
+            pointAt: { x: 79, y: 27, from: "upper-right" },
+          },
+          {
+            id: "elizabeth",
+            prompt: "Who dis?",
+            answer: "Elizabeth Le",
+            picture:
+              "https://drive.google.com/thumbnail?id=1P1H5b6jZJTv9FjmYPk5TI1yXfGdAO2I-&sz=w1920",
+            pointAt: { x: 67, y: 33, from: "upper-right" },
+          },
+          {
+            id: "joshua",
+            prompt: "Who dis?",
+            answer: "Joshua Dai",
+            picture:
+              "https://drive.google.com/thumbnail?id=1fmYB_8M-Fuq_oBFly-IyphXJXDvIv-_I&sz=w1920",
+            pointAt: { x: 80, y: 30, from: "upper-right" },
+          },
+          {
+            id: "stephon",
+            prompt: "Who dis?",
+            answer: "Stephon Morton",
+            picture:
+              "https://drive.google.com/thumbnail?id=17EsLX73_maL4oEKrX6FSnH73VfVd5BeX&sz=w1920",
+            pointAt: { x: 71, y: 43, from: "upper-right" },
+          },
+          {
+            id: "danny",
+            prompt: "Who dis?",
+            answer: "Danny Tu",
+            picture:
+              "https://drive.google.com/thumbnail?id=1JQZjw3uY66kTcZU_yjBC-n03-fd1mCT_&sz=w1920",
+            pointAt: { x: 72, y: 40, from: "upper-right" },
           },
         ],
       },

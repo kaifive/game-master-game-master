@@ -65,7 +65,7 @@ function view(s: AuctionState, _c: unknown, { role, revealed }: ViewCtx) {
 
 const game: ShowdownGame<C, AuctionState> = {
   content: Content,
-  demo: "Bid 1 to 10. The highest number nobody else picked wins!",
+  demo: "Secret bids, 1 to 10, each once. Highest unique bid wins!",
   timeout: "Out of time? You spend your lowest number.",
   rounds: (c) => c.rounds,
   deal(c, { seed, startsAt, teams, prev }) {

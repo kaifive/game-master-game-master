@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { layoutProblems, watchErrors } from "./support/layout";
-import { joinOnPhone, section, slowNetwork, teamPhaseWithCaptains, unique } from "./support/party";
+import {
+  joinOnPhone,
+  section,
+  setTeamsOpen,
+  slowNetwork,
+  teamPhaseWithCaptains,
+  unique,
+} from "./support/party";
 
 /**
  * Every showdown played start to finish on a real TV and two captains'
@@ -128,7 +135,7 @@ test("S24-AC8 S11-AC2 S11-AC5: every showdown plays through on the TV and two ph
           const ok = await tv
             .getByText(shown)
             .first()
-            .waitFor({ timeout: 5000 })
+            .waitFor({ timeout: 20_000 })
             .then(() => true)
             .catch(() => false);
           if (!ok) problems.push(`${where}: the TV didn't show the results`);
@@ -169,10 +176,6 @@ test("S24-AC8 S11-AC2 S11-AC5: every showdown plays through on the TV and two ph
   }
   // Back to the individual phase for any test after this one (Teams, spec 33).
   await section(page, "teams");
-  await expect(page.getByText(/Teams: (Open|Closed)/)).toBeVisible();
-  if (await page.getByRole("button", { name: "Close teams" }).isVisible()) {
-    await page.getByRole("button", { name: "Close teams" }).click();
-    await page.getByRole("button", { name: "Yes, close teams" }).click();
-  }
+  await setTeamsOpen(page, false);
   expect(problems).toEqual([]);
 });

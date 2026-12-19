@@ -1,98 +1,166 @@
 "use client";
 
+import type { CSSProperties } from "react";
+import { CheckIcon } from "@/components/icons/game";
 import { useReducedMotion } from "@/components/motion";
 import { cx } from "@/lib/ui";
-import type { LiveRenderer } from "./types";
+import { DEMO_LOOP_MS } from "./games/demo-kit";
+import { Present } from "./games/flyby";
+import type { LiveRenderer, PhoneDemo } from "./types";
 
 /**
- * One person in the room, seen from behind the sofa: a round, friendly face
- * and a sweater in a team color. `hand` raises their left arm when the answer
- * comes (or holds it up in a still frame); `phone` puts the captain's phone in
- * their hands.
+ * The team's phone beside the demo's TV (Khai, 2026-12-19: "it needs to show
+ * that the submission happens on the controller phone"): it shows the
+ * game's prompt and buttons, a finger taps the answer in, and the
+ * phone says Sent, in time with the demo's loop. A still frame shows the
+ * answer tapped and Sent.
  */
-function Person({
-  color,
-  hand = false,
-  phone = false,
-  still = false,
+function TeamPhone({
+  demo,
+  size,
+  still,
 }: {
-  color: number;
-  hand?: boolean;
-  phone?: boolean;
-  still?: boolean;
+  demo: PhoneDemo;
+  size: "tv" | "phone";
+  still: boolean;
 }) {
-  const sweater = `var(--gm-team-${String(color)})`;
-  return (
-    <svg viewBox="0 0 48 56" aria-hidden="true" className="h-full w-auto overflow-visible">
-      {hand && (
-        // Their left arm, on the left of the picture, up only when the answer comes (Khai, 2026-12-18).
-        <path
-          d="M12 36 L4 18"
-          stroke={sweater}
-          strokeWidth="7"
-          strokeLinecap="round"
-          fill="none"
-          className={cx(!still && "motion-safe:animate-[gm-demo-answer_5s_linear_infinite]")}
-        />
-      )}
-      <path d="M6 56c0-14 8-22 18-22s18 8 18 22Z" fill={sweater} />
-      <path d="M17 35l7 6 7-6" stroke="var(--gm-tile-present)" strokeWidth="2.5" fill="none" />
-      <circle cx="24" cy="19" r="12" fill="var(--gm-tile-present)" />
-      <circle cx="19.5" cy="18" r="1.8" fill="var(--gm-tile-present-ink)" />
-      <circle cx="28.5" cy="18" r="1.8" fill="var(--gm-tile-present-ink)" />
-      <path
-        d="M19 23.5q5 4.5 10 0"
-        stroke="var(--gm-tile-present-ink)"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        fill="none"
-      />
-      {phone && (
-        <>
-          <rect x="16" y="40" width="16" height="13" rx="2" fill="var(--gm-text)" />
-          <rect x="18" y="42" width="12" height="9" rx="1" fill="var(--gm-tile-correct)" />
-        </>
-      )}
-    </svg>
-  );
-}
-
-/**
- * The room under the demo's TV (Khai, 2026-12-18): the one on the left puts a
- * hand up, the one on the right calls out what a team would answer, and the
- * captain in the middle puts it in on their phone, so it's clear the answer
- * goes in on the phone, not just out loud.
- */
-function Room({ say, size, still }: { say: string; size: "tv" | "phone"; still: boolean }) {
+  const moving = !still;
+  // Written out in full, so Tailwind finds each class.
+  const ANIM = {
+    "gm-phone-before": "motion-safe:animate-[gm-phone-before_var(--gm-demo-loop)_linear_infinite]",
+    "gm-phone-after": "motion-safe:animate-[gm-phone-after_var(--gm-demo-loop)_linear_infinite]",
+    "gm-phone-press": "motion-safe:animate-[gm-phone-press_var(--gm-demo-loop)_linear_infinite]",
+    "gm-phone-finger": "motion-safe:animate-[gm-phone-finger_var(--gm-demo-loop)_linear_infinite]",
+    "gm-phone-sent": "motion-safe:animate-[gm-phone-sent_var(--gm-demo-loop)_linear_infinite]",
+  } as const;
+  const anim = (name: keyof typeof ANIM) => (moving ? ANIM[name] : "");
+  const cols = demo.cols ?? demo.keys.length;
   return (
     <div
+      data-testid="demo-phone"
       aria-hidden="true"
-      className={cx("flex items-end justify-center gap-[4vh]", size === "tv" ? "h-[9vh]" : "h-14")}
+      className="grid justify-items-center gap-[1vh]"
+      style={{ "--gm-demo-loop": `${String(demo.loopMs ?? DEMO_LOOP_MS)}ms` } as CSSProperties}
     >
-      <Person color={1} hand still={still} />
-      <Person color={2} phone />
-      <div className="relative h-full">
-        <span
-          className={cx(
-            "absolute bottom-[55%] left-[85%] rounded-gm bg-gm-tile-present px-[0.5em] py-[0.1em] font-gm-display font-bold whitespace-nowrap text-gm-tile-present-ink shadow-md",
-            size === "tv" ? "text-[clamp(1.1rem,3vh,2.4rem)]" : "text-lg",
-            "after:absolute after:top-[60%] after:right-full after:border-8 after:border-transparent after:border-r-gm-tile-present",
-            // The call-out pops in once the demo has shown what to answer, each loop.
-            !still && "motion-safe:animate-[gm-demo-answer_5s_linear_infinite]",
-          )}
-        >
-          {say}
-        </span>
-        <Person color={4} />
+      <div className={cx("relative", size === "tv" ? "h-[30vh]" : "h-40")}>
+        <div className="relative aspect-[9/17] h-full overflow-hidden rounded-[12%/6%] bg-gm-surface shadow-xl ring-[0.7vh] ring-gm-text">
+          <div className="[container-type:size] absolute inset-0">
+            <div className="grid h-full content-between gap-[3cqh] p-[6cqw] pt-[9cqh]">
+              <span className="absolute top-[2.5cqh] left-1/2 h-[1.6cqh] w-[30%] -translate-x-1/2 rounded-full bg-gm-text/30" />
+              <p className="m-0 text-center font-gm-display text-[7.5cqh] leading-tight font-bold text-balance text-gm-text">
+                {demo.top}
+              </p>
+              {demo.field !== undefined && (
+                <span className="grid place-items-center rounded-gm bg-gm-tile-present py-[1.5cqh] font-gm-display text-[11cqh] leading-none font-bold text-gm-tile-present-ink tabular-nums">
+                  {moving && demo.before !== undefined && (
+                    <span className={cx("col-start-1 row-start-1", anim("gm-phone-before"))}>
+                      {demo.before}
+                    </span>
+                  )}
+                  <span
+                    data-field
+                    className={cx(
+                      "col-start-1 row-start-1",
+                      moving && "opacity-0",
+                      anim("gm-phone-after"),
+                    )}
+                  >
+                    {demo.field}
+                  </span>
+                </span>
+              )}
+              <div
+                className="grid gap-[2.5cqw]"
+                style={{ gridTemplateColumns: `repeat(${String(cols)}, minmax(0, 1fr))` }}
+              >
+                {demo.keys.map((k, i) => {
+                  const tapped = i === demo.tap;
+                  const many = demo.keys.length > 3;
+                  return (
+                    <span
+                      key={`${k}-${String(i)}`}
+                      data-tapped={tapped ? "" : undefined}
+                      className={cx(
+                        "relative grid place-items-center rounded-[1.2cqh] bg-gm-tile-present text-center font-gm-display leading-none font-bold text-gm-tile-present-ink",
+                        k.length > 6 && "!text-[6cqh] leading-tight",
+                        many
+                          ? "aspect-square text-[6.5cqh]"
+                          : demo.keys.length <= 2
+                            ? "min-h-[26cqh] px-[1cqw] text-[9cqh]"
+                            : "min-h-[16cqh] px-[1cqw] text-[8cqh]",
+                        tapped && still && "bg-gm-accent text-gm-text-on-accent",
+                      )}
+                    >
+                      {tapped && moving && (
+                        <span
+                          className={cx(
+                            "absolute inset-0 rounded-[1.2cqh] bg-gm-accent opacity-0",
+                            anim("gm-phone-press"),
+                          )}
+                        />
+                      )}
+                      <span
+                        className={cx(
+                          "relative",
+                          tapped &&
+                            moving &&
+                            "motion-safe:animate-[gm-phone-ink_var(--gm-demo-loop)_linear_infinite]",
+                        )}
+                      >
+                        {k === "gift" ? <Present i={0} className="w-[9cqh]" /> : k}
+                      </span>
+                      {tapped && moving && (
+                        // The fingertip coming down on the button.
+                        <span
+                          className={cx(
+                            "absolute top-[45%] left-[55%] size-[9cqh] rounded-full bg-gm-text/45 opacity-0 ring-[0.6cqh] ring-gm-text/70",
+                            anim("gm-phone-finger"),
+                          )}
+                        />
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+          {/*
+            Sent: over the whole screen while moving; a badge at the foot when still.
+            It flashes over the buttons on purpose, like a status (the layout sweep
+            leaves those out).
+          */}
+          <span
+            aria-live="off"
+            className={cx(
+              "absolute grid place-items-center bg-gm-tile-correct font-gm-display leading-none font-bold text-gm-tile-correct-ink",
+              moving
+                ? cx("inset-0 text-[clamp(1.2rem,4.4vh,3rem)] opacity-0", anim("gm-phone-sent"))
+                : "inset-x-[8%] bottom-[4%] rounded-full py-[0.3em] text-[clamp(1rem,3vh,2rem)] shadow-md",
+            )}
+          >
+            <span className="inline-flex items-center gap-[0.25em]">
+              <CheckIcon size={size === "tv" ? 36 : 22} />
+              Sent
+            </span>
+          </span>
+        </div>
       </div>
+      <span
+        className={cx(
+          "font-gm-display font-bold whitespace-nowrap",
+          size === "tv" ? "text-[clamp(1rem,2.6vh,2rem)]" : "text-base",
+        )}
+      >
+        Your team&apos;s phone
+      </span>
     </div>
   );
 }
 
 /**
  * How to play, on the TV (S24-AC4): the game's short looping demo on a drawn
- * TV, the room in front of it with someone calling out an answer, and one
- * line under it. Under reduced motion the demo holds still.
+ * TV, the team's phone beside it taking the answer, and the lines under it.
+ * Under reduced motion the demo holds still.
  */
 export function DemoFrame({
   renderer,
@@ -115,17 +183,22 @@ export function DemoFrame({
       className="m-0 grid justify-items-center gap-[2vh] text-center"
     >
       {Demo && (
-        <div className="grid justify-items-center gap-[1.5vh]">
+        <div
+          className={cx(
+            "flex items-start justify-center",
+            size === "tv" ? "gap-[5vh]" : "w-full gap-4",
+          )}
+        >
           <div
             aria-hidden="true"
             className={cx(
               "grid place-items-center overflow-hidden rounded-gm bg-gm-surface ring-[0.8vh] ring-gm-border",
-              size === "tv" ? "aspect-video h-[30vh]" : "aspect-video w-full",
+              size === "tv" ? "aspect-video h-[30vh]" : "aspect-video min-w-0 flex-1",
             )}
           >
             <Demo still={still} />
           </div>
-          {renderer.say && <Room say={renderer.say} size={size} still={still} />}
+          {renderer.phone && <TeamPhone demo={renderer.phone} size={size} still={still} />}
         </div>
       )}
       <figcaption className="grid max-w-[56ch] gap-[1.2vh]">

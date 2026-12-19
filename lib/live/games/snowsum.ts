@@ -59,7 +59,7 @@ function view(s: SnowState, _c: unknown, { role, revealed }: ViewCtx) {
 
 const game: ShowdownGame<C, SnowState> = {
   content: Content,
-  demo: "Do the math as the snowflakes fall!",
+  demo: "Start at 0 and do each snowflake's math as it falls!",
   timeout: "Out of time? What's on your phone goes in.",
   rounds: (c) => c.rounds.length,
   deal(c, { seed, round, startsAt, teams }) {

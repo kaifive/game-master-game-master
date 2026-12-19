@@ -38,10 +38,10 @@ folder; nothing else is needed (ADR-051).
 8. The server reads the folder's public listing page (no key, ADR-051) and keeps the images in it (by file type: jpeg, png, heic, webp, gif), in the folder's order, skipping videos and other files. Then it reads the sub-folders, two levels down, and adds their images after the folder's own (Khai, 2026-12-19), at most 12 folders in all; so a Google Form's "(File responses)" folder, with its folder per question, can be moved into the photos folder. The list is cached for 60 seconds, so 1 TV or 10 reading it costs Drive one read a minute.
 9. If Drive can't be read (down, or the page changed), the last list read since the server started is used; with none, the slideshow shows its empty state. A broken read is logged.
 10. Each photo is shown from Drive's own image address at up to 1920 px wide, so photos cost no Vercel or Firebase bandwidth.
-11. The TV shows one photo at a time, **8 seconds** each, looping. It cross-fades between photos (at once under reduced motion) and loads the next photo before showing it, so a slow photo never shows half drawn; a photo still loading after 15 seconds is shown anyway.
+11. The TV shows one slide at a time (one photo, or two portraits, see 22), **8 seconds** each counting the 1.2-second fade, looping in a shuffled order (see 23). It cross-fades between slides (at once under reduced motion) and loads the next 3 photos ahead, so a photo never shows half drawn. If the next photo is still loading at 8 seconds, the next one that has loaded goes first and the slow one keeps its place after it, so the loop keeps its pace (Khai, 2026-12-19: "it should preload a couple before so it doesn't consistently go over"); only when none of the 3 has loaded does the slide wait, and a photo still loading after 15 seconds is shown anyway. Only the photos just ahead are kept loaded.
 12. The TV asks for the folder's list again every 2 minutes while the slideshow is on, so new photos join the loop without a reload. A photo removed from the folder drops out at the next read.
 13. **Layout (1920 x 1080):** the event banner on top; the photo in a frame filling most of the page; on the right, a narrow column with Scan to join, then the top 5 players (individual only, Khai 2026-12-16), then the toasts (see 16). The board hides when scores are hidden (S07-AC11) and after the night ends.
-14. **The frame (Khai, 2026-12-17: "more holiday theme, maybe like candy cane border and mints"):** a thick candy-cane border of red and white diagonal stripes, a white mat around the photo, a thin red line around the photo itself, a wrapped peppermint on the top-left and bottom-right corners, turned diagonally so both twisted ends stick out past the frame, and a drop shadow, on the night background. The candy is a prop, so it keeps its real colors (the stickers' fixed palette, spec 31) in every theme. The frame hugs each photo (portrait or landscape) without cropping, and hangs straight (Khai, 2026-12-17). Each framed photo settles in over the last (a fade with a little blur and scale).
+14. **The frame (Khai, 2026-12-17: "more holiday theme, maybe like candy cane border and mints"):** a thick candy-cane border of red and white diagonal stripes, a white mat around the photo, a thin red line around the photo itself, a wrapped peppermint on the top-left and bottom-right corners, turned diagonally so both twisted ends stick out past the frame, and a drop shadow, on the night background. The candy is a prop, so it keeps its real colors (the stickers' fixed palette, spec 31) in every theme. The frame is always the same landscape size (see 22) and hangs straight (Khai, 2026-12-17). Each framed photo settles in over the last (a fade with a little blur and scale).
 15. **Empty state:** with no photos, the frame holds "Photos coming soon" and, on a signed-in TV only, "Add photos to the Drive folder".
 
 ### QA round F (Khai, 2026-12-18)
@@ -53,8 +53,10 @@ folder; nothing else is needed (ADR-051).
 
 ### Party day (Khai, 2026-12-19)
 
-20. **Portrait photos stand tall.** A photo fits within 62% of the page's height and 58% of its width, so a landscape photo keeps its size and a portrait one stands taller; the peppermints are a little smaller so they stay on screen.
+20. **The frame's size.** The frame's contents are 58% of the page's width by 62% of its height; the peppermints are a little smaller than before so they stay on screen.
 21. **Guests send photos through a Google Form.** The event file names it (`photoForm`, the form's link). Controls' TV section, and the dashboard's links, show a "Send a photo (for guests)" link card with Open, Copy and a QR code; the TV doesn't show it. The form has one File upload question (images only); Google makes guests sign in to upload. Its "(File responses)" folder goes inside the photos folder, so new photos join the loop within 2 minutes (behavior 8 and 12).
+22. **No empty space round portraits (Khai, 2026-12-19: "I don't like how much empty space there is").** Each photo shows whole, never cropped, over a soft, dimmed, blurred copy of itself that fills the rest of the frame. When a portrait comes up and another portrait is among the next 4 photos already loaded (or is the very next photo), the two share the frame side by side, split by a strip of the white mat, and the second is moved up so it isn't shown again on its own. A landscape photo, a square one, or a portrait with no partner shows alone. Four ways were tried with the party's photos (the frame hugging the photo as before, the blurred fill alone, two portraits hugged side by side, and two portraits in the fixed frame with the blurred fill); the last, with the blurred fill for a lone portrait, fills the frame with photo and keeps the frame still between slides.
+23. **Shuffled (Khai, 2026-12-19: "Photos should shuffle on the slideshow not in the drive order").** Each pass through the folder is a fresh shuffle, and a pass never starts with the photo just shown. Photos added to the folder join at random places in what's left of this pass, without starting over; photos removed drop out.
 
 ## Data
 
@@ -97,11 +99,15 @@ folder; nothing else is needed (ADR-051).
 - [x] AC-13: In the team phase the leaderboard reveals the top players, then the teams third, second and first, each after a pause.
 - [x] AC-14: In Controls' TV section, tapping a screen's card shows it on the TV.
 - [x] AC-15: With a `photoForm` in the event file, Controls shows a "Send a photo" link card with its QR code; the TV doesn't.
+- [x] AC-16: The photos play shuffled: each pass is a fresh shuffle of every photo, never starting with the photo just shown; new photos join the pass under way and removed ones drop out.
+- [x] AC-17: Two portraits in a row share the frame side by side; every photo shows whole over a blurred copy of itself, in a frame that stays the same size.
+- [x] AC-18: The next 3 photos load ahead; a photo still loading at 8 seconds is passed over for the next one that has loaded, so each slide still changes on time.
 
 ## Tests
 
 - Unit: folder id from a link; the listing parser on a saved listing page (images kept, folders and videos skipped, order kept); fallback to the last good list; the screen action with `slideshow`, refused mid-round.
-- Component: the TV section's tiles and switching; the slideshow's timing, preload, reduced motion, side board and empty state.
+- Unit: the shuffle, the queue kept in step with the folder, and pairing portraits (`lib/slideshow/order.ts`).
+- Component: the TV section's tiles and switching; the slideshow's timing, preload, reduced motion, shuffle, portrait pairs, side board and empty state.
 - E2E: switch the TV to the slideshow from the TV section, with the photo list stubbed; layout sweep.
 
 ## Out of scope

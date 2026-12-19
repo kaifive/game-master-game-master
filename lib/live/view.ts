@@ -86,7 +86,7 @@ export function liveView(
       rounds: s.rounds,
       revision: s.revision,
     },
-    demo: m.game.demo,
+    demo: m.game.demoFor?.(m.content) ?? m.game.demo,
     ...(m.game.timeout ? { timeout: m.game.timeout } : {}),
     teams: s.teams.map((t) => ({
       id: t.id,

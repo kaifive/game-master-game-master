@@ -52,7 +52,7 @@ Each game's content is validated in the event file and its round state lives in 
 
 - [x] AC-1: Fly-by Count deals rounds from the seed, never sends the count early, takes a number per team within 10 s (each change sent as it's typed; the last one counts), and scores up to 50 a round on how close it is, near misses too.
 - [x] AC-2: Snow Sum deals seeded snowflake sums, adding only in round 1, taking away too in round 2 and doubling too in round 3, takes a total per team within 10 s (each change sent as it's typed; the last one counts), and scores up to 50 a round on how close it is.
-- [x] AC-3: Fly-by Count's later rounds mix red, white and green presents, each with its own mark, ask about one kind only once they've flown past (saying the kind is coming, never "How many presents?", until then), and never repeat the last round's answer.
+- [x] AC-3: Fly-by Count's later rounds mix red, white and green presents, each with its own mark, ask about one kind only once they've flown past (saying the kind is coming, never "How many presents?", until then, in a box already sized for the full question so nothing jumps when the kind comes in), and never repeat the last round's answer.
 - [x] AC-4: Blind Stop plays three rounds, shows the clock for 3 s then a "?", takes each team's phone-timed stop, and scores each stop up to 50 on its own closeness to 10.00, nothing at 3 s off.
 - [x] AC-5: Last Second runs a visible countdown, takes each team's phone-timed stop, busts teams that didn't stop by zero, and scores the rest up to 50 a round on how late they stopped within the last 4 seconds, busts 0.
 
