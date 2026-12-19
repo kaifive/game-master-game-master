@@ -107,6 +107,16 @@ body {
   }
 }
 
+/* Who Dis? (spec 12): the arrow nudges toward the person it points at. */
+@keyframes gm-point {
+  from {
+    transform: translate(-8%, -8%);
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+
 @keyframes gm-pop {
   from {
     transform: scale(0.85);

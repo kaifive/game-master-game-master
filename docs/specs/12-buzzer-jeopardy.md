@@ -32,6 +32,17 @@ the same pieces.
    question text, the answer, and optionally its own points (default: the
    content's `points`, 100) and a picture.
 2. The questions go in the order written. Controls shows "Question 3 of 12".
+3. **Who Dis? (Khai, 2026-12-19).** A question may carry a photo and a
+   `pointAt` (x and y, percent of the photo from the top left, and optionally
+   the side the arrow comes in from). The TV then shows the photo big on the
+   left with a fat drawn arrow on the person, and on the right "Who dis?" in
+   large type, then the buzzers, the order or the answer (the person's name).
+   A small photo is scaled up to fill its space. The next question's photo
+   loads out of sight, so Next shows it at once. Controls shows the same photo
+   and arrow above the answer. The round's content may word the intro's line
+   its own way (`demo`). The party's round is called **Who Dis?**: childhood
+   photos from Khai's Who Dis folder, served from Drive by id as the slideshow
+   does (ADR-051), each file shared as "anyone with the link".
 
 ### One question
 
@@ -94,7 +105,8 @@ the same pieces.
 
 ## Data
 
-- Content: `questions: { id, prompt, answer, points?, picture? }[]` (1 to 50),
+- Content: `questions: { id, prompt, answer, points?, picture?, pointAt?: { x, y, from? } }[]`
+  (1 to 50), and `demo?` (the intro's line),
   validated in the event file (spec 01).
 - Live state (spec 11): the question index; its step (`shown`, `open`, `judging`,
   `done`); when buzzers opened; the buzzes (team, pressed at); each team's result
@@ -140,6 +152,7 @@ the same pieces.
 - [x] AC-4: Controls always shows the current answer; the TV and phones never get it before it's revealed.
 - [x] AC-5: Khai can undo the last Right or Wrong (taking back its points), skip a question and end the round. After Right, Controls says the points land on Next ("+100 to Blues on Next").
 - [x] AC-6: The buzzer, the order and judging are built as pieces Jeopardy can reuse for a picked clue.
+- [x] AC-8: A Who Dis? question shows its photo on the TV with an arrow on the person and "Who dis?", loads the next question's photo ahead, keeps the answer off the TV and phones until revealed, and shows the photo and arrow in Controls; the round's content can word the intro's line.
 
 ## Tests
 

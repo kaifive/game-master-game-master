@@ -91,12 +91,15 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
   await page.getByRole("button", { name: "Yes, end it" }).click();
   await expect(tv.getByRole("heading", { name: "Showdowns" })).toBeVisible();
 
-  // The buzzer round: red until opened, then two captains buzz; the first is wrong, the second right (spec 12).
-  await page.getByRole("button", { name: "Start Buzzer Round" }).click();
+  // Who Dis?, the buzzer round: red until opened, then two captains buzz; the first is wrong, the second right (spec 12).
+  await page.getByRole("button", { name: "Start Who Dis?" }).click();
   await page.getByRole("button", { name: "Show question 1" }).click();
-  await expect(tv.getByText("What is the wushu straight sword called?")).toBeVisible();
-  await expect(page.getByText("Jian")).toBeVisible();
-  await expect(tv.getByText("Jian")).toBeHidden();
+  await expect(tv.getByText("Who dis?")).toBeVisible();
+  await expect(
+    tv.getByRole("img", { name: "Who dis? A photo with an arrow on someone" }),
+  ).toBeVisible();
+  await expect(page.getByText("Audrey Tran")).toBeVisible();
+  await expect(tv.getByText("Audrey Tran")).toBeHidden();
   await capA.reload();
   await capB.reload();
   await expect(capA.getByRole("button", { name: "Wait for green" })).toBeVisible();
@@ -112,7 +115,7 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC2 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S1
     order.getByRole("listitem").nth(1).getByRole("button", { name: "Right" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Right" }).click();
-  await expect(tv.getByText("Jian")).toBeVisible();
+  await expect(tv.getByText("Audrey Tran")).toBeVisible();
   await expect(capA.getByText("Right! The points are yours.")).toBeVisible();
   await page.getByRole("button", { name: "End early" }).click();
   await page.getByRole("button", { name: "Yes, end it" }).click();
