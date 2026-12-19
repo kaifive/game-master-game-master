@@ -203,17 +203,21 @@ body {
 }
 
 /* A print drops onto the table, settling at its tilt. */
+/* A print is paper: it is fully opaque within ~120 ms (13% of 900 ms), so one
+   photo never shows through another; the lift reads from the shadow settling. */
 @keyframes gm-print-drop {
   from {
     opacity: 0;
+    box-shadow: 0 7vh 10vh rgb(0 0 0 / 0.3);
     transform: translate(var(--dx), calc(var(--dy) - 14vh)) rotate(calc(var(--tilt) * -2))
       scale(1.15);
   }
-  65% {
+  13% {
     opacity: 1;
   }
   to {
     opacity: 1;
+    box-shadow: 0 2.5vh 5vh rgb(0 0 0 / 0.55);
     transform: translate(var(--dx), var(--dy)) rotate(var(--tilt)) scale(1);
   }
 }
