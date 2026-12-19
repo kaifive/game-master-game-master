@@ -52,11 +52,30 @@ export function Present({ i, className }: { i: number; className?: string }) {
   );
 }
 
+/** The question once a kind is known: "How many [present] red presents?". */
+function KindAsk({ ask, size }: { ask: number; size: "tv" | "phone" }) {
+  return (
+    <span className="inline-flex flex-wrap items-center justify-center gap-[0.3em]">
+      How many
+      <Present i={ask} className={size === "tv" ? "w-[1.2em]" : "w-9"} />
+      <strong>{PRESENT_KINDS[ask] ?? ""} presents?</strong>
+    </span>
+  );
+}
+
+/** The kind whose name takes the most room, to size the question before it's known. */
+const WIDEST_KIND = PRESENT_KINDS.reduce(
+  (w, k, i) => (k.length > (PRESENT_KINDS[w]?.length ?? 0) ? i : w),
+  0,
+);
+
 /**
  * "How many presents?", or "How many [present] red presents?" once it's asked.
  * A round that asks about one kind never says "How many presents?" while the
  * kind is on its way: it says the kind is coming (Khai, 2026-12-18: the
- * question changed under the room).
+ * question changed under the room). Its box is sized for the longest
+ * question from the start, so nothing jumps when the kind comes in (Khai,
+ * 2026-12-19).
  */
 export function PresentAsk({
   ask,
@@ -67,12 +86,24 @@ export function PresentAsk({
   size: "tv" | "phone";
   byKind?: boolean;
 }) {
-  if (ask === null) return <>{byKind ? "Which kind? Here it comes…" : "How many presents?"}</>;
+  if (!byKind && ask === null) return <>How many presents?</>;
   return (
-    <span className="inline-flex flex-wrap items-center justify-center gap-[0.3em]">
-      How many
-      <Present i={ask} className={size === "tv" ? "w-[1.2em]" : "w-9"} />
-      <strong>{PRESENT_KINDS[ask] ?? ""} presents?</strong>
+    <span className="inline-grid place-items-center">
+      <span data-sizer aria-hidden="true" className="invisible [grid-area:1/1]">
+        <KindAsk ask={WIDEST_KIND} size={size} />
+      </span>
+      <span className="[grid-area:1/1]">
+        {ask === null ? (
+          "Which kind? Here it comes…"
+        ) : (
+          <span
+            key={ask}
+            className="inline-block motion-safe:animate-[gm-pop_var(--gm-motion-base)_var(--gm-ease-out)]"
+          >
+            <KindAsk ask={ask} size={size} />
+          </span>
+        )}
+      </span>
     </span>
   );
 }

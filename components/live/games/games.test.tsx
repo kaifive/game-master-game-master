@@ -96,6 +96,15 @@ describe("count showdowns on the phone and TV (spec 25)", () => {
     expect(screen.getByText("How many presents?")).toBeInTheDocument();
   });
 
+  test("S25-AC3: the one-kind question is sized for the longest question before the kind comes, so nothing jumps", () => {
+    const { container, rerender } = render(<PresentAsk ask={null} size="tv" byKind />);
+    const before = container.querySelector("[data-sizer]")?.textContent;
+    expect(before).toMatch(/^How many ?\w+ presents\?$/);
+    rerender(<PresentAsk ask={0} size="tv" byKind />);
+    expect(container.querySelector("[data-sizer]")?.textContent).toBe(before);
+    expect(screen.getByText("red presents?")).toBeInTheDocument();
+  });
+
   test("S25-AC1: the phone waits while the presents fly, then takes one number and locks it in", () => {
     const r = round("flyby");
     const during = r.s.showEndsAt ?? 0;
