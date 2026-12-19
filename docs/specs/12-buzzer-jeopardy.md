@@ -153,6 +153,7 @@ the same pieces.
 - [x] AC-5: Khai can undo the last Right or Wrong (taking back its points), skip a question and end the round. After Right, Controls says the points land on Next ("+100 to Blues on Next").
 - [x] AC-6: The buzzer, the order and judging are built as pieces Jeopardy can reuse for a picked clue.
 - [x] AC-8: A Who Dis? question shows its photo on the TV with an arrow on the person and "Who dis?", loads the next question's photo ahead, keeps the answer off the TV and phones until revealed, and shows the photo and arrow in Controls; the round's content can word the intro's line.
+- [x] AC-9: From the first question, the TV starts loading every later photo in the round out of sight, so a big photo near the end shows at once on Next.
 
 ## Tests
 
