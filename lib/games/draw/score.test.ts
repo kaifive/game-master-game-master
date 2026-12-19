@@ -91,4 +91,40 @@ describe("Quick Draw's judge", () => {
     expect(scribble).toBeLessThan(0.2);
     expect(rough).toBeGreaterThan(0.4);
   });
+
+  it("S18-AC11: only outlines count: a colored-in logo scores like its outline, a colored-in disc like a circle alone", () => {
+    const outline = drawShare(matchOf(asDots(NOVA_LOGO.edges), NOVA_LOGO));
+    const filled = drawShare(matchOf(asDots(NOVA_LOGO.body), NOVA_LOGO));
+    // Shaded the way a hand does it: a stroke across every other row of each shape.
+    const rows = new Map<number, number[]>();
+    for (const c of NOVA_LOGO.body) {
+      const y = Math.floor(c / N);
+      rows.set(y, [...(rows.get(y) ?? []), c % N]);
+    }
+    const shaded: Point[][] = [];
+    for (const [y, xs] of rows) {
+      if (y % 2) continue;
+      let from = xs[0] ?? 0;
+      xs.forEach((x, i) => {
+        const next = xs[i + 1];
+        if (next === x + 1) return;
+        shaded.push([
+          [from, y],
+          [x, y + 1],
+        ]);
+        if (next !== undefined) from = next;
+      });
+    }
+    const shadedShare = drawShare(matchOf(shaded, NOVA_LOGO));
+    expect(outline).toBeGreaterThan(0.95);
+    expect(filled).toBeGreaterThan(0.95);
+    expect(shadedShare).toBeGreaterThan(0.95);
+    // Filling adds nothing over the outline...
+    expect(filled).toBeLessThanOrEqual(outline);
+    // ...and coloring in the whole circle is just a circle.
+    const disc: Point[][] = [];
+    for (let y = 0; y < N; y += 2)
+      for (let x = 0; x < N; x++) if (Math.hypot(x - 31.5, y - 31.5) <= 31) disc.push([[x, y]]);
+    expect(drawShare(matchOf(disc, NOVA_LOGO))).toBeLessThan(0.2);
+  });
 });

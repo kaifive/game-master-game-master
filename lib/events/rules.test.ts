@@ -249,3 +249,43 @@ describe("phases (spec 03)", () => {
     expect(suggestedTeamSize(0, 4)).toBe(1);
   });
 });
+
+describe("the party's showdown order (spec 24, QA round G)", () => {
+  // Each showdown's kind (specs 25 to 28): like games shouldn't run back to back.
+  const KIND: Record<string, string> = {
+    flyby: "count",
+    snowsum: "count",
+    blindstop: "stop",
+    lastsecond: "stop",
+    auction: "nerve",
+    stockings: "nerve",
+    snatch: "nerve",
+    path: "turns",
+    shuffle: "turns",
+    to21: "turns",
+    staffangle: "perception",
+    ribbon: "perception",
+  };
+  test("S24-AC15: the showdowns run in the agreed order, no two of a kind back to back", () => {
+    const showdowns = holiday2026.games
+      .filter((g) => g.mode === "live" && g.visibility !== "off" && g.type in KIND)
+      .map((g) => g.type as string);
+    expect(showdowns).toEqual([
+      "flyby",
+      "auction",
+      "path",
+      "staffangle",
+      "blindstop",
+      "snatch",
+      "snowsum",
+      "shuffle",
+      "ribbon",
+      "stockings",
+      "lastsecond",
+      "to21",
+    ]);
+    showdowns.slice(1).forEach((t, i) => {
+      expect(KIND[t]).not.toBe(KIND[showdowns[i] ?? ""]);
+    });
+  });
+});

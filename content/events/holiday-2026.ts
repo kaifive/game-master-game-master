@@ -275,19 +275,25 @@ export const holiday2026: EventConfig = {
       content: holidayTrivia,
       scoring: { awardTo: "team" },
     },
-    // Showdowns (specs 24, 25): team games the host runs on the TV; captains' phones are
+    // Showdowns (specs 24 to 28): team games the host runs on the TV; captains' phones are
     // the controllers. Hidden from the phones' list: the "Live now" banner leads there.
+    // In the order Controls lists them (Khai, 2026-12-19: "too similar next to each
+    // other"): no two of a kind back to back (count, stop, nerve, turns, perception), an
+    // easy watch-and-count opener, the social Share or Snatch mid-night, and a tense
+    // turn-by-turn finish.
     ...(
       [
         ["flyby", "Fly-by Count"],
-        ["snowsum", "Snow Sum"],
-        ["blindstop", "Blind Stop"],
-        ["lastsecond", "Last Second"],
         ["auction", "Auction"],
-        ["stockings", "Stocking Stuffer"],
-        ["snatch", "Share or Snatch"],
         ["path", "Memory Path"],
+        ["staffangle", "Staff Angle"],
+        ["blindstop", "Blind Stop"],
+        ["snatch", "Share or Snatch"],
+        ["snowsum", "Snow Sum"],
         ["shuffle", "Present Shuffle"],
+        ["ribbon", "Cut the Ribbon"],
+        ["stockings", "Stocking Stuffer"],
+        ["lastsecond", "Last Second"],
         ["to21", "Snowball to 21"],
       ] as const
     ).map(([type, title]) => ({
@@ -300,36 +306,23 @@ export const holiday2026: EventConfig = {
       content: {},
       scoring: { awardTo: "team" as const },
     })),
-    // Perception games (spec 28): each can run solo or as a showdown (ADR-040). The
-    // showdowns are ready to start from Controls; the solo versions are off until Khai
-    // chooses which to put on the menu.
+    // Perception games (spec 28) can also run solo (ADR-040); the solo versions are off
+    // until Khai chooses which to put on the menu.
     ...(
       [
         ["staffangle", "Staff Angle"],
         ["ribbon", "Cut the Ribbon"],
       ] as const
-    ).flatMap(([type, title]) => [
-      {
-        id: type,
-        type,
-        title,
-        mode: "live" as const,
-        phase: "team" as const,
-        visibility: "hidden" as const,
-        content: {},
-        scoring: { awardTo: "team" as const },
-      },
-      {
-        id: `${type}-solo`,
-        type,
-        title,
-        mode: "solo" as const,
-        phase: "individual" as const,
-        visibility: "off" as const,
-        content: {},
-        scoring: { awardTo: "player" as const },
-      },
-    ]),
+    ).map(([type, title]) => ({
+      id: `${type}-solo`,
+      type,
+      title,
+      mode: "solo" as const,
+      phase: "individual" as const,
+      visibility: "off" as const,
+      content: {},
+      scoring: { awardTo: "player" as const },
+    })),
     // Second modes (spec 30, ADR-041): the counting showdowns as solo games, off
     // until Khai puts them on the menu.
     ...(
