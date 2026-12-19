@@ -22,15 +22,11 @@ function Nav({
 }) {
   const path = usePathname();
   return (
-    <nav aria-label="Sections" className="grid content-start gap-1 p-3">
-      <Link
-        href="/admin"
-        onClick={onPick}
-        className="mb-1 inline-flex min-h-11 items-center px-3 text-sm font-bold text-gm-text-muted hover:text-gm-text"
-      >
-        ← All events
-      </Link>
-      <p className="m-0 mb-2 px-3 text-base font-bold break-words text-gm-text">{name}</p>
+    <nav aria-label="Sections" className="flex min-h-full flex-col gap-1 p-3">
+      {/* The event's name heads the menu, ruled off from its sections (QA round G). */}
+      <h2 className="m-0 mb-2 border-b border-gm-border px-3 pt-2 pb-3 text-base font-bold break-words text-gm-text">
+        {name}
+      </h2>
       {SECTIONS.map((s) => {
         const href = sectionHref(slug, s.id);
         const current = path === href;
@@ -51,6 +47,14 @@ function Nav({
           </Link>
         );
       })}
+      {/* Leaving the event sits at the bottom, away from its sections. */}
+      <Link
+        href="/admin"
+        onClick={onPick}
+        className="mt-auto flex min-h-11 items-center gap-2 border-t border-gm-border px-3 pt-3 text-sm font-bold text-gm-text-muted hover:text-gm-text"
+      >
+        <span aria-hidden="true">←</span> All events
+      </Link>
     </nav>
   );
 }

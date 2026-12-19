@@ -22,7 +22,7 @@ describe("Controls' sections (spec 33)", () => {
     const sidebar = within(
       screen.getAllByRole("navigation", { name: "Sections" })[0] as HTMLElement,
     );
-    const links = sidebar.getAllByRole("link").slice(1);
+    const links = sidebar.getAllByRole("link").slice(0, -1);
     expect(links.map((l) => l.textContent)).toEqual(SECTIONS.map((s) => s.label));
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
       "/admin/holiday-2026",
@@ -37,6 +37,20 @@ describe("Controls' sections (spec 33)", () => {
     ]);
     expect(sidebar.getByRole("link", { name: "Raffle" })).toHaveAttribute("aria-current", "page");
     expect(sidebar.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
+  });
+
+  test("S33-AC19: the event's name heads the menu, ruled off from the sections, and All events is last", () => {
+    show();
+    const sidebar = screen.getAllByRole("navigation", { name: "Sections" })[0] as HTMLElement;
+    const links = within(sidebar).getAllByRole("link");
+    expect(links.at(-1)).toHaveTextContent("All events");
+    expect(links.at(-1)).toHaveAttribute("href", "/admin");
+    const heading = within(sidebar).getByRole("heading", { name: "Nova Wushu Holiday Party" });
+    expect(heading.className).toMatch(/border-b/);
+    expect(
+      heading.compareDocumentPosition(within(sidebar).getByRole("link", { name: "Dashboard" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   test("S33-AC2: on a phone the menu button opens the sections as a drawer, which closes on a pick, a tap outside or Escape", () => {

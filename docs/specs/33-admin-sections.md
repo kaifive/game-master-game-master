@@ -46,7 +46,7 @@ search matched; the admin Guests section can add guests too.
 2. Every section page needs an admin session (S07-AC10). A section's data loads
    on its own page only, so the dashboard doesn't fetch photos or drawings.
 3. The sidebar shows the event's name, the sections with the current one marked
-   (`aria-current="page"`), and a link back to the event library.
+   (`aria-current="page"`), and a link back to the event library (at the bottom, behavior 17).
    - **Desktop and tablet (≥ 1024 px):** a fixed sidebar on the left.
    - **Phone:** a top bar with the section's name and a menu button that opens
      the sidebar as a drawer. Picking a section, tapping outside or Escape
@@ -113,6 +113,10 @@ Solo games opens on **How the games are going**: tiles for players playing (of a
     and "no" count as nothing.
     - **Where it shows:** a guest with allergies shows a ⚠ badge with the text, on the check-in page and in the admin Check-in section. When every member of a family has the same allergies, the badge sits on the family's row instead.
     - **Re-uploading:** the latest file's allergies replace the old ones, as with the other merge rules (S32-AC2).
+
+### QA round G (Khai, 2026-12-19)
+
+17. **The menu.** The event's name heads the sidebar and the phone drawer, ruled off from the sections below it. **All events** sits at the bottom, away from the sections.
 
 ## Data
 
@@ -189,6 +193,8 @@ hard to set up, and the showdown dropdown hard to use. So:
 - [x] AC-16: Teams sets up in order (choose captains, captains create their teams, open teams; QA round F, spec 03 AC-11 and AC-12), and makes a captain straight from the list of players without a team.
 - [x] AC-18: Solo games opens on a dashboard: players playing, games played, scores in, games per player, every solo game ranked by players with runs, scores, average and best, it loads on opening and on Refresh only (QA F14).
 - [x] AC-17: A player's tools are grouped (Points, Team, Games) with restart, remove and ban folded under More; a select and its button are one control under one label.
+
+- [x] AC-19: The event's name heads the menu with a rule under it, and All events is the menu's last link.
 
 ## Tests
 
