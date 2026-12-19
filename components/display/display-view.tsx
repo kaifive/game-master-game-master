@@ -350,6 +350,40 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
         }))
       : [];
   // Prototype looks for Khai to pick from (2026-12-19): ?look=ambient or ?look=polaroid.
+  // The prints get the whole left of the screen; the right column holds the name, a
+  // big QR code near the top and the top 5 (Khai, 2026-12-19).
+  if (look === "polaroid")
+    return (
+      <div className="grid h-dvh grid-cols-[minmax(0,1fr)_28vw] overflow-hidden">
+        <main aria-label="Slideshow" className="relative min-h-0 overflow-hidden">
+          <LookShow slug={slug} hint={signedIn} look={look} />
+        </main>
+        <aside className="grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] overflow-hidden bg-gm-bg shadow-[-1vh_0_4vh_rgb(0_0_0/0.45)]">
+          {bannerOf("md")}
+          {!ended ? (
+            <section
+              aria-label="Join the party"
+              className="grid justify-items-center gap-[1.2vh] px-[3vh] pt-[3vh] pb-[2vh] text-center"
+            >
+              <p className="m-0 font-gm-display text-[4.4vh] leading-none font-bold">
+                Scan to join
+              </p>
+              <BigQr value={joinUrl} shortUrl={shortUrl} size="w-[27vh]" />
+              <p className="m-0 text-[1.9vh] text-gm-text-muted">{shortUrl}</p>
+            </section>
+          ) : (
+            <div />
+          )}
+          <div className="relative grid min-h-0 content-start gap-[2vh] overflow-hidden px-[3vh] pb-[3vh]">
+            {top.length > 0 && (
+              <Results label="Top players" rows={top} podium={false} columns={1} />
+            )}
+            <ToastChainView />
+          </div>
+        </aside>
+        {hostBar}
+      </div>
+    );
   if (look !== "frame")
     return (
       <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
@@ -361,7 +395,7 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
             {!ended && <CornerCard joinUrl={joinUrl} shortUrl={shortUrl} top={top} />}
           </aside>
         </main>
-        {look === "ambient" && <CandyEdge />}
+        <CandyEdge />
         {hostBar}
       </div>
     );

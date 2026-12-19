@@ -115,7 +115,7 @@ export function AmbientShow({
   );
 }
 
-/** Each print's tilt and offset, in turn: a stack that looks dropped by hand, never in a line. */
+/** Each slide's tilt and offset, in turn: a stack that looks dropped by hand, never in a line. */
 const LIE = [
   { tilt: -4, dx: -3, dy: -1 },
   { tilt: 3, dx: 2.5, dy: 0.8 },
@@ -125,10 +125,64 @@ const LIE = [
   { tilt: 2, dx: 1, dy: -1.8 },
 ];
 
+/** The second print of a pair leans its own way, a little more than the first. */
+const PAIR_TILT = [4, -5, 3, -3.5, 5.5, -2.5];
+
 /**
- * B: prints dropped onto a table. Each photo lands as a white-bordered print,
- * a little tilted, on top of the last few (newest on top), in the space left
- * of the corner card; under reduced motion it's simply there.
+ * One print: the photo in its own shape, never cropped, as big as the table
+ * allows, in a white border with a deeper bottom edge.
+ */
+function Polaroid({
+  photo,
+  tilt,
+  pair,
+  newest,
+  dropping,
+  dim,
+}: {
+  photo: Photo;
+  tilt: number;
+  pair: boolean;
+  newest: boolean;
+  dropping: boolean;
+  dim: number;
+}) {
+  return (
+    <figure
+      className={cx(
+        "m-0 shrink-0 bg-[var(--sticker-white)] p-[1.4vh] pb-[6vh] shadow-[0_2.5vh_5vh_rgb(0_0_0/0.55)]",
+        dropping && "motion-safe:animate-[gm-print-drop_900ms_cubic-bezier(0.2,0.9,0.3,1.15)_both]",
+      )}
+      style={
+        {
+          "--tilt": `${String(tilt)}deg`,
+          "--dx": "0vw",
+          "--dy": "0vh",
+          transform: "rotate(var(--tilt))",
+          filter: dim > 0 ? `brightness(${String(1 - dim * 0.12)})` : undefined,
+        } as CSSProperties
+      }
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- Drive serves the photo (ADR-051). */}
+      <img
+        src={photo.src}
+        alt={newest ? ALT : ""}
+        aria-hidden={newest ? undefined : "true"}
+        referrerPolicy="no-referrer"
+        className={cx(
+          "block h-auto w-auto",
+          pair ? "max-h-[70vh] max-w-[27vw]" : "max-h-[74vh] max-w-[56vw]",
+        )}
+      />
+    </figure>
+  );
+}
+
+/**
+ * B: prints dropped onto a table. Each slide lands as a white-bordered print
+ * in the photo's own shape, a little tilted, on top of the last few (newest on
+ * top); two portraits in a row land as a pair, side by side and overlapping a
+ * little, each at its own tilt. Under reduced motion each is simply there.
  */
 export function PolaroidShow({
   photos,
@@ -139,8 +193,7 @@ export function PolaroidShow({
   hint?: boolean;
   random?: Random;
 }) {
-  const show = useShow(photos, { pairs: false, ...(random ? { random } : {}) });
-  const { ratio, onLoad } = useShapes(show.ratioOf);
+  const show = useShow(photos, random ? { random } : {});
   if (show.current.length === 0) return <Empty hint={hint} known={photos !== null} />;
   const top = show.recent.at(-1)?.key;
   return (
@@ -149,48 +202,36 @@ export function PolaroidShow({
       className="relative h-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,var(--color-gm-surface-raised),var(--color-gm-bg)_75%)]"
       style={STICKER_PALETTE as CSSProperties}
     >
-      {show.recent.map(({ key, photos: [p] }, i, all) => {
-        if (!p) return null;
+      {show.recent.map(({ key, photos: shot }, i, all) => {
         const lie = LIE[key % LIE.length] ?? { tilt: 0, dx: 0, dy: 0 };
-        const portrait = (ratio(p.id) ?? 1.5) < 1;
         const newest = key === top;
-        const depth = all.length - 1 - i;
+        const pair = shot.length > 1;
         return (
           <div
-            key={`print-${String(key)}`}
-            className="absolute inset-y-0 right-[52vh] left-0 grid place-items-center"
+            key={`slide-${String(key)}`}
+            data-prints={shot.length}
+            className="absolute inset-0 grid place-items-center"
             style={{ zIndex: i }}
           >
-            <figure
-              className={cx(
-                "m-0 bg-[var(--sticker-white)] p-[1.6vh] pb-[6.5vh] shadow-[0_2.5vh_5vh_rgb(0_0_0/0.55)]",
-                newest &&
-                  show.entering &&
-                  "motion-safe:animate-[gm-print-drop_900ms_cubic-bezier(0.2,0.9,0.3,1.15)_both]",
-              )}
-              style={
-                {
-                  "--tilt": `${String(lie.tilt)}deg`,
-                  "--dx": `${String(lie.dx)}vw`,
-                  "--dy": `${String(lie.dy)}vh`,
-                  transform: "translate(var(--dx), var(--dy)) rotate(var(--tilt))",
-                  filter: depth > 0 ? `brightness(${String(1 - depth * 0.12)})` : undefined,
-                } as CSSProperties
-              }
+            <div
+              className={cx("flex items-center", pair && "-space-x-[2.5vw]")}
+              // A pair already spans the table, so it strays from the middle half as far.
+              style={{
+                transform: `translate(${String(pair ? lie.dx / 2 : lie.dx)}vw, ${String(lie.dy)}vh)`,
+              }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- Drive serves the photo (ADR-051). */}
-              <img
-                src={p.src}
-                alt={newest ? ALT : ""}
-                aria-hidden={newest ? undefined : "true"}
-                referrerPolicy="no-referrer"
-                onLoad={onLoad(p.id)}
-                className={cx(
-                  "block object-cover",
-                  portrait ? "h-[64vh] w-[48vh]" : "h-[58vh] w-[77vh] max-w-[52vw]",
-                )}
-              />
-            </figure>
+              {shot.map((p, k) => (
+                <Polaroid
+                  key={p.id}
+                  photo={p}
+                  tilt={k === 0 ? lie.tilt : (PAIR_TILT[key % PAIR_TILT.length] ?? 3)}
+                  pair={pair}
+                  newest={newest}
+                  dropping={newest && show.entering}
+                  dim={all.length - 1 - i}
+                />
+              ))}
+            </div>
           </div>
         );
       })}
