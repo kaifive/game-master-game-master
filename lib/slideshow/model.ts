@@ -8,8 +8,10 @@ export type SlideshowView = { photos: Photo[]; folder: boolean };
 
 /** How long each photo stays up (Khai, 2026-12-16). */
 export const SLIDE_MS = 8000;
-/** How long a cross-fade takes. */
-export const FADE_MS = 1200;
+/** How long a print takes to drop onto the stack (S35-AC6). */
+export const DROP_MS = 900;
+/** How long after the first print of a pair the second one drops (S35-AC17). */
+export const PAIR_DELAY_MS = 500;
 /** How often a TV showing the slideshow asks for the folder's list again (S35-AC8). */
 export const RELIST_MS = 120_000;
 /** How long the server and CDN keep a folder's list (S35-AC5). */

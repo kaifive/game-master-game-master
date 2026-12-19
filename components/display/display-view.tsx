@@ -275,10 +275,10 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
     <TvHostBar host={host} running={view.active} screen={view.screen} />
   );
   // The holly in the banner opens the views menu on a signed-in TV (QA, 2026-12-18).
-  const banner = (
+  const bannerOf = (size: "md" | "lg") => (
     <Banner
       title={name}
-      size="lg"
+      size={size}
       {...(host && view
         ? {
             decorate: (icon: ReactNode) => (
@@ -288,6 +288,7 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
         : {})}
     />
   );
+  const banner = bannerOf("lg");
   if (view?.screen === "raffle")
     return (
       <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
@@ -337,52 +338,45 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
         {hostBar}
       </div>
     );
-  // Most of the night, and when guests arrive: photos, how to join, the top
-  // players and the latest points as toasts (spec 35, QA 2026-12-18).
+  const top =
+    data && !data.hidden && !ended
+      ? data.players.slice(0, SIDE_TOP).map((p) => ({
+          id: p.id,
+          rank: p.rank,
+          name: p.nickname,
+          score: p.points,
+        }))
+      : [];
+  // Most of the night, and when guests arrive: the prints take the whole left of the
+  // screen; the right column holds the event's name, a big QR code near the top (to
+  // scan from across the room), the top 5 and the latest points as toasts (spec 35,
+  // Khai 2026-12-19).
   return (
-    <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
-      {banner}
-      <div className="grid min-h-0 grid-cols-[1fr_minmax(0,18rem)] gap-6 px-6 py-4">
-        <main aria-label="Slideshow" className="min-h-0 overflow-hidden">
-          <SlideshowMain slug={slug} hint={signedIn} />
-        </main>
-        <aside className="grid min-h-0 content-start gap-4 overflow-hidden">
-          {!ended && <JoinCard joinUrl={joinUrl} shortUrl={shortUrl} />}
-          {data && !data.hidden && !ended && data.players.length > 0 && (
-            <Results
-              label="Top players"
-              rows={data.players.slice(0, SIDE_TOP).map((p) => ({
-                id: p.id,
-                rank: p.rank,
-                name: p.nickname,
-                score: p.points,
-              }))}
-              podium={false}
-              columns={1}
-            />
-          )}
+    <div className="grid h-dvh grid-cols-[minmax(0,1fr)_28vw] overflow-hidden">
+      <main aria-label="Slideshow" className="relative min-h-0 overflow-hidden">
+        <SlideshowMain slug={slug} hint={signedIn} />
+      </main>
+      <aside className="grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] overflow-hidden bg-gm-bg shadow-[-1vh_0_4vh_rgb(0_0_0/0.45)]">
+        {bannerOf("md")}
+        {!ended ? (
+          <section
+            aria-label="Join the party"
+            className="grid justify-items-center gap-[1.2vh] px-[3vh] pt-[3vh] pb-[2vh] text-center"
+          >
+            <p className="m-0 font-gm-display text-[4.4vh] leading-none font-bold">Scan to join</p>
+            <BigQr value={joinUrl} shortUrl={shortUrl} />
+            <p className="m-0 text-[1.9vh] text-gm-text-muted">{shortUrl}</p>
+          </section>
+        ) : (
+          <div />
+        )}
+        <div className="relative grid min-h-0 content-start gap-[2vh] overflow-hidden px-[3vh] pb-[3vh]">
+          {top.length > 0 && <Results label="Top players" rows={top} podium={false} columns={1} />}
           <ToastChainView />
-        </aside>
-      </div>
+        </div>
+      </aside>
       {hostBar}
     </div>
-  );
-}
-
-/**
- * How to join: the QR code and the short address. The QR code carries the
- * party code, so the code itself isn't shown (QA, 2026-12-18).
- */
-function JoinCard({ joinUrl, shortUrl }: { joinUrl: string; shortUrl: string }) {
-  return (
-    <section
-      aria-label="Join the party"
-      className="grid gap-2 rounded-gm bg-gm-surface p-4 text-center shadow-xl ring-1 ring-gm-border"
-    >
-      <p className="m-0 font-gm-display text-2xl font-bold">Scan to join</p>
-      <BigQr value={joinUrl} shortUrl={shortUrl} />
-      <p className="m-0 text-base break-all text-gm-text-muted">{shortUrl}</p>
-    </section>
   );
 }
 
@@ -410,7 +404,7 @@ function BigQr({ value, shortUrl }: { value: string; shortUrl: string }) {
         onClick={() => {
           setOpen(true);
         }}
-        className="mx-auto block w-full max-w-[11rem] cursor-zoom-in rounded-gm"
+        className="mx-auto block w-[27vh] cursor-zoom-in rounded-gm"
       >
         <QrCode value={value} label={`QR code for ${shortUrl}`} />
       </button>

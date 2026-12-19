@@ -4,7 +4,8 @@ import { PASS, section } from "./support/party";
 
 /**
  * Spec 35 end to end: the TV section switches the TV to the slideshow, which
- * shows framed photos with the top players beside them. Drive isn't reachable
+ * drops photos as prints onto a stack, with the QR code and the top players in
+ * a column beside them. Drive isn't reachable
  * from CI, so the TV's photo list is stubbed with the app's own images. Its own
  * project (playwright.config.ts): it changes what the shared TV shows.
  */
@@ -18,7 +19,7 @@ async function stubPhotos(page: Page) {
   );
 }
 
-test("S35-AC1 S35-AC3 S35-AC6 S35-AC7 S35-AC9 S35-AC16: the TV section puts the slideshow on the TV, framed, with the top players beside it", async ({
+test("S35-AC1 S35-AC3 S35-AC6 S35-AC7 S35-AC9 S35-AC16 S35-AC19 S35-AC20 S35-AC21: the TV section puts the slideshow on the TV, as a stack of taped prints, with the QR code and top players beside it", async ({
   page,
   browser,
 }) => {
@@ -53,14 +54,24 @@ test("S35-AC1 S35-AC3 S35-AC6 S35-AC7 S35-AC9 S35-AC16: the TV section puts the 
   // The photos play shuffled (S35-AC16): the first is either one.
   const first = (await photo.first().getAttribute("src")) ?? "";
   expect(PHOTOS).toContain(first);
-  // The QR code carries the code (S35-AC11).
-  await expect(tv.getByRole("region", { name: "Join the party" })).toContainText("Scan to join");
+  // The QR code carries the code (S35-AC11), in the right column with the event's name (S35-AC21).
+  const column = tv.getByRole("complementary");
+  await expect(column.getByRole("region", { name: "Join the party" })).toContainText(
+    "Scan to join",
+  );
+  await expect(column).toContainText("Nova Wushu Holiday Party");
+  // Each print is taped at two or more corners (S35-AC20).
+  expect(
+    await tv.locator("[data-prints] figure").first().locator("[data-tape]").count(),
+  ).toBeGreaterThanOrEqual(2);
   for (const p of await layoutProblems(tv)) problems.push(`tv 1920: ${p}`);
   // The next photo after 8 seconds (S35-AC6).
   const other = PHOTOS.find((src) => src !== first) ?? "";
   await expect(tv.locator(`img[alt="A photo from the night"][src="${other}"]`).first()).toBeVisible(
     { timeout: 12_000 },
   );
+  // The first print stays underneath the new one (S35-AC19).
+  await expect(tv.locator("[data-prints]")).toHaveCount(2);
   await tv.screenshot({ path: test.info().outputPath("slideshow-tv.png") });
   for (const e of errors.splice(0)) problems.push(`tv: ${e}`);
 

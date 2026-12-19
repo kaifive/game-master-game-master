@@ -169,17 +169,23 @@ body {
   }
 }
 
-/* The TV slideshow (spec 35): each framed photo settles in over the last one. */
-@keyframes gm-photo-in {
+/* The TV slideshow (spec 35): a print drops onto the stack, settling at its tilt.
+   A print is paper: it is fully opaque within ~120 ms (13% of 900 ms), so one
+   photo never shows through another; the lift reads from the shadow settling. */
+@keyframes gm-print-drop {
   from {
     opacity: 0;
-    filter: blur(8px);
-    transform: scale(1.04);
+    box-shadow: 0 7vh 10vh rgb(0 0 0 / 0.3);
+    transform: translate(var(--dx), calc(var(--dy) - 14vh)) rotate(calc(var(--tilt) * -2))
+      scale(1.15);
+  }
+  13% {
+    opacity: 1;
   }
   to {
     opacity: 1;
-    filter: blur(0);
-    transform: scale(1);
+    box-shadow: 0 2.5vh 5vh rgb(0 0 0 / 0.55);
+    transform: translate(var(--dx), var(--dy)) rotate(var(--tilt)) scale(1);
   }
 }
 

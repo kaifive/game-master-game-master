@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "@/components/motion";
 import {
-  FADE_MS,
+  DROP_MS,
+  PAIR_DELAY_MS,
   planSlide,
   PRELOAD_AHEAD,
   promote,
@@ -18,9 +19,9 @@ import { STICKER_PALETTE } from "@/lib/themes";
 import { cx } from "@/lib/ui";
 
 /**
- * The TV's photo slideshow (spec 35): the event's Drive folder, shuffled, one
- * framed slide at a time, 8 seconds each, cross-fading, the next one loaded
- * first. Two portrait photos in a row share the frame (S35-AC17).
+ * The TV's photo slideshow (spec 35): the event's Drive folder, shuffled, as
+ * prints dropped onto a stack, one slide every 8 seconds, the next photos
+ * loaded first. Two portraits in a row land as a pair (S35-AC17).
  */
 
 /** How long, from when it starts loading, to wait for a slow photo before showing it anyway. */
@@ -106,145 +107,23 @@ export function useSlideshowPhotos(slug: string): Photo[] | null {
   return photos;
 }
 
-/** The frame: a gold border, a white mat, and a thin gold line around what's inside. */
-/**
- * A wrapped peppermint, tucked over a corner of the frame (Khai, 2026-12-17:
- * "candy cane border and mints"). A prop, so it keeps its real colors.
- */
-function Mint({ className }: { className: string }) {
-  return (
-    <svg
-      viewBox="-80 -48 160 96"
-      aria-hidden="true"
-      className={cx(
-        "pointer-events-none absolute drop-shadow-[0_0.6vh_0.8vh_rgb(0_0_0/0.35)]",
-        className,
-      )}
-    >
-      {/* The wrapper's twisted ends. */}
-      <g
-        fill="var(--sticker-white)"
-        stroke="var(--sticker-fur-line)"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      >
-        <path d="M-38 0L-76 -26Q-70 0 -76 26Z" />
-        <path d="M38 0L76 -26Q70 0 76 26Z" />
-      </g>
-      <g stroke="var(--sticker-fur-line)" strokeWidth="1.5" fill="none">
-        <path d="M-50 -10L-68 -16M-50 10L-68 16" />
-        <path d="M50 -10L68 -16M50 10L68 16" />
-      </g>
-      <circle r="41" fill="var(--sticker-white)" stroke="var(--sticker-fur-line)" strokeWidth="2" />
-      <path
-        d="M0 0Q21.1 13.0 40.0 0.0A40 40 0 0 1 28.3 28.3Q5.8 24.1 0 0Z M0 0Q-13.0 21.1 0.0 40.0A40 40 0 0 1 -28.3 28.3Q-24.1 5.8 0 0Z M0 0Q-21.1 -13.0 -40.0 0.0A40 40 0 0 1 -28.3 -28.3Q-5.8 -24.1 0 0Z M0 0Q13.0 -21.1 -0.0 -40.0A40 40 0 0 1 28.3 -28.3Q24.1 -5.8 0 0Z"
-        fill="var(--sticker-red)"
-      />
-      <circle r="9" fill="var(--sticker-white)" />
-      {/* The wrapper's shine. */}
-      <path
-        d="M-26 -26A36 36 0 0 1 4 -36"
-        stroke="var(--sticker-white)"
-        strokeWidth="5"
-        strokeLinecap="round"
-        fill="none"
-        opacity="0.8"
-      />
-    </svg>
-  );
-}
+/** What the stack needs from the show: the last few slides, and whether the newest is landing. */
+type ShowState = {
+  /** The last few slides, oldest first, ending with the one up now; empty until there's a photo. */
+  recent: { key: number; photos: Photo[] }[];
+  /** Whether the slide up now is still dropping onto the stack. */
+  entering: boolean;
+};
+
+/** How many slides the stack shows (S35-AC19). */
+export const STACK_DEPTH = 4;
 
 /**
- * The print's frame (S35-AC6): a candy-cane border of red and white stripes,
- * a white mat, a thin red line round the photo, and two peppermints on the
- * corners, turned so their twists point out past the frame. It hangs
- * straight (Khai, 2026-12-17). Its colors are the stickers' fixed prop palette.
+ * The show's timing and order (spec 35): shuffled, 8 seconds a slide, the
+ * next 3 photos loaded ahead, a slow one passed over, two portraits in a row
+ * sharing a slide (S35-AC6, AC16, AC17, AC18).
  */
-function Frame({ entering, children }: { entering: boolean; children: ReactNode }) {
-  return (
-    <div className="absolute inset-0 grid place-items-center">
-      <div
-        className={cx(
-          entering && "motion-safe:animate-[gm-photo-in_1200ms_cubic-bezier(0.16,1,0.3,1)_both]",
-        )}
-      >
-        <div
-          data-frame="candy-cane"
-          className="relative rounded-[1vh] p-[2.6vh] shadow-2xl"
-          style={{
-            ...STICKER_PALETTE,
-            background:
-              "repeating-linear-gradient(-45deg, var(--sticker-red) 0 2.2vh, var(--sticker-white) 2.2vh 4.4vh)",
-          }}
-        >
-          <div className="rounded-[0.3vh] bg-[var(--sticker-white)] p-[2vh] shadow-[inset_0_0_0_1px_var(--sticker-fur-line)]">
-            <div className="ring-2 ring-[var(--sticker-red)]">{children}</div>
-          </div>
-          <Mint className="top-0 left-0 w-[13vh] -translate-x-1/2 -translate-y-1/2 -rotate-45" />
-          <Mint className="right-0 bottom-0 w-[12vh] translate-x-1/2 translate-y-1/2 -rotate-45" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * One photo in the frame: the whole photo, never cropped, over a soft blurred
- * copy of itself that fills the rest, so a portrait leaves no empty space
- * (Khai, 2026-12-19).
- */
-function Print({ photo }: { photo: Photo }) {
-  return (
-    <div className="relative min-w-0 overflow-hidden bg-black">
-      {/* eslint-disable-next-line @next/next/no-img-element -- Drive serves the photo; no Next image proxy (ADR-051). */}
-      <img
-        src={photo.src}
-        alt=""
-        aria-hidden="true"
-        referrerPolicy="no-referrer"
-        className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-[3vh] saturate-150"
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
-      <img
-        src={photo.src}
-        alt="A photo from the night"
-        referrerPolicy="no-referrer"
-        className="absolute inset-0 block h-full w-full object-contain"
-      />
-    </div>
-  );
-}
-
-/**
- * The frame's contents, always the same landscape size (S35-AC17): one photo,
- * or two portraits side by side with a strip of the white mat between them.
- */
-function Prints({ photos }: { photos: Photo[] }) {
-  return (
-    <div
-      data-prints={photos.length}
-      className={cx(
-        "grid h-[62vh] w-[58vw] gap-[2vh] bg-[var(--sticker-white)]",
-        photos.length > 1 && "grid-cols-2",
-      )}
-    >
-      {photos.map((p) => (
-        <Print key={p.id} photo={p} />
-      ))}
-    </div>
-  );
-}
-
-export function Slideshow({
-  photos,
-  hint = false,
-  random = Math.random,
-}: {
-  photos: Photo[] | null;
-  hint?: boolean;
-  /** The shuffle's source of chance; tests pass their own. */
-  random?: Random;
-}) {
+function useShow(photos: Photo[] | null, random: Random): ShowState {
   const reduced = useReducedMotion();
   const [show, setShow] = useState<Show>(() =>
     syncShow({ list: null, queue: [], slide: null }, photos, random),
@@ -252,6 +131,7 @@ export function Slideshow({
   // A new list from the folder: bring the show in step (removed photos drop out, new ones join).
   if (show.list !== photos) setShow(syncShow(show, photos, random));
   const [prev, setPrev] = useState<Slide | null>(null);
+  const [history, setHistory] = useState<Slide[]>([]);
   const ratios = useRef(new Map<string, number | undefined>());
   const loading = useRef(new Map<string, Promise<void>>());
   const ready = useRef(new Set<string>());
@@ -292,6 +172,7 @@ export function Slideshow({
       if (!alive) return;
       const next = ahead.find((id) => ready.current.has(id));
       setPrev(slide);
+      setHistory((h) => [...h, slide].slice(-(STACK_DEPTH - 1)));
       setShow((s) =>
         advance(next === undefined ? s : { ...s, queue: promote(s.queue, next) }, ratioOf, random),
       );
@@ -307,14 +188,15 @@ export function Slideshow({
     };
   }, [show, byId, random]);
 
-  // The slide underneath goes once the new one has faded in.
+  // The new slide has landed once its drop is over.
   useEffect(() => {
     if (!prev) return;
     const t = setTimeout(
       () => {
         setPrev(null);
       },
-      reduced ? 0 : FADE_MS,
+      // A pair has landed once its second print has.
+      reduced ? 0 : DROP_MS + PAIR_DELAY_MS,
     );
     return () => {
       clearTimeout(t);
@@ -323,37 +205,226 @@ export function Slideshow({
 
   const photosOf = (s: Slide) =>
     s.ids.map((id) => byId.get(id)).filter((p): p is Photo => p !== undefined);
-  const current = show.slide ? photosOf(show.slide) : [];
+  const recent = [...history, ...(show.slide ? [show.slide] : [])]
+    .map((s) => ({ key: s.key, photos: photosOf(s) }))
+    .filter((s) => s.photos.length > 0);
+  return { recent, entering: prev !== null && !reduced };
+}
 
-  if (current.length === 0)
-    return (
-      <div className="relative h-full" aria-live="polite">
-        <Frame entering={false}>
-          <div className="grid aspect-[4/3] h-[54vh] content-center justify-items-center gap-[1.5vh] p-[4vh] text-center text-gm-tile-present-ink">
-            {photos && (
-              <>
-                <p className="m-0 font-gm-display text-[6vh] leading-none font-bold">
-                  Photos coming soon
-                </p>
-                {hint && <p className="m-0 text-[2.4vh]">Add photos to the Drive folder.</p>}
-              </>
-            )}
-          </div>
-        </Frame>
-      </div>
-    );
+/** The photo's alt text; only the newest slide's prints have it, the rest are decoration. */
+const ALT = "A photo from the night";
 
-  const under = prev && !reduced && prev.key !== show.slide?.key ? photosOf(prev) : [];
+/** Each slide's tilt and offset, in turn: a stack that looks dropped by hand, never in a line. */
+const LIE = [
+  { tilt: -4, dx: -3, dy: -1 },
+  { tilt: 3, dx: 2.5, dy: 0.8 },
+  { tilt: -2, dx: -1, dy: 1.6 },
+  { tilt: 5, dx: 3.2, dy: -1.2 },
+  { tilt: -3.5, dx: -2.2, dy: 1 },
+  { tilt: 2, dx: 1, dy: -1.8 },
+];
+
+/** The second print of a pair leans its own way, a little more than the first. */
+const PAIR_TILT = [4, -5, 3, -3.5, 5.5, -2.5];
+
+type Corner = "tl" | "tr" | "br" | "bl";
+
+/** Where each corner's strip sits, and its angle square across the corner. */
+const CORNER: Record<Corner, { place: string; shift: string; angle: number }> = {
+  tl: { place: "top-0 left-0", shift: "-50%, -50%", angle: -45 },
+  tr: { place: "top-0 right-0", shift: "50%, -50%", angle: 45 },
+  br: { place: "right-0 bottom-0", shift: "50%, 50%", angle: -45 },
+  bl: { place: "bottom-0 left-0", shift: "-50%, 50%", angle: 45 },
+};
+
+/** A small stable number from a photo id and a salt, so a print is taped the same way every time. */
+function hash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/**
+ * Which corners of a print are taped, and how each strip is turned: two, three
+ * or all four corners, each strip within 12 degrees of square across its corner
+ * (Khai, 2026-12-19), all seeded by the photo so the stack never looks stamped.
+ */
+export function tapeFor(id: string): { corner: Corner; turn: number }[] {
+  const h = hash(id);
+  const count = 2 + (h % 3);
+  const skip = (["tl", "tr", "br", "bl"] as const)[(h >>> 4) % 4] ?? "tl";
+  const corners: Corner[] =
+    count === 4
+      ? ["tl", "tr", "br", "bl"]
+      : count === 3
+        ? (["tl", "tr", "br", "bl"] as const).filter((c) => c !== skip)
+        : (h >>> 8) % 2 === 0
+          ? ["tl", "br"]
+          : ["tr", "bl"];
+  return corners.map((corner) => ({ corner, turn: (hash(id + corner) % 25) - 12 }));
+}
+
+/**
+ * A short strip of candy-cane washi tape across one corner of a print, half on
+ * the border and half off, like photo-corner tape: red and white stripes on
+ * thin, slightly see-through paper (the stickers' fixed prop palette, so it
+ * stays red and white in every theme).
+ */
+function CornerTape({ corner, turn }: { corner: Corner; turn: number }) {
+  const { place, shift, angle } = CORNER[corner];
   return (
-    <div className="relative h-full">
-      {under.length > 0 && prev && (
-        <Frame key={`slide-${String(prev.key)}`} entering={false}>
-          <Prints photos={under} />
-        </Frame>
+    <span
+      aria-hidden="true"
+      data-tape={corner}
+      className={cx(
+        "absolute z-10 h-[2.2vh] w-[7vh] opacity-90 shadow-[0_0.2vh_0.4vh_rgb(0_0_0/0.25)]",
+        place,
       )}
-      <Frame key={`slide-${String(show.slide?.key ?? 0)}`} entering={prev !== null && !reduced}>
-        <Prints photos={current} />
-      </Frame>
+      style={{
+        transform: `translate(${shift}) rotate(${String(angle + turn)}deg)`,
+        background:
+          "repeating-linear-gradient(-45deg, var(--sticker-red) 0 0.8vh, var(--sticker-white) 0.8vh 1.6vh)",
+        // Torn ends, like tape pulled off the roll.
+        clipPath:
+          "polygon(0 8%, 3% 0, 97% 4%, 100% 0, 98% 50%, 100% 100%, 96% 94%, 2% 100%, 0 92%, 2% 50%)",
+      }}
+    />
+  );
+}
+
+/**
+ * One print: the photo in its own shape, never cropped, as big as the table
+ * allows, in a white border with a deeper bottom edge.
+ */
+function Print({
+  photo,
+  tilt,
+  pair,
+  newest,
+  dropping,
+  delayed,
+  dim,
+}: {
+  photo: Photo;
+  tilt: number;
+  pair: boolean;
+  newest: boolean;
+  dropping: boolean;
+  /** The second of a pair lands half a second after the first (Khai, 2026-12-19: "one two drop"). */
+  delayed: boolean;
+  dim: number;
+}) {
+  return (
+    <figure
+      className={cx(
+        "relative m-0 shrink-0 bg-[var(--sticker-white)] p-[1.4vh] pb-[6vh] shadow-[0_2.5vh_5vh_rgb(0_0_0/0.55)]",
+        // 900 ms: DROP_MS.
+        dropping && "motion-safe:animate-[gm-print-drop_900ms_cubic-bezier(0.2,0.9,0.3,1.15)_both]",
+      )}
+      style={
+        {
+          "--tilt": `${String(tilt)}deg`,
+          "--dx": "0vw",
+          "--dy": "0vh",
+          transform: "rotate(var(--tilt))",
+          filter: dim > 0 ? `brightness(${String(1 - dim * 0.12)})` : undefined,
+          animationDelay: delayed ? `${String(PAIR_DELAY_MS)}ms` : undefined,
+        } as CSSProperties
+      }
+    >
+      {tapeFor(photo.id).map((t) => (
+        <CornerTape key={t.corner} corner={t.corner} turn={t.turn} />
+      ))}
+      {/* eslint-disable-next-line @next/next/no-img-element -- Drive serves the photo (ADR-051). */}
+      <img
+        src={photo.src}
+        alt={newest ? ALT : ""}
+        aria-hidden={newest ? undefined : "true"}
+        referrerPolicy="no-referrer"
+        className={cx(
+          "block h-auto w-auto",
+          pair ? "max-h-[66vh] max-w-[27vw]" : "max-h-[69vh] max-w-[56vw]",
+        )}
+      />
+    </figure>
+  );
+}
+
+/**
+ * The slideshow (S35-AC19): prints dropped onto a table. Each slide lands as a
+ * white-bordered print in the photo's own shape, a little tilted, taped at the
+ * corners, on top of the last few (newest on top); two portraits in a row land
+ * as a pair, side by side and overlapping a little, each at its own tilt, the
+ * second half a second after the first. Under reduced motion each is simply there.
+ */
+export function Slideshow({
+  photos,
+  hint = false,
+  random = Math.random,
+}: {
+  photos: Photo[] | null;
+  hint?: boolean;
+  /** The shuffle's source of chance; tests pass their own. */
+  random?: Random;
+}) {
+  const { recent, entering } = useShow(photos, random);
+  const top = recent.at(-1)?.key;
+  return (
+    <div
+      className="relative h-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,var(--color-gm-surface-raised),var(--color-gm-bg)_75%)]"
+      style={STICKER_PALETTE as CSSProperties}
+    >
+      {top === undefined ? (
+        <div className="grid h-full place-items-center text-center" aria-live="polite">
+          {photos && (
+            <div className="grid gap-[1.5vh]">
+              <p className="m-0 font-gm-display text-[6vh] leading-none font-bold">
+                Photos coming soon
+              </p>
+              {hint && (
+                <p className="m-0 text-[2.4vh] text-gm-text-muted">
+                  Add photos to the Drive folder.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        recent.map(({ key, photos: shot }, i, all) => {
+          const lie = LIE[key % LIE.length] ?? { tilt: 0, dx: 0, dy: 0 };
+          const newest = key === top;
+          const pair = shot.length > 1;
+          return (
+            <div
+              key={`slide-${String(key)}`}
+              data-prints={shot.length}
+              className="absolute inset-0 grid place-items-center"
+              style={{ zIndex: i }}
+            >
+              <div
+                className={cx("flex items-center", pair && "-space-x-[2.5vw]")}
+                // A pair already spans the table, so it strays from the middle half as far.
+                style={{
+                  transform: `translate(${String(pair ? lie.dx / 2 : lie.dx)}vw, ${String(lie.dy)}vh)`,
+                }}
+              >
+                {shot.map((p, k) => (
+                  <Print
+                    key={p.id}
+                    photo={p}
+                    tilt={k === 0 ? lie.tilt : (PAIR_TILT[key % PAIR_TILT.length] ?? 3)}
+                    pair={pair}
+                    newest={newest}
+                    dropping={newest && entering}
+                    delayed={k === 1}
+                    dim={all.length - 1 - i}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })
+      )}
     </div>
   );
 }
