@@ -183,6 +183,41 @@ body {
   }
 }
 
+/* The TV slideshow's other looks (spec 35, 2026-12-19): a slide fades in, its photo drifts in slowly. */
+@keyframes gm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gm-ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+
+/* A print drops onto the table, settling at its tilt. */
+@keyframes gm-print-drop {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) - 14vh)) rotate(calc(var(--tilt) * -2))
+      scale(1.15);
+  }
+  65% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--tilt)) scale(1);
+  }
+}
+
 /* Picture puzzles (specs 21, 22): the last piece drops in, then a ripple shows the whole photo. */
 @keyframes gm-piece-in {
   from {

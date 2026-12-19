@@ -111,7 +111,7 @@ export function useSlideshowPhotos(slug: string): Photo[] | null {
  * A wrapped peppermint, tucked over a corner of the frame (Khai, 2026-12-17:
  * "candy cane border and mints"). A prop, so it keeps its real colors.
  */
-function Mint({ className }: { className: string }) {
+export function Mint({ className }: { className: string }) {
   return (
     <svg
       viewBox="-80 -48 160 96"
@@ -235,16 +235,35 @@ function Prints({ photos }: { photos: Photo[] }) {
   );
 }
 
-export function Slideshow({
-  photos,
-  hint = false,
-  random = Math.random,
-}: {
-  photos: Photo[] | null;
-  hint?: boolean;
-  /** The shuffle's source of chance; tests pass their own. */
-  random?: Random;
-}) {
+/** What a look needs from the show: the slide up now, the one fading out, and the recent ones. */
+export type ShowState = {
+  /** The photos up now; empty until the folder's list has a photo. */
+  current: Photo[];
+  /** The slide's count, for keys and for varying each slide's motion. */
+  key: number;
+  /** The slide fading out underneath, for a cross-fade; empty when none. */
+  under: Photo[];
+  underKey: number;
+  /** Whether the slide up now is fading in over another. */
+  entering: boolean;
+  /** The last few slides, oldest first, ending with the one up now (for a stack of prints). */
+  recent: { key: number; photos: Photo[] }[];
+  /** Width over height of photos loaded so far. */
+  ratioOf: (id: string) => number | undefined;
+};
+
+/** How many slides `recent` keeps. */
+export const RECENT = 4;
+
+/**
+ * The show's timing and order (spec 35), for any look: shuffled, 8 seconds a
+ * slide, the next 3 photos loaded ahead, a slow one passed over (S35-AC6,
+ * AC16, AC18). With `pairs`, two portraits in a row share a slide (S35-AC17).
+ */
+export function useShow(
+  photos: Photo[] | null,
+  { random = Math.random, pairs = true }: { random?: Random; pairs?: boolean } = {},
+): ShowState {
   const reduced = useReducedMotion();
   const [show, setShow] = useState<Show>(() =>
     syncShow({ list: null, queue: [], slide: null }, photos, random),
@@ -252,6 +271,7 @@ export function Slideshow({
   // A new list from the folder: bring the show in step (removed photos drop out, new ones join).
   if (show.list !== photos) setShow(syncShow(show, photos, random));
   const [prev, setPrev] = useState<Slide | null>(null);
+  const [history, setHistory] = useState<Slide[]>([]);
   const ratios = useRef(new Map<string, number | undefined>());
   const loading = useRef(new Map<string, Promise<void>>());
   const ready = useRef(new Set<string>());
@@ -285,13 +305,14 @@ export function Slideshow({
       loading.current.set(id, p);
       return p;
     };
-    const ratioOf = (id: string) => ratios.current.get(id);
+    const ratioOf = (id: string) => (pairs ? ratios.current.get(id) : undefined);
     const all = ahead.map(load);
     let alive = true;
     const go = () => {
       if (!alive) return;
       const next = ahead.find((id) => ready.current.has(id));
       setPrev(slide);
+      setHistory((h) => [...h, slide].slice(-(RECENT - 1)));
       setShow((s) =>
         advance(next === undefined ? s : { ...s, queue: promote(s.queue, next) }, ratioOf, random),
       );
@@ -305,7 +326,7 @@ export function Slideshow({
       alive = false;
       clearTimeout(t);
     };
-  }, [show, byId, random]);
+  }, [show, byId, random, pairs]);
 
   // The slide underneath goes once the new one has faded in.
   useEffect(() => {
@@ -324,6 +345,33 @@ export function Slideshow({
   const photosOf = (s: Slide) =>
     s.ids.map((id) => byId.get(id)).filter((p): p is Photo => p !== undefined);
   const current = show.slide ? photosOf(show.slide) : [];
+  const key = show.slide?.key ?? 0;
+  const under = prev && !reduced && prev.key !== key ? photosOf(prev) : [];
+  const recent = [...history, ...(show.slide ? [show.slide] : [])]
+    .map((s) => ({ key: s.key, photos: photosOf(s) }))
+    .filter((s) => s.photos.length > 0);
+  return {
+    current,
+    key,
+    under,
+    underKey: prev?.key ?? -1,
+    entering: prev !== null && !reduced,
+    recent,
+    ratioOf: (id) => ratios.current.get(id),
+  };
+}
+
+export function Slideshow({
+  photos,
+  hint = false,
+  random = Math.random,
+}: {
+  photos: Photo[] | null;
+  hint?: boolean;
+  /** The shuffle's source of chance; tests pass their own. */
+  random?: Random;
+}) {
+  const { current, key, under, underKey, entering } = useShow(photos, { random });
 
   if (current.length === 0)
     return (
@@ -343,15 +391,14 @@ export function Slideshow({
       </div>
     );
 
-  const under = prev && !reduced && prev.key !== show.slide?.key ? photosOf(prev) : [];
   return (
     <div className="relative h-full">
-      {under.length > 0 && prev && (
-        <Frame key={`slide-${String(prev.key)}`} entering={false}>
+      {under.length > 0 && (
+        <Frame key={`slide-${String(underKey)}`} entering={false}>
           <Prints photos={under} />
         </Frame>
       )}
-      <Frame key={`slide-${String(show.slide?.key ?? 0)}`} entering={prev !== null && !reduced}>
+      <Frame key={`slide-${String(key)}`} entering={entering}>
         <Prints photos={current} />
       </Frame>
     </div>
