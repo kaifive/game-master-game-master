@@ -362,7 +362,7 @@ export const holiday2026: EventConfig = {
             answer: "Audrey Tran",
             picture:
               "https://drive.google.com/thumbnail?id=1o9boePJgfJJsdn84mEZW9iCdRt02T_ST&sz=w1920",
-            pointAt: { x: 58, y: 40, from: "upper-right" },
+            pointAt: { x: 54, y: 29, from: "upper-right" },
           },
           {
             id: "jeff",
@@ -370,7 +370,7 @@ export const holiday2026: EventConfig = {
             answer: "Jeff Sinor",
             picture:
               "https://drive.google.com/thumbnail?id=1-HNpc_8Z3oNqX78XFdKb2wHioahdpryL&sz=w1920",
-            pointAt: { x: 79, y: 27, from: "upper-right" },
+            pointAt: { x: 80, y: 23, from: "upper-right" },
           },
           {
             id: "elizabeth",
@@ -378,7 +378,7 @@ export const holiday2026: EventConfig = {
             answer: "Elizabeth Le",
             picture:
               "https://drive.google.com/thumbnail?id=1P1H5b6jZJTv9FjmYPk5TI1yXfGdAO2I-&sz=w1920",
-            pointAt: { x: 67, y: 33, from: "upper-right" },
+            pointAt: { x: 66, y: 15, from: "upper-right" },
           },
           {
             id: "joshua",
@@ -402,7 +402,7 @@ export const holiday2026: EventConfig = {
             answer: "Danny Tu",
             picture:
               "https://drive.google.com/thumbnail?id=1JQZjw3uY66kTcZU_yjBC-n03-fd1mCT_&sz=w1920",
-            pointAt: { x: 72, y: 40, from: "upper-right" },
+            pointAt: { x: 80, y: 20, from: "upper-right" },
           },
         ],
       },
