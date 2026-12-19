@@ -129,6 +129,28 @@ const LIE = [
 const PAIR_TILT = [4, -5, 3, -3.5, 5.5, -2.5];
 
 /**
+ * A short strip of candy-cane washi tape holding the print's top edge: red and
+ * white stripes on thin, slightly see-through paper (the stickers' fixed prop
+ * palette, so it stays red and white in every theme).
+ */
+function Tape({ tilt }: { tilt: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute -top-[1.6vh] left-1/2 z-10 h-[3.4vh] w-[12vh] opacity-85 shadow-[0_0.3vh_0.6vh_rgb(0_0_0/0.25)]"
+      style={{
+        transform: `translateX(-50%) rotate(${String(tilt)}deg)`,
+        background:
+          "repeating-linear-gradient(-45deg, var(--sticker-red) 0 0.9vh, var(--sticker-white) 0.9vh 1.8vh)",
+        // Torn ends, like tape pulled off the roll.
+        clipPath:
+          "polygon(0 8%, 3% 0, 97% 4%, 100% 0, 98% 50%, 100% 100%, 96% 94%, 2% 100%, 0 92%, 2% 50%)",
+      }}
+    />
+  );
+}
+
+/**
  * One print: the photo in its own shape, never cropped, as big as the table
  * allows, in a white border with a deeper bottom edge.
  */
@@ -138,6 +160,7 @@ function Polaroid({
   pair,
   newest,
   dropping,
+  delayed,
   dim,
 }: {
   photo: Photo;
@@ -145,12 +168,14 @@ function Polaroid({
   pair: boolean;
   newest: boolean;
   dropping: boolean;
+  /** The second of a pair lands half a second after the first (Khai, 2026-12-19: "one two drop"). */
+  delayed: boolean;
   dim: number;
 }) {
   return (
     <figure
       className={cx(
-        "m-0 shrink-0 bg-[var(--sticker-white)] p-[1.4vh] pb-[6vh] shadow-[0_2.5vh_5vh_rgb(0_0_0/0.55)]",
+        "relative m-0 shrink-0 bg-[var(--sticker-white)] p-[1.4vh] pb-[6vh] shadow-[0_2.5vh_5vh_rgb(0_0_0/0.55)]",
         dropping && "motion-safe:animate-[gm-print-drop_900ms_cubic-bezier(0.2,0.9,0.3,1.15)_both]",
       )}
       style={
@@ -160,9 +185,11 @@ function Polaroid({
           "--dy": "0vh",
           transform: "rotate(var(--tilt))",
           filter: dim > 0 ? `brightness(${String(1 - dim * 0.12)})` : undefined,
+          animationDelay: delayed ? "500ms" : undefined,
         } as CSSProperties
       }
     >
+      <Tape tilt={tilt > 0 ? -5 : 4} />
       {/* eslint-disable-next-line @next/next/no-img-element -- Drive serves the photo (ADR-051). */}
       <img
         src={photo.src}
@@ -202,6 +229,8 @@ export function PolaroidShow({
       className="relative h-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,var(--color-gm-surface-raised),var(--color-gm-bg)_75%)]"
       style={STICKER_PALETTE as CSSProperties}
     >
+      {/* One peppermint left on the table, under the prints (Khai, 2026-12-19). */}
+      <Mint className="bottom-[5vh] left-[4vh] w-[14vh] rotate-[24deg]" />
       {show.recent.map(({ key, photos: shot }, i, all) => {
         const lie = LIE[key % LIE.length] ?? { tilt: 0, dx: 0, dy: 0 };
         const newest = key === top;
@@ -228,6 +257,7 @@ export function PolaroidShow({
                   pair={pair}
                   newest={newest}
                   dropping={newest && show.entering}
+                  delayed={k === 1}
                   dim={all.length - 1 - i}
                 />
               ))}
