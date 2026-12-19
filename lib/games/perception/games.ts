@@ -37,7 +37,7 @@ export const STAFF_ANSWER_MS: Record<Level, number> = { 1: 15_000, 2: 12_000, 3:
 export const staffangleCore: PerceptionCore<AngleTask, number> = {
   type: "staffangle",
   name: "Staff Angle",
-  demo: "Turn the staff to the angle, by eye!",
+  demo: "Turn the staff to the angle on the screen, by eye!",
   timeout: "Out of time? What's on your phone goes in.",
   instructions: [
     "The screen says an angle, like 35°.",
@@ -91,7 +91,7 @@ const FRACTIONS: Record<1 | 2, [number, number][]> = {
 export const ribbonCore: PerceptionCore<RibbonTask, number> = {
   type: "ribbon",
   name: "Cut the Ribbon",
-  demo: "Cut the ribbon at the right spot!",
+  demo: "Cut the ribbon where the screen says, by eye!",
   timeout: "Out of time? What's on your phone goes in.",
   instructions: [
     "The screen says how far along to cut, like 1/3.",

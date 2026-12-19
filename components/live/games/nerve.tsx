@@ -246,29 +246,35 @@ export const auctionRenderer: LiveRenderer = {
 /** A stocking, drawn: a sock with a white cuff, holding its find. */
 export function Stocking({ found, className }: { found: Opened | null; className?: string }) {
   const coal = found?.kind === "coal";
+  const label = found && found.kind !== "bank" ? (coal ? "Coal" : `+${String(found.value)}`) : null;
   return (
+    // The label is drawn in the stocking itself, centered on its leg, so it sits
+    // right whatever the size (Khai, 2026-12-19: "don't seem to be center").
     <span className={cx("relative inline-grid place-items-center", className)}>
       <svg
         viewBox="0 0 80 100"
-        aria-hidden="true"
-        className="col-start-1 row-start-1 h-full w-full"
+        aria-hidden={label ? undefined : true}
+        className="aspect-[4/5] h-full w-auto overflow-visible"
       >
         <path
           d="M18 18h40v42c0 4 1 6 4 9l8 8c7 7 2 20-8 19H36c-11 0-18-8-18-19z"
           fill={coal ? "var(--gm-tile-absent)" : "var(--gm-accent)"}
         />
         <rect x="14" y="6" width="48" height="16" rx="3" fill="var(--gm-tile-present)" />
+        {label && (
+          <text
+            x="38"
+            y="52"
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={label.length > 3 ? 15 : 18}
+            fill={coal ? "var(--gm-tile-absent-ink)" : "var(--gm-text-on-accent)"}
+            className="font-gm-display font-bold"
+          >
+            {label}
+          </text>
+        )}
       </svg>
-      {found && found.kind !== "bank" && (
-        <span
-          className={cx(
-            "relative col-start-1 row-start-1 mt-[30%] ml-[-10%] font-gm-display font-bold",
-            coal ? "text-gm-tile-absent-ink" : "text-gm-text-on-accent",
-          )}
-        >
-          {found.kind === "coal" ? "Coal" : `+${String(found.value)}`}
-        </span>
-      )}
     </span>
   );
 }

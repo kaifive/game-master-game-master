@@ -67,7 +67,7 @@ function view(s: To21State, _c: unknown, { role, now }: ViewCtx) {
 
 const game: ShowdownGame<C, To21State> = {
   content: Content,
-  demo: "Add 1, 2 or 3. Make exactly 21 to win!",
+  demo: "Every team adds to one count. Make exactly 21 to win!",
   timeout: "Out of time? 10 seconds, or you add 1.",
   rounds: (_c, teams) => lapRounds(teams),
   deal: (c, { round, teams, startsAt }) => ({

@@ -148,6 +148,24 @@ describe("captain and member phones (spec 24)", () => {
     expect(send).toHaveBeenCalledWith("tap");
   });
 
+  test("S24-AC4: at the intro the captain's phone says it's the controller and what to do on it", () => {
+    wrap(
+      <LivePanel
+        view={active({
+          you: { teamId: "t1", captain: true },
+          session: { ...active().session, step: "intro", round: 0 },
+        })}
+        serverNow={() => 0}
+        send={vi.fn()}
+        busy={false}
+        error={null}
+        renderers={{ tap: { ...stand, you: "Tap Stop here when your team says so." } }}
+      />,
+    );
+    expect(screen.getByText("You're the controller")).toBeInTheDocument();
+    expect(screen.getByText("Tap Stop here when your team says so.")).toBeInTheDocument();
+  });
+
   test("S24-AC3: other phones show Watch the TV with their team's points, and no controls", () => {
     wrap(
       <LivePanel
@@ -440,15 +458,26 @@ describe("the TV (spec 24)", () => {
     vi.useRealTimers();
   });
 
-  test("S24-AC4: the demo shows the room in front of the TV, someone calling out an answer, and says it goes in on the captain's phone", () => {
+  test("S24-AC4: beside the demo, the team's phone shows the answer going in and Sent, and the line says it goes in on the captain's phone", () => {
     wrap(
       <DemoFrame
-        renderer={{ ...stand, say: "7!", how: "Your captain puts it in on their phone." }}
+        renderer={{
+          ...stand,
+          phone: { top: "How many?", field: "7", keys: ["6", "7", "8"], tap: 1 },
+          how: "Your captain puts it in on their phone.",
+        }}
         line="Count them."
       />,
     );
-    expect(screen.getByText("7!")).toBeInTheDocument();
+    const phone = screen.getByTestId("demo-phone");
+    expect(phone).toHaveTextContent("Your team's phone");
+    expect(phone).toHaveTextContent("How many?");
+    expect(phone).toHaveTextContent("Sent");
+    expect(within(phone).getByText("7", { selector: "[data-field]" })).toBeInTheDocument();
+    expect(phone.querySelector("[data-tapped]")).toHaveTextContent("7");
     expect(screen.getByText("Your captain puts it in on their phone.")).toBeInTheDocument();
+    // No drawn people calling out answers any more (Khai, 2026-12-19).
+    expect(screen.queryByText("7!")).toBeNull();
   });
 
   const rows = standingsRows(

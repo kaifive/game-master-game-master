@@ -235,7 +235,7 @@ function Controller({ view, game, serverNow, revealed, send, busy }: LiveControl
   );
 }
 
-/** Five presents drift across; someone in the room calls out the count (S24-AC4). */
+/** Five presents drift across, then the TV asks how many (S24-AC4). */
 function Demo({ still }: { still: boolean }) {
   return (
     // The presents fly in and out past the demo screen's edges: clipped on purpose.
@@ -257,6 +257,15 @@ function Demo({ still }: { still: boolean }) {
           />
         ))}
       </div>
+      {/* Once they've flown past, the TV asks, as the real round does. */}
+      <span
+        className={cx(
+          "absolute inset-0 grid place-items-center font-gm-display text-[0.8em] font-bold",
+          still ? "hidden" : "opacity-0 motion-safe:animate-[gm-demo-answer_5s_linear_infinite]",
+        )}
+      >
+        How many presents?
+      </span>
     </div>
   );
 }

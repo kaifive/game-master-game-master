@@ -311,6 +311,105 @@ body {
 }
 
 /*
+ * The team's phone beside each demo (Khai, 2026-12-19): the answer box
+ * changes as the finger taps at 55%, the button lights, then Sent covers the
+ * screen until the loop starts again. One loop is --gm-demo-loop long.
+ */
+@keyframes gm-phone-before {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes gm-phone-after {
+  0%,
+  55% {
+    opacity: 0;
+  }
+  56%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes gm-phone-press {
+  0%,
+  52% {
+    opacity: 0;
+  }
+  55%,
+  66% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes gm-phone-ink {
+  0%,
+  52% {
+    color: var(--gm-tile-present-ink);
+  }
+  55%,
+  66% {
+    color: var(--gm-text-on-accent);
+  }
+  70%,
+  100% {
+    color: var(--gm-tile-present-ink);
+  }
+}
+
+@keyframes gm-phone-finger {
+  0%,
+  38% {
+    opacity: 0;
+    transform: translate(60%, 90%) scale(1.3);
+  }
+  48% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.15);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.9);
+  }
+  62% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.05);
+  }
+  68%,
+  100% {
+    opacity: 0;
+    transform: translate(40%, 80%) scale(1.3);
+  }
+}
+
+@keyframes gm-phone-sent {
+  0%,
+  68% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  72%,
+  94% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/*
  * Tailwind v4 leaves buttons with the arrow cursor; anything tappable shows the
  * hand, so the host can tell what's clickable in Controls (Khai, 2026-11-24).
  */

@@ -223,7 +223,7 @@ export function litCount(
 
 const game: ShowdownGame<C, PathState> = {
   content: Content,
-  demo: "Remember the path, then cross it!",
+  demo: "Watch the path light up, then cross it one step at a time!",
   timeout: "Out of time? 5 seconds a step, or you're out.",
   rounds: (_c, teams) => lapRounds(teams),
   deal: (c, { seed, round, teams, startsAt }) => {
