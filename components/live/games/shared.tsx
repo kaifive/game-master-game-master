@@ -328,6 +328,7 @@ export function Reveal({
                       {points > 0 && (
                         <span
                           aria-hidden="true"
+                          data-allow-overlap=""
                           className="pointer-events-none absolute -top-[2vh] font-gm-display text-[clamp(1.6rem,4.6vh,3.4rem)] font-bold text-gm-tile-correct opacity-0 motion-safe:animate-[gm-burst_1400ms_var(--gm-ease-out)_both]"
                           style={{ animationDelay: `${String(300 + i * POINTS_STAGGER_MS)}ms` }}
                         >

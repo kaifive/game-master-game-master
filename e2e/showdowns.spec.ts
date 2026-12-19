@@ -22,9 +22,9 @@ test("S11-AC1 S11-AC4 S24-AC1 S24-AC3 S24-AC9 S25-AC1 S26-AC2 S12-AC1 S12-AC3: F
 
   // Start: the TV switches to the Showdown screen and plays the demo (S24-AC9, S24-AC4).
   await page.getByRole("button", { name: "Start Fly-by Count" }).click();
-  await expect(tv.getByRole("heading", { name: "Fly-by Count" })).toBeVisible();
   // The TV's first time on the Showdown screen tonight: the teams come on first, then the demo (S24-AC12).
   await expect(tv.getByRole("list", { name: "Teams in this showdown" })).toBeVisible();
+  await expect(tv.getByRole("heading", { name: "Fly-by Count" })).toBeVisible({ timeout: 15_000 });
   await expect(tv.getByText(/Count the presents as they fly past/)).toBeVisible({
     timeout: 15_000,
   });

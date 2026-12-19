@@ -68,7 +68,11 @@ export function EventLibrary({ events, games }: { events: LibraryEvent[]; games:
                   <p className="m-0 text-sm text-gm-text-muted">{facts(e)}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Link href={`/admin/${e.slug}`} className={adminButtonLook("primary")}>
+                  <Link
+                    href={`/admin/${e.slug}`}
+                    aria-label={`Open Controls for ${e.name}`}
+                    className={adminButtonLook("primary")}
+                  >
                     Open Controls
                   </Link>
                   {/* Every TV link in admin opens in a new tab (S33-AC6). */}

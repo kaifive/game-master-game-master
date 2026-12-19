@@ -5,8 +5,10 @@ import type { Page } from "@playwright/test";
  * sideways scroll, anything off screen or cut off by a box that hides its
  * overflow, and text drawn over other text. Mark something clipped on purpose
  * (a demo's flakes falling in) with `data-allow-clip`. Anything in a box that
- * scrolls, anything visually hidden for screen readers (`.sr-only`), and
- * messages that flash over a screen (role=status), are left out.
+ * scrolls, anything visually hidden for screen readers (`.sr-only`),
+ * messages that flash over a screen (role=status), and flourishes that float
+ * over a card on purpose (`data-allow-overlap`, such as a "+50" burst), are
+ * left out.
  */
 export async function layoutProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -62,7 +64,9 @@ export async function layoutProblems(page: Page): Promise<string[]> {
       }
     }
     // A message that flashes over the board on purpose ("Not in the word list") is a status.
-    const texts = items.filter((el) => hasText(el) && !el.closest("[role=status], [aria-live]"));
+    const texts = items.filter(
+      (el) => hasText(el) && !el.closest("[role=status], [aria-live], [data-allow-overlap]"),
+    );
     for (let i = 0; i < texts.length; i++)
       for (let j = i + 1; j < texts.length; j++) {
         const a = texts[i];

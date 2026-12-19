@@ -77,7 +77,7 @@ test("S23-AC2: the game library lists every built game, for admins only", async 
   await page.goto("/admin/games");
   await expect(page.getByLabel("Passphrase")).toBeVisible();
   await signIn(page);
-  await page.getByRole("link", { name: "Game library →" }).click();
+  await page.getByRole("link", { name: /Game library/ }).click();
   await expect(page.getByRole("heading", { name: "Games", exact: true })).toBeVisible();
   const games = page.getByRole("list", { name: "Games" });
   // 14 solo games, 11 showdowns (specs 25 to 27; Color Count merged into Fly-by, ADR-043),
