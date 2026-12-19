@@ -1128,35 +1128,53 @@ export function Controls({
       {error}
     </p>
   );
+  // End the night, on the dashboard and the TV, Showdowns and End of night sections, saying
+  // just what it does and that Reopen undoes it (QA round G, Khai: "I have no idea what
+  // happens then").
   const statusCard = (
     <Card title="The night">
-      <div className="flex flex-wrap items-center gap-3">
-        <StatusBadge status={view.status} />
+      <div className="grid gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusBadge status={view.status} />
+          {view.status === "live" ? (
+            <Confirm
+              label="End the night"
+              sure="Yes, end it"
+              disabled={busy}
+              onConfirm={() => {
+                run({ action: "end" });
+              }}
+            />
+          ) : (
+            <Confirm
+              label="Reopen"
+              sure="Yes, reopen it"
+              tone="primary"
+              disabled={busy}
+              onConfirm={() => {
+                run({ action: "reopen" });
+              }}
+            />
+          )}
+        </div>
         {view.status === "live" ? (
-          <Confirm
-            label="End the night"
-            sure="Yes, end it"
-            disabled={busy}
-            onConfirm={() => {
-              run({ action: "end" });
-            }}
-          />
+          <div className="grid gap-2 text-sm text-pretty">
+            <p className="m-0">
+              <span className="font-bold">For the finale:</span> put the Leaderboard on the TV first
+              to play the reveal (teams in third, second, then first), then end the night.
+            </p>
+            <p className="m-0 text-gm-text-muted">
+              Ending puts <span className="font-bold text-gm-text">Champions!</span> on the TV with
+              the winning team&apos;s dressed-up selfie, closes the solo games and joining, and ends
+              a running showdown. Nothing is deleted: Reopen puts everything back.
+            </p>
+          </div>
         ) : (
-          <Confirm
-            label="Reopen"
-            sure="Yes, reopen it"
-            tone="primary"
-            disabled={busy}
-            onConfirm={() => {
-              run({ action: "reopen" });
-            }}
-          />
+          <p className="m-0 text-sm text-pretty text-gm-text-muted">
+            The night has ended: the TV shows the Champions finale, and games and joining are
+            closed. Reopen to carry on: scores, teams and photos are all still here.
+          </p>
         )}
-        <p className="m-0 text-sm text-pretty text-gm-text-muted">
-          {view.status === "live"
-            ? "Games are open. Ending closes them and puts the champions on the TV."
-            : "Games are closed and the final standings show."}
-        </p>
       </div>
     </Card>
   );
@@ -1194,6 +1212,7 @@ export function Controls({
         <>
           <Links links={link("tv", "photos")} />
           <LiveControls slug={slug} show="screens" photosUrl={photosUrl} />
+          {statusCard}
         </>
       )}
 
@@ -1324,6 +1343,7 @@ export function Controls({
           ) : (
             <p className="m-0 text-gm-text-muted">This event has no showdowns.</p>
           )}
+          {statusCard}
         </>
       )}
 

@@ -127,6 +127,7 @@ Solo games opens on **How the games are going**: tiles for players playing (of a
     - **Show all N guesses** on a Guessing Jar.
     - **Hide checked in** (already a switch).
     Buttons stay buttons when they do something or fetch a list (Show photos, Refresh, Start, the raffle's steps). **End the night** and **Reopen** stay buttons too: ending is an event the room sees (the finale), not a setting.
+23. **The night card, where you need it** (Khai: "the end the night button should be somewhere more accessible… I don't want to end and clear the night"). The night card (status, End the night or Reopen, both asking twice) shows on the dashboard, End of night, **TV** and **Showdowns**. While live it says: "For the finale: put the Leaderboard on the TV first to play the reveal (teams in third, second, then first), then end the night." and "Ending puts **Champions!** on the TV with the winning team's dressed-up selfie, closes the solo games and joining, and ends a running showdown. Nothing is deleted: Reopen puts everything back." Once ended: "The night has ended: the TV shows the Champions finale, and games and joining are closed. Reopen to carry on: scores, teams and photos are all still here."
 
 ## Data
 
@@ -209,6 +210,7 @@ hard to set up, and the showdown dropdown hard to use. So:
 - [x] AC-22: In the admin Check-in section a guest's allergies show as only the ⚠️, with the words as its tooltip and in a bubble on a tap.
 - [x] AC-23: Players sort by score, highest first (the default), or by name.
 - [x] AC-24: Standings, Teams open and a jar's full list are switches; Teams open asks once more; the Standings card has no rule above its first switch.
+- [x] AC-25: The night card shows in TV, Showdowns, End of night and the dashboard, says ending shows Champions and deletes nothing, and once ended offers Reopen saying scores, teams and photos are still there.
 - [x] AC-21: The events library shows each event's name, status and what it holds, with Open Controls and the TV link (new tab), and the game library with its count.
 
 ## Tests

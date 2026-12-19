@@ -137,6 +137,23 @@ describe("Controls", () => {
     expect(sent.at(-1)).toEqual({ action: "reopen" });
   });
 
+  test("S33-AC25: End the night is in the TV and Showdowns sections too, saying what it does and that Reopen undoes it", () => {
+    server(() => ({ status: 200, json: { status: "live", players } }));
+    for (const section of ["tv", "showdowns", "end", "dashboard"] as const) {
+      const { unmount } = controls("live", section);
+      const night = within(screen.getByRole("region", { name: "The night" }));
+      expect(night.getByRole("button", { name: "End the night" })).toBeInTheDocument();
+      expect(night.getByText(/Champions/)).toBeInTheDocument();
+      expect(night.getByText(/Nothing is deleted/)).toBeInTheDocument();
+      expect(night.getByText(/Reopen/)).toBeInTheDocument();
+      unmount();
+    }
+    controls("ended", "tv");
+    const night = within(screen.getByRole("region", { name: "The night" }));
+    expect(night.getByRole("button", { name: "Reopen" })).toBeInTheDocument();
+    expect(night.getByText(/scores, teams and photos are all still here/)).toBeInTheDocument();
+  });
+
   test("S07-AC3: lists players with points and restarts, and finds them by name", async () => {
     server(() => ({ status: 200, json: { status: "live", players } }));
     controls("live", "players");
