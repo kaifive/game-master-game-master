@@ -140,7 +140,7 @@ test("S17-AC6: Guessing Jar is scored from Controls, and the points reach the ph
   browser,
 }) => {
   await joinAndOpen(page, "Guessing Jar");
-  await page.getByLabel("How many candies are in the jar?").fill("300");
+  await page.getByLabel("Guess how many gummy bears are in the jar!").fill("300");
   await page.getByRole("button", { name: "Lock in my guess" }).click();
   await page.getByRole("button", { name: "Yes, lock it in" }).click();
   await expect(page.getByRole("region", { name: "Your score" })).toContainText(
@@ -160,7 +160,7 @@ test("S17-AC6: Guessing Jar is scored from Controls, and the points reach the ph
   await admin.getByLabel("Real count").fill("300");
   await admin.getByRole("button", { name: /Release (the scores|them again)/ }).click();
   await admin.getByRole("button", { name: "Yes, the jar has 300" }).click();
-  await expect(admin.getByRole("list", { name: "Closest guesses for Guessing Jar" })).toBeVisible();
+  await expect(admin.getByRole("list", { name: "Winners for Guessing Jar" })).toBeVisible();
 
   await page.goto("/holiday-2026/play/guessing-jar");
   await expect(page.getByRole("region", { name: "Your score" })).toContainText(

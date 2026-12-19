@@ -72,10 +72,11 @@ export function PhoneLeaderboard({ slug }: { slug: string }) {
               <LeaderboardRow
                 key={r.id}
                 rank={r.rank}
-                // Said in words too, so gold isn't the only sign it's you.
-                name={r.id === playerId ? `${r.nickname} (you)` : r.nickname}
+                // The highlight shows it's you; the row says "(you)" to screen readers only (Khai, 2026-12-19).
+                name={r.nickname}
                 score={r.points}
                 highlight={r.id === playerId}
+                you={r.id === playerId}
               />
             ))}
             {me && !inTop && (

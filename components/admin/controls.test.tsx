@@ -433,13 +433,20 @@ describe("Controls teams", () => {
     expect(sent).toEqual([{ action: "board", phones: false }]);
   });
 
-  test("S17-AC3: the jar card loads guesses, scores the real count after a confirm, and lists the closest", async () => {
+  test("S17-AC3: the jar card fills in the answer, shows the three closest, lists every guess sorted, and releases the scores", async () => {
+    const guess = (nickname: string, g: number, points: number | null = null) => ({
+      nickname,
+      guess: g,
+      off: Math.abs(g - 183),
+      points,
+    });
     const jar = {
       gameId: "guessing-jar",
       title: "Guessing Jar",
-      guesses: 2,
+      guesses: 4,
       actual: null,
-      closest: [],
+      answer: 183,
+      ranked: [guess("Mai", 180), guess("Bao", 190), guess("Kim", 150), guess("Lan", 400)],
     };
     server((body) => ({
       status: 200,
@@ -451,10 +458,12 @@ describe("Controls teams", () => {
           body.action === "scoreJar"
             ? {
                 ...jar,
-                actual: 300,
-                closest: [
-                  { nickname: "Mai", guess: 300, points: 100 },
-                  { nickname: "Bao", guess: 400, points: 33 },
+                actual: 183,
+                ranked: [
+                  guess("Mai", 180, 97),
+                  guess("Bao", 190, 92),
+                  guess("Kim", 150, 64),
+                  guess("Lan", 400, 33),
                 ],
               }
             : jar,
@@ -474,17 +483,40 @@ describe("Controls teams", () => {
     );
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Show guesses" }));
-    expect(await screen.findByText(/Guessing Jar: 2 guesses/)).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Real count"), "300");
+    expect(
+      await screen.findByText("Guessing Jar: 4 guesses · the answer is 183"),
+    ).toBeInTheDocument();
+    // The top three, closest first, before the reveal.
+    const top = screen.getByRole("list", { name: "Closest so far for Guessing Jar" });
+    expect(
+      within(top)
+        .getAllByRole("listitem")
+        .map((l) => l.textContent),
+    ).toEqual(["1stMai180 · off by 3", "2ndBao190 · off by 7", "3rdKim150 · off by 33"]);
+    // Every guess, sorted however the host likes.
+    await user.click(screen.getByRole("button", { name: "Show all 4 guesses" }));
+    const every = screen.getByRole("list", { name: "Every guess for Guessing Jar" });
+    await user.click(screen.getByRole("button", { name: "Name" }));
+    expect(
+      within(every)
+        .getAllByRole("listitem")
+        .map((l) => l.textContent.slice(0, 3)),
+    ).toEqual(["Bao", "Kim", "Lan", "Mai"]);
+    await user.click(screen.getByRole("button", { name: "Guess" }));
+    expect(within(every).getAllByRole("listitem")[3]).toHaveTextContent("Lan");
+    // The real count is filled in from the event file.
+    expect(screen.getByLabelText("Real count")).toHaveValue("183");
     await user.click(screen.getByRole("button", { name: "Release the scores" }));
-    await user.click(screen.getByRole("button", { name: "Yes, the jar has 300" }));
-    const closest = await screen.findByRole("list", { name: "Closest guesses for Guessing Jar" });
-    expect(closest).toHaveTextContent("Mai guessed 300 · 100 points");
+    await user.click(screen.getByRole("button", { name: "Yes, the jar has 183" }));
+    const winners = await screen.findByRole("list", { name: "Winners for Guessing Jar" });
+    expect(within(winners).getAllByRole("listitem")[0]).toHaveTextContent(
+      "1stMai180 · off by 3 · 97 pts",
+    );
     // The section's dashboard loads its numbers on its own first (S33-AC18).
     expect(sent).toEqual([
       { action: "stats" },
       { action: "jars" },
-      { action: "scoreJar", gameId: "guessing-jar", actual: 300 },
+      { action: "scoreJar", gameId: "guessing-jar", actual: 183 },
     ]);
   });
 

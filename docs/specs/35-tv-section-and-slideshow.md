@@ -35,7 +35,7 @@ folder; nothing else is needed (ADR-051).
 ### Slideshow
 
 7. The event file names the Drive folder: `photosFolder`, a folder link or id. The folder must be shared as "anyone with the link can view".
-8. The server reads the folder's public listing page (no key, ADR-051) and keeps the images in it (by file type: jpeg, png, heic, webp, gif), in the folder's order, skipping sub-folders, videos and other files. The list is cached for 60 seconds, so 1 TV or 10 reading it costs Drive one read a minute.
+8. The server reads the folder's public listing page (no key, ADR-051) and keeps the images in it (by file type: jpeg, png, heic, webp, gif), in the folder's order, skipping videos and other files. Then it reads the sub-folders, two levels down, and adds their images after the folder's own (Khai, 2026-12-19), at most 12 folders in all; so a Google Form's "(File responses)" folder, with its folder per question, can be moved into the photos folder. The list is cached for 60 seconds, so 1 TV or 10 reading it costs Drive one read a minute.
 9. If Drive can't be read (down, or the page changed), the last list read since the server started is used; with none, the slideshow shows its empty state. A broken read is logged.
 10. Each photo is shown from Drive's own image address at up to 1920 px wide, so photos cost no Vercel or Firebase bandwidth.
 11. The TV shows one photo at a time, **8 seconds** each, looping. It cross-fades between photos (at once under reduced motion) and loads the next photo before showing it, so a slow photo never shows half drawn; a photo still loading after 15 seconds is shown anyway.
@@ -51,9 +51,14 @@ folder; nothing else is needed (ADR-051).
 18. **The TV's views menu.** On a signed-in TV, the holly in the banner is a button that opens the views menu: Slideshow, Leaderboard, Showdowns, Raffle, the current one checked. Mid-round only the showdown can be picked ("Other views after this round"). The corner host bar keeps only the current screen's own controls: the raffle's Start, Stop, Claimed and Not here on the Raffle screen; Next and End early on the Showdown screen while one runs; nothing on the slideshow or leaderboard.
 19. **Controls' TV section:** the cards are in the order Slideshow, Leaderboard, Showdown, Raffle, and the card itself is the switch ("Tap to show"); the current one says "On the TV". The Showdowns section's "TV shows" switch is Slideshow or Showdown.
 
+### Party day (Khai, 2026-12-19)
+
+20. **Portrait photos stand tall.** A photo fits within 62% of the page's height and 58% of its width, so a landscape photo keeps its size and a portrait one stands taller; the peppermints are a little smaller so they stay on screen.
+21. **Guests send photos through a Google Form.** The event file names it (`photoForm`, the form's link). Controls' TV section, and the dashboard's links, show a "Send a photo (for guests)" link card with Open, Copy and a QR code; the TV doesn't show it. The form has one File upload question (images only); Google makes guests sign in to upload. Its "(File responses)" folder goes inside the photos folder, so new photos join the loop within 2 minutes (behavior 8 and 12).
+
 ## Data
 
-- `content/events/*.ts`: `photosFolder?: string` (Drive folder link or id). Server only: not in `PublicEvent`.
+- `content/events/*.ts`: `photosFolder?: string` (Drive folder link or id) and `photoForm?: string` (the form's link). Server only: not in `PublicEvent`.
 - Live state `screen` gains `"slideshow"` (RTDB `live/{slug}.screen`). An older stored value still reads as before.
 
 ## Routes and real-time
@@ -91,6 +96,7 @@ folder; nothing else is needed (ADR-051).
 - [x] AC-12: The leaderboard shows no QR code and no latest points.
 - [x] AC-13: In the team phase the leaderboard reveals the top players, then the teams third, second and first, each after a pause.
 - [x] AC-14: In Controls' TV section, tapping a screen's card shows it on the TV.
+- [x] AC-15: With a `photoForm` in the event file, Controls shows a "Send a photo" link card with its QR code; the TV doesn't.
 
 ## Tests
 

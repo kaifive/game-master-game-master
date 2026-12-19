@@ -13,7 +13,7 @@ Two games about the Nova Wushu logo (`public/events/nova-wushu-logo.png`, from K
 ### Color Matcher (`color`)
 
 1. Content: a `target` color (hex) and a `prompt`. The phone never sees the target before locking in.
-2. A color wheel (tap or drag: around the wheel picks the shade, toward the edge makes it stronger) and a large live swatch; **Lock in this color** sends it (Khai, 2026-11-10: easier than red, green and blue sliders; the wheel also works by keyboard and screen reader as two sliders). There is no brightness slider (QA F13, 2026-12-18): the wheel is drawn at the target's brightness, which the phone is sent (to two places), so only the shade and its strength are picked. The difference is the distance between the two points on the color wheel, its radius counting 1. Within 0.05 earns all the points, falling to 0 at 0.55: a quarter off on strength earns about 60%, 20° off in shade about 65%, and 45° off almost nothing. (Before: the gap on a brightness slider counted the same as the wheel, within 0.04 to 0.5; before that, CIEDE2000.) Replayable when the event is.
+2. A color wheel (tap or drag: around the wheel picks the shade, toward the edge makes it stronger) and a large live swatch; **Lock in this color** sends it (Khai, 2026-11-10: easier than red, green and blue sliders; the wheel also works by keyboard and screen reader as two sliders). There is no brightness slider (QA F13, 2026-12-18): the wheel is drawn at the target's brightness, which the phone is sent (to two places), so only the shade and its strength are picked. The difference is the distance between the two points on the color wheel, its radius counting 1. Within 0.03 earns all the points, falling to 0 at 0.4 (tightened 2026-12-19, Khai: harder without brightness): 10° off in shade earns about 77%, 20° off about 46%, 30° off about 15%, 40° off nothing, and a quarter off on strength about 41%. (Briefly 0.05 to 0.55; before that the gap on a brightness slider counted the same as the wheel, within 0.04 to 0.5; before that, CIEDE2000.) Replayable when the event is.
 3. The result shows the match as a percentage. In a replayable event it doesn't show the logo's color, so a replay can't just copy it; otherwise it shows yours and the logo's.
 
 ### Quick Draw (`draw`)
@@ -39,7 +39,7 @@ Two games about the Nova Wushu logo (`public/events/nova-wushu-logo.png`, from K
 ## Acceptance criteria
 
 - [x] AC-1: Color Matcher's target is validated and never sent to phones before the pick; only its brightness is, for drawing the wheel.
-- [x] AC-2: The wheel has no brightness slider; the pick scores all points within 0.05 of the target on the wheel, falling to 0 at 0.55, once per run; a replayable event never shows the target.
+- [x] AC-2: The wheel has no brightness slider; the pick scores all points within 0.03 of the target on the wheel, falling to 0 at 0.4, once per run; a replayable event never shows the target.
 - [x] AC-3: Quick Draw takes an untimed drawing, judged on the server, and is replayable when the event is.
 - [x] AC-4: The judge ignores size and position, ranks a faithful sketch above a rough one, and gives a circle alone or a scribble almost nothing.
 - [x] AC-5: Both games are in the party's event file and play end to end on a phone.

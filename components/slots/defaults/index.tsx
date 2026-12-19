@@ -299,6 +299,7 @@ export function LeaderboardRow({
   score,
   team,
   highlight,
+  you,
   podium,
 }: LeaderboardRowProps) {
   if (podium)
@@ -331,7 +332,8 @@ export function LeaderboardRow({
     );
   return (
     <li
-      aria-label={`${rank}. ${name}, ${fmt(score)} points`}
+      // The highlight shows it is you; a screen reader hears it in words.
+      aria-label={`${rank}. ${name}${you ? " (you)" : ""}, ${fmt(score)} points`}
       data-slot="leaderboard-row"
       className={cx(
         "grid grid-cols-[3rem_1fr_auto] items-center gap-3 border-b border-gm-border px-3 py-2",

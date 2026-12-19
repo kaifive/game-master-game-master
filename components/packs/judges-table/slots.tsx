@@ -423,12 +423,13 @@ const ROW = {
   },
 };
 
-function BoardRow({ rank, name, score, team, highlight, size = "md" }: LeaderboardRowProps) {
+function BoardRow({ rank, name, score, team, highlight, you, size = "md" }: LeaderboardRowProps) {
   const landed = useLanded(`row:${name}`, score, false);
   const look = ROW[size];
   return (
     <li
-      aria-label={`${rank}. ${name}, ${fmt(score)} points`}
+      // The highlight shows it is you; a screen reader hears it in words.
+      aria-label={`${rank}. ${name}${you ? " (you)" : ""}, ${fmt(score)} points`}
       data-slot="leaderboard-row"
       className={cx(
         "grid items-center gap-3 border-b border-gm-border px-2",

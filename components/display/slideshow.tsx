@@ -121,8 +121,8 @@ function Frame({ entering, children }: { entering: boolean; children: ReactNode 
           <div className="rounded-[0.3vh] bg-[var(--sticker-white)] p-[2vh] shadow-[inset_0_0_0_1px_var(--sticker-fur-line)]">
             <div className="ring-2 ring-[var(--sticker-red)]">{children}</div>
           </div>
-          <Mint className="top-0 left-0 w-[19vh] -translate-x-1/2 -translate-y-1/2 -rotate-45" />
-          <Mint className="right-0 bottom-0 w-[16vh] translate-x-1/2 translate-y-1/2 -rotate-45" />
+          <Mint className="top-0 left-0 w-[13vh] -translate-x-1/2 -translate-y-1/2 -rotate-45" />
+          <Mint className="right-0 bottom-0 w-[12vh] translate-x-1/2 translate-y-1/2 -rotate-45" />
         </div>
       </div>
     </div>
@@ -204,7 +204,7 @@ export function Slideshow({ photos, hint = false }: { photos: Photo[] | null; hi
       src={p.src}
       alt="A photo from the night"
       referrerPolicy="no-referrer"
-      className="block max-h-[58vh] max-w-[64vw] object-contain"
+      className="block max-h-[62vh] max-w-[58vw] object-contain"
     />
   );
   return (
