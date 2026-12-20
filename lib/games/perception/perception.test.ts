@@ -101,3 +101,20 @@ describe("perception solo (spec 28)", () => {
     expect(solo.view(s, {}, { now: s.startedAt })).toMatchObject({ done: true });
   });
 });
+
+describe("Staff Angle as a candy cane", () => {
+  it("S28-AC9: with look candycane the solo game's words and scene say candy cane, not staff", () => {
+    const game = perceptionSolo(staffangleCore);
+    const c = game.content.parse({ look: "candycane" });
+    const lines = game.instructions(c).lines.join(" ");
+    expect(lines).toContain("candy cane");
+    expect(lines).not.toMatch(/staff/i);
+    const s = game.create(c, 1, { now: 0 });
+    expect(game.view(s, c, { now: 1 }).scene).toMatchObject({ look: "candycane" });
+    // Left out, it's the staff as before.
+    const plain = game.content.parse({});
+    expect(
+      game.view(game.create(plain, 1, { now: 0 }), plain, { now: 1 }).scene,
+    ).not.toHaveProperty("look");
+  });
+});

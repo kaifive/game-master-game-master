@@ -36,8 +36,9 @@ export type StageProps = {
 /** The words a task asks with. */
 export function askFor(type: string, scene: unknown): string {
   if (type === "staffangle") {
-    const target = (scene as AngleScene | null)?.target;
-    return target === undefined ? "Set the staff" : `Set the staff at ${String(target)}°`;
+    const s = scene as AngleScene | null;
+    const what = s?.look === "candycane" ? "candy cane" : "staff";
+    return s?.target === undefined ? `Set the ${what}` : `Set the ${what} at ${String(s.target)}°`;
   }
   if (type === "flyby") return "How many presents?";
   if (type === "snowsum") return "What's the total?";
@@ -119,7 +120,12 @@ function AngleInput({
     <section aria-label="Your answer" className="grid gap-4">
       <Ask>{askFor("staffangle", scene)}</Ask>
       {timer}
-      <StaffDial angle={angle} onAngle={setAngle} max={scene.max ?? 180} />
+      <StaffDial
+        angle={angle}
+        onAngle={setAngle}
+        max={scene.max ?? 180}
+        cane={scene.look === "candycane"}
+      />
       <Send
         lockButton={lockButton}
         disabled={busy}

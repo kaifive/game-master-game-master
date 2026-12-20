@@ -123,6 +123,8 @@ export const EventConfig = z
     photosFolder: z.string().min(1).optional(),
     /** The Google Form guests send photos through (spec 35); Controls shows its QR code, the TV doesn't. */
     photoForm: z.url().optional(),
+    /** Games earn raffle entries and the phone says how many (spec 34); false for an event with no raffle (S34-AC9). */
+    raffle: z.boolean().optional(),
     /** Server-only: the guest list's Google Sheet (link or id, spec 36). Anyone with the link can read it. */
     guestSheet: z.string().min(1).optional(),
   })
@@ -135,5 +137,6 @@ export type PublicEvent = Omit<
   "joinCode" | "games" | "blockedNames" | "replayable" | "photosFolder" | "photoForm" | "guestSheet"
 > & {
   replayable: boolean;
+  raffle: boolean;
   games: Omit<GameConfig, "codes" | "content" | "instructions">[];
 };

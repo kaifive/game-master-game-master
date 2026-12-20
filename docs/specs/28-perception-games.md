@@ -99,6 +99,7 @@ rounds live in the live session (spec 11).
 - Retired with Lion Drum (ADR-044): AC-5, phone-timed taps.
 - [x] AC-6: The event file can run any perception game solo or as a showdown, and both appear in the game library.
 - [x] AC-7: A showdown round runs its full time: the phone sends the staff or the cut as it moves, so every team being in doesn't end the round early (Khai, 2026-12-19).
+- [x] AC-9: Solo Staff Angle can be dressed as a candy cane (content `look: "candycane"`, for crowds who don't know wushu; Khai, 2026-12-20): a red-and-white striped cane with a hook, and every line says candy cane instead of staff.
 - [x] AC-8: Staff Angle's reveal on the TV shows each team's angle and its points, not how many percent close it was (Khai, 2026-12-19).
 
 ## Tests

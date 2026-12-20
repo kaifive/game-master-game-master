@@ -86,6 +86,7 @@ export function toPublicEvent(e: EventConfig): PublicEvent {
     name: e.name,
     ...(e.host ? { host: e.host } : {}),
     replayable: e.replayable === true,
+    raffle: e.raffle !== false,
     style: e.style,
     kind: e.kind,
     joinPolicy: e.joinPolicy,

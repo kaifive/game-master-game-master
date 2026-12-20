@@ -362,6 +362,11 @@ describe("S05-AC2 S03-AC3: the Leaderboard and Team tabs", () => {
 });
 
 describe("S08-AC7: sorting the games", () => {
+  test("S34-AC9: an event without a raffle doesn't show raffle entries under the games", () => {
+    expect(toPublicEvent(withoutOffGames(holiday2026)).raffle).toBe(true);
+    expect(toPublicEvent({ ...holiday2026, raffle: false }).raffle).toBe(false);
+  });
+
   test("S23-AC4 S23-AC5: the party's list leaves out its off games and ends with the one-play games", () => {
     // The app loads events without their off games (lib/events/registry.ts).
     const ids = hubRows(toPublicEvent(withoutOffGames(holiday2026)), "live", {}, null).map(
