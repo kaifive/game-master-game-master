@@ -260,7 +260,7 @@ function GameList({ event, status }: { event: PublicEvent; status: EventStatus }
         ))}
       </ul>
       {/* Under the games, so the games come first (Khai, 2026-12-18). */}
-      {device?.active && !loading && <RaffleEntries total={device.total} />}
+      {event.raffle && device?.active && !loading && <RaffleEntries total={device.total} />}
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "../random";
 import { NOVA_LOGO } from "./nova-logo";
+import { OBVIANT_LOGO } from "./obviant-logo";
 import { drawShare, matchOf, rasterize, type Point } from "./score";
 
 const N = NOVA_LOGO.size;
@@ -126,5 +127,13 @@ describe("Quick Draw's judge", () => {
     for (let y = 0; y < N; y += 2)
       for (let x = 0; x < N; x++) if (Math.hypot(x - 31.5, y - 31.5) <= 31) disc.push([[x, y]]);
     expect(drawShare(matchOf(disc, NOVA_LOGO))).toBeLessThan(0.2);
+  });
+  it("S18-AC12: the Obviant mark judges like the Nova logo: its own outline scores high, a circle or a scribble low", () => {
+    const own = OBVIANT_LOGO.edges.map((c): Point[] => [[c % N, Math.floor(c / N)]]);
+    expect(drawShare(matchOf(own, OBVIANT_LOGO))).toBeGreaterThan(0.9);
+    expect(drawShare(matchOf([circle(32, 32, 28)], OBVIANT_LOGO))).toBeLessThan(0.5);
+    const r = seededRandom(7);
+    const scribble = [Array.from({ length: 200 }, (): Point => [r() * 64, r() * 64])];
+    expect(drawShare(matchOf(scribble, OBVIANT_LOGO))).toBeLessThan(0.3);
   });
 });

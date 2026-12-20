@@ -40,9 +40,19 @@ export type SoloView = {
   done: boolean;
 };
 
+/**
+ * What the solo game can be dressed as: Staff Angle's staff as a candy cane,
+ * for crowds who don't know wushu (S28-AC9).
+ */
+const SoloContent = z.object({ look: z.enum(["staff", "candycane"]).optional() }).strict();
+type SoloContent = z.infer<typeof SoloContent>;
+const candy = (c: SoloContent) => c.look === "candycane";
+const dressed = (c: SoloContent, line: string) =>
+  candy(c) ? line.replace(/staff/g, "candy cane").replace(/Staff/g, "Candy cane") : line;
+
 export function perceptionSolo<T, A>(
   core: PerceptionCore<T, A>,
-): GameLogic<Record<string, never>, SoloState<T, A>, SoloView> {
+): GameLogic<SoloContent, SoloState<T, A>, SoloView> {
   const Move = z.object({ answer: core.answer });
 
   /** Records the current task's answer (or none) and starts the next after a pause. */
@@ -65,8 +75,11 @@ export function perceptionSolo<T, A>(
   };
 
   return {
-    content: z.object({}).strict(),
-    instructions: () => ({ title: "How to play", lines: core.instructions }),
+    content: SoloContent,
+    instructions: (c) => ({
+      title: "How to play",
+      lines: core.instructions.map((line) => dressed(c, line)),
+    }),
     create: (_c, seed, { now }) => ({
       tasks: LEVELS.reduce<T[]>((dealt, level) => {
         const base = (seed + Math.imul(level, 0x9e3779b1)) >>> 0;
@@ -90,7 +103,7 @@ export function perceptionSolo<T, A>(
         out = finish(out, null, deadline(out));
       return out;
     },
-    view(s, _c, { now }) {
+    view(s, c, { now }) {
       const task = s.tasks[s.at];
       const prevTask = s.tasks[s.at - 1];
       const prev = s.answers[s.at - 1];
@@ -129,7 +142,11 @@ export function perceptionSolo<T, A>(
         answerMs: core.answerMs(task),
         phase,
         // Only what this moment may show (S28-AC4).
-        scene: phase === "between" ? null : core.scene(task, phase === "show" ? "show" : "answer"),
+        scene: (() => {
+          if (phase === "between") return null;
+          const scene = core.scene(task, phase === "show" ? "show" : "answer");
+          return candy(c) && scene ? { ...scene, look: "candycane" } : scene;
+        })(),
         last,
         closeness: s.closeness,
         done: false,

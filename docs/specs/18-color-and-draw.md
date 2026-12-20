@@ -59,4 +59,5 @@ Two games about the Nova Wushu logo (`public/events/nova-wushu-logo.png`, from K
 - Showing drawings on the TV or in a recap (with photos, spec 13).
 - Votes on drawings.
 - [x] AC-11: Only outlines count: a colored-in or shaded logo scores like its outline, filling adds nothing, and a colored-in disc scores like a circle alone.
+- [x] AC-12: Quick Draw can be judged against the Obviant logo's mark (`reference: "obviant-logo"`, the two rounded squares without the word; Khai, 2026-12-20), the same way as the Nova logo: its own outline scores high, a circle or a scribble low.
 - [x] AC-9: With `ink`, the pen draws in that color on a white canvas; without it, the theme's pen on the theme's surface.

@@ -12,7 +12,8 @@ import { cx } from "@/lib/ui";
  */
 
 /** The angle to set, and how far the staff can turn this round (180, 360 or 540). */
-export type AngleScene = { target: number; max?: number };
+/** `look` dresses the staff as a candy cane (S28-AC9). */
+export type AngleScene = { target: number; max?: number; look?: "candycane" };
 export type RibbonScene = { label: string; at: number | null };
 
 /** A team's answer drawn on a scene at the reveal: its palette color and name. */
@@ -75,14 +76,36 @@ function Pole({
   width = 6,
   len = STAFF,
   at = PIVOT,
+  cane = false,
 }: {
   deg: number;
   color?: string;
   width?: number;
   len?: number;
   at?: Pivot;
+  /** A candy cane: white with red stripes and a hook at the far end (S28-AC9). */
+  cane?: boolean;
 }) {
   const end = tip(deg, len, at);
+  if (cane && !color) {
+    // The hook curls back from the tip, to the left of the way the cane points.
+    const hookR = 9;
+    const a = (deg * Math.PI) / 180;
+    const side = { x: r2(-Math.sin(a) * hookR * 2), y: r2(-Math.cos(a) * hookR * 2) };
+    const hook = `M${String(at.x)} ${String(at.y)}L${String(end.x)} ${String(end.y)}a${String(hookR)} ${String(hookR)} 0 0 0 ${String(side.x)} ${String(side.y)}`;
+    return (
+      <g strokeLinecap="round" fill="none">
+        <path d={hook} stroke="#fff" strokeWidth={width + 1} />
+        <path
+          d={hook}
+          stroke="var(--gm-danger)"
+          strokeWidth={width + 1}
+          strokeDasharray="5 5"
+          strokeLinecap="butt"
+        />
+      </g>
+    );
+  }
   const band = (from: number, to: number) => {
     const a = tip(deg, from, at);
     const b = tip(deg, to, at);
@@ -179,6 +202,7 @@ export function StaffDial({
   marks = [],
   max = 180,
   className,
+  cane = false,
 }: {
   angle: number | null;
   onAngle?: (deg: number) => void;
@@ -187,6 +211,8 @@ export function StaffDial({
   /** How far the staff can turn: 180 or 360 degrees (a full turn wraps). */
   max?: number;
   className?: string;
+  /** Drawn as a candy cane (S28-AC9). */
+  cane?: boolean;
 }) {
   const dragging = useRef(false);
   const full = max > 180;
@@ -211,7 +237,7 @@ export function StaffDial({
     <svg
       viewBox={`0 0 200 ${String(height)}`}
       role={onAngle ? "slider" : "img"}
-      aria-label={onAngle ? "The staff: drag to turn it" : "The staff"}
+      aria-label={`The ${cane ? "candy cane" : "staff"}${onAngle ? ": drag to turn it" : ""}`}
       aria-valuemin={onAngle ? 0 : undefined}
       aria-valuemax={onAngle ? max : undefined}
       aria-valuenow={onAngle && angle !== null ? angle : undefined}
@@ -275,14 +301,14 @@ export function StaffDial({
             strokeWidth={10}
             strokeLinecap="round"
           />
-          <Pole deg={target} len={len} at={at} />
+          <Pole deg={target} len={len} at={at} cane={cane} />
           <Star x={tip(target, len + 9, at).x} y={tip(target, len + 9, at).y} r={6} />
         </g>
       )}
       {angle !== null && target === undefined && (
         <>
           {full && <Sweep deg={angle} from={18} color="var(--gm-tile-correct)" width={2.5} />}
-          <Pole deg={angle} len={len} at={at} />
+          <Pole deg={angle} len={len} at={at} cane={cane} />
         </>
       )}
       {full ? (

@@ -1,15 +1,19 @@
 import { z } from "zod";
 import type { GameLogic, MoveResult } from "../model";
 import { NOVA_LOGO } from "./nova-logo";
+import { OBVIANT_LOGO } from "./obviant-logo";
 import { drawShare, matchOf, type Point, type Reference } from "./score";
 
 /** Quick Draw (spec 18): draw a shape from memory; the server judges how close it is. */
-export const REFERENCES: Record<string, Reference> = { "nova-logo": NOVA_LOGO };
+export const REFERENCES: Record<string, Reference> = {
+  "nova-logo": NOVA_LOGO,
+  "obviant-logo": OBVIANT_LOGO,
+};
 
 export const DrawContent = z
   .object({
     prompt: z.string().min(1).max(120).optional(),
-    reference: z.enum(["nova-logo"]).optional(),
+    reference: z.enum(["nova-logo", "obviant-logo"]).optional(),
     /** The pen's color, such as the logo's own (Khai, 2026-11-14); the canvas turns white like paper. */
     ink: z
       .string()
