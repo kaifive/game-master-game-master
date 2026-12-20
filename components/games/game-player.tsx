@@ -40,13 +40,17 @@ type Phase =
       play: PlayResponse | null;
       over: boolean;
       bestBefore: number;
+      /** When the play arrived (performance.now()), so a game's clock counts from then, not from when it shows. */
+      receivedAt?: number;
     }
   /** `hold`: the run just ended, but the game stays on screen for its last animation. */
-  | { kind: "playing"; play: PlayResponse; bestBefore: number; hold?: boolean }
+  | { kind: "playing"; play: PlayResponse; bestBefore: number; hold?: boolean; receivedAt?: number }
   | { kind: "error"; message: string };
 
 /** The wall clock, read when a reply lands (outside render). */
 const clockNow = () => Date.now();
+/** The page's own clock, for timing how long ago a view came (S28-AC11). */
+const perfNow = () => performance.now();
 
 /** How long the score card takes to flip up before the points fly. */
 const FLIP_MS = 600;
@@ -243,10 +247,11 @@ export function GamePlayer({
     for (const src of instructions.preload ?? []) preload(src, { as: "image" });
   }, [instructions.preload]);
 
-  const toPlaying = (play: PlayResponse, bestBefore: number): Phase => ({
+  const toPlaying = (play: PlayResponse, bestBefore: number, receivedAt?: number): Phase => ({
     kind: "playing",
     play,
     bestBefore: play.status === "finished" ? play.best : bestBefore,
+    ...(receivedAt === undefined ? {} : { receivedAt }),
   });
 
   /** From Start: a timed game counts 3-2-1 while its run starts on the server. */
@@ -265,10 +270,14 @@ export function GamePlayer({
       bestBefore: bestNow,
     });
     const res = await gamesApi.start(slug, gameId, await token(), playerId, again, COUNTDOWN_MS);
+    // The view's clock is from this moment, though it shows only when the 3-2-1 ends (S28-AC11).
+    const receivedAt = perfNow();
     setPhase((p) => {
       if (p.kind !== "countdown") return p;
       if (!res.ok) return { kind: "error", message: res.message };
-      return p.over ? toPlaying(res.data, p.bestBefore) : { ...p, play: res.data };
+      return p.over
+        ? toPlaying(res.data, p.bestBefore, receivedAt)
+        : { ...p, play: res.data, receivedAt };
     });
   };
 
@@ -450,7 +459,7 @@ export function GamePlayer({
               p.kind !== "countdown"
                 ? p
                 : p.play
-                  ? toPlaying(p.play, p.bestBefore)
+                  ? toPlaying(p.play, p.bestBefore, p.receivedAt)
                   : { ...p, over: true },
             );
           }}
@@ -494,6 +503,7 @@ export function GamePlayer({
             onMove={(m, options) => void move(m, options)}
             onTimeUp={() => void begin()}
             gameId={gameId}
+            {...(phase.receivedAt === undefined ? {} : { receivedAt: phase.receivedAt })}
             onPlay={showPlay}
           />
         )}

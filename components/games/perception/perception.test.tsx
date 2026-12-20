@@ -46,7 +46,8 @@ describe("perception games solo on the phone (spec 28)", () => {
     const { R } = play("staffangle", view);
     expect(screen.getByText("100% close")).toBeInTheDocument();
     expect(screen.getByText(`You said ${String(target)}°.`, { exact: false })).toBeInTheDocument();
-    expect(R.summary(view)).toBeNull();
+    // One round, so the run is done and the result line is that round (S28-AC10).
+    expect(R.summary(view)).toBe("100% close on average");
     expect(R.summary({ ...view, done: true, closeness: [1, 0.5, 0.75] })).toBe(
       "75% close on average",
     );
@@ -74,7 +75,7 @@ describe("the counting games solo on the phone (spec 30)", () => {
   test("S30-AC2: Snow Sum drops the snowflakes one at a time, and its pad can go below zero", () => {
     play("snowsum", soloView("snowsum", T0 + 200).view);
     expect(screen.getByText("Do the math!")).toBeInTheDocument();
-    play("snowsum", soloView("snowsum", T0 + 7500).view);
+    play("snowsum", soloView("snowsum", T0 + 9000).view);
     expect(screen.getByRole("button", { name: "Minus" })).toBeInTheDocument();
   });
 
@@ -88,6 +89,22 @@ describe("the counting games solo on the phone (spec 30)", () => {
     expect(after.onTimeUp).toHaveBeenCalledTimes(1);
     play("flyby", soloView("flyby", T0 + 4500).view);
     expect(screen.getAllByRole("button", { name: "Lock in" }).length).toBeGreaterThan(0);
+  });
+});
+
+describe("one round, drawn on time (Khai, 2026-12-20)", () => {
+  test("S28-AC11: with the presents sent before the start, the phone flies them on time and doesn't ask the server again at the start", () => {
+    const logic = gameLogic("flyby");
+    if (!logic) throw new Error("flyby");
+    const c = logic.content.parse({});
+    // Started with the 3-2-1 still to run: the run begins 3 s from now.
+    const s = logic.create(c, 7, { now: T0 + 3000 });
+    const view = logic.view(s, c, { now: T0 }) as PerceptionSoloView;
+    expect(view.phase).toBe("between");
+    const { onTimeUp } = play("flyby", { ...view, elapsed: 100 });
+    expect(screen.getByRole("img", { name: "Presents flying past" })).toBeInTheDocument();
+    expect(screen.queryByText(/^Round/)).toBeNull();
+    expect(onTimeUp).not.toHaveBeenCalled();
   });
 });
 

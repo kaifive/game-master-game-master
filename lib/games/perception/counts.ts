@@ -50,6 +50,17 @@ export const flybyCore: PerceptionCore<FlybyTask, number> = {
     const r = roundFor(FLYBY_ROUNDS, level);
     return { level, ms: r.ms, ...dealFormation(seed, r) };
   },
+  // Solo: round 3's crowd, but count them all (Khai, 2026-12-20).
+  solo: {
+    instructions: [
+      "Presents fly across the screen. Count them all!",
+      "Type how many you saw. The closer you are, the more you score.",
+    ],
+    deal(seed) {
+      const r = { ...roundFor(FLYBY_ROUNDS, 3), kinds: 1 };
+      return { level: 3, ms: r.ms, ...dealFormation(seed, r) };
+    },
+  },
   showMs: (t) => t.ms,
   answerMs: () => ANSWER_MS,
   answer: z.number().int(),
@@ -86,6 +97,13 @@ export const snowsumCore: PerceptionCore<SnowSumTask, number> = {
     "+ adds, − takes away, ×2 doubles. Keep the total in your head.",
     "Type the total. Exactly right scores full points, one off scores half.",
   ],
+  solo: {
+    instructions: [
+      "Start at 0. Snowflakes fall one at a time.",
+      "+ adds, − takes away, ×2 doubles. Keep the total in your head.",
+      "Type the total. The closer you are, the more you score.",
+    ],
+  },
   deal(seed, level) {
     const r = roundFor(SNOW_ROUNDS, level);
     const flakes = dealFlakes(seed, r.flakes, r.ops);

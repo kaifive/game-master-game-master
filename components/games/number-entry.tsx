@@ -82,14 +82,15 @@ export function NumberEntry({
     if (Math.abs(Number(next)) <= max && next.replace("-", "").length <= digits) setTyped(next);
   };
   const keyLook =
-    "grid min-h-16 place-items-center rounded-gm bg-gm-tile-present font-gm-display text-3xl font-bold text-gm-tile-present-ink shadow-md ring-1 ring-gm-border motion-safe:active:scale-[0.97] disabled:opacity-50";
+    "grid min-h-12 place-items-center rounded-gm bg-gm-tile-present font-gm-display text-3xl font-bold text-gm-tile-present-ink shadow-md ring-1 ring-gm-border motion-safe:active:scale-[0.97] disabled:opacity-50";
   return (
-    <section aria-label="Your answer" className="grid gap-4">
+    // Compact, so the pad and Lock in fit a phone with no scrolling (Khai, 2026-12-20).
+    <section aria-label="Your answer" className="grid gap-3">
       <div className="text-center text-xl font-bold text-balance">{prompt}</div>
       {timer}
       <output
         aria-label="Your number"
-        className="mx-auto grid h-24 w-40 place-items-center rounded-gm bg-gm-tile-present font-gm-display text-6xl font-bold text-gm-tile-present-ink tabular-nums shadow-md ring-1 ring-gm-border"
+        className="mx-auto grid h-16 w-36 place-items-center rounded-gm bg-gm-tile-present font-gm-display text-5xl font-bold text-gm-tile-present-ink tabular-nums shadow-md ring-1 ring-gm-border"
       >
         {typed === "" ? <span className="text-gm-tile-absent-ink">?</span> : typed}
       </output>
