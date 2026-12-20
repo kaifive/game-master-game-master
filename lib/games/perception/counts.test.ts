@@ -40,8 +40,9 @@ describe("the counting games solo (spec 30)", () => {
       const task = (gameLogic("flyby")?.create({}, seed, { now: T0 }) as { tasks: FlybyTask[] })
         .tasks[0];
       expect(task?.ask).toBeNull();
-      expect(task?.count).toBeGreaterThanOrEqual(FLYBY_ROUNDS[2]!.min);
-      expect(task?.count).toBeLessThanOrEqual(FLYBY_ROUNDS[2]!.max);
+      // Five fewer than round 3 (Khai, 2026-12-20: "too many items maybe like 5 less").
+      expect(task?.count).toBeGreaterThanOrEqual(FLYBY_ROUNDS[2]!.min - 5);
+      expect(task?.count).toBeLessThanOrEqual(FLYBY_ROUNDS[2]!.max - 5);
     }
   });
 

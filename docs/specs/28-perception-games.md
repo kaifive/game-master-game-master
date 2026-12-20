@@ -99,8 +99,8 @@ rounds live in the live session (spec 11).
 - Retired with Lion Drum (ADR-044): AC-5, phone-timed taps.
 - [x] AC-6: The event file can run any perception game solo or as a showdown, and both appear in the game library.
 - [x] AC-7: A showdown round runs its full time: the phone sends the staff or the cut as it moves, so every team being in doesn't end the round early (Khai, 2026-12-19).
-- [x] AC-10: A perception or counting game played solo is one task, the hardest (Khai, 2026-12-20: "only one round prob the last round that is the hardest"); Fly-by Count solo is round 3's crowd of presents, counting them all. Its instructions say so, and the phone shows no round count.
-- [x] AC-11: Before a solo task starts, its show's picture (the presents, the snowflakes) comes with the countdown, up to 4 s early, never the question or the answer, so the phone draws it the moment the countdown ends instead of fetching it then (Khai, 2026-12-20: "round 1 fly by laggy").
+- [x] AC-10: A perception or counting game played solo is one task, the hardest (Khai, 2026-12-20: "only one round prob the last round that is the hardest"); Fly-by Count solo is round 3's grid with five fewer presents (10 to 20), counting them all. After the answer the phone says what you said and what it was, with no "% close" (Khai, 2026-12-20). Its instructions say so, and the phone shows no round count.
+- [x] AC-11: Before a solo task starts, its show's picture (the presents, the snowflakes), or for a game answered straight away its ask (the angle, the cut), comes with the countdown, up to 4 s early, never the question or the answer, so the phone draws it the moment the countdown ends instead of fetching it then (Khai, 2026-12-20: "round 1 fly by laggy").
 - [x] AC-9: Solo Staff Angle can be dressed as a candy cane (content `look: "candycane"`, for crowds who don't know wushu; Khai, 2026-12-20): a red-and-white striped cane with a hook, and every line says candy cane instead of staff.
 - [x] AC-8: Staff Angle's reveal on the TV shows each team's angle and its points, not how many percent close it was (Khai, 2026-12-19).
 

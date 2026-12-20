@@ -114,3 +114,20 @@ describe("Staff Angle as a candy cane", () => {
     ).not.toHaveProperty("look");
   });
 });
+
+describe("answer-straight-away games before the start", () => {
+  it("S28-AC11: Staff Angle and Cut the Ribbon send their ask with the countdown, so the input shows the moment it ends", () => {
+    const T = 1_000_000;
+    const early = <Task>(core: PerceptionCore<Task, number>, content: object) => {
+      const game = perceptionSolo(core);
+      const c = game.content.parse(content);
+      const s = game.create(c, 5, { now: T + 3000 });
+      const before = game.view(s, c, { now: T });
+      expect(before.phase).toBe("between");
+      expect(before.scene).toEqual(game.view(s, c, { now: T + 3100 }).scene);
+      expect(game.view(s, c, { now: T - 2000 }).scene).toBeNull();
+    };
+    early(staffangleCore, { look: "candycane" });
+    early(ribbonCore, {});
+  });
+});

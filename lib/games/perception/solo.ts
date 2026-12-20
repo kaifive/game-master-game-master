@@ -141,11 +141,13 @@ export function perceptionSolo<T, A>(
         scene: (() => {
           // Before the start, a show's picture comes early (never the question or the
           // answer), so the phone draws it the moment the countdown ends (S28-AC11).
-          if (phase === "between")
-            return core.showMs(task) > 0 && elapsed >= -SHOW_AHEAD_MS
-              ? core.scene(task, "show")
-              : null;
-          const scene = core.scene(task, phase === "show" ? "show" : "answer");
+          // A game answered straight away sends its ask early too (S28-AC11).
+          if (phase === "between" && elapsed < -SHOW_AHEAD_MS) return null;
+          const upNext = core.showMs(task) > 0 ? "show" : "answer";
+          const scene = core.scene(
+            task,
+            phase === "between" ? upNext : phase === "show" ? "show" : "answer",
+          );
           return candy(c) && scene ? { ...scene, look: "candycane" } : scene;
         })(),
         last,
