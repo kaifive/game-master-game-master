@@ -44,8 +44,11 @@ function Task({
   onTimeUp,
   busy,
   type,
+  receivedAt,
 }: GameRendererProps & { type: string; view: PerceptionSoloView }) {
-  const [anchor] = useState(() => performance.now() - view.elapsed);
+  // The clock runs from when the view arrived: it may have come at the start of the
+  // 3-2-1 and only show now (S28-AC11).
+  const [anchor] = useState(() => (receivedAt ?? performance.now()) - view.elapsed);
   const clock = useCallback(() => performance.now() - anchor, [anchor]);
   useFrame(!view.done);
   const elapsed = clock();
@@ -54,12 +57,15 @@ function Task({
   const [answered, setAnswered] = useState(false);
   // The server sends what's next: Fly-by Count's question once the show ends, the
   // next task, or the timed-out view.
+  // The show's picture can come before the start (S28-AC11): then the phone just
+  // starts drawing it on time, rather than asking the server again at the start.
+  const early = view.phase === "between" && view.scene !== null;
   const due =
     !view.done &&
     !answered &&
-    (view.phase === "between"
+    (view.phase === "between" && !early
       ? elapsed >= 0
-      : view.phase === "show" && ASKS_AFTER_SHOW.has(type)
+      : (view.phase === "show" || early) && ASKS_AFTER_SHOW.has(type)
         ? elapsed >= view.showMs
         : elapsed > end + 150);
   useEffect(() => {
@@ -75,7 +81,7 @@ function Task({
     },
     [onMove, answered],
   );
-  if (view.phase === "between" || view.done)
+  if ((view.phase === "between" && !early) || view.done)
     return view.last ? <HowClose last={view.last} /> : null;
   if (elapsed > end)
     return (
@@ -101,9 +107,11 @@ function soloPlay(type: string) {
     const view = props.view as PerceptionSoloView;
     return (
       <section aria-label="Perception game" className="grid gap-3">
-        <p className="m-0 text-base font-bold text-gm-text-muted">
-          Round {Math.min(view.task, view.of)} of {view.of}
-        </p>
+        {view.of > 1 && (
+          <p className="m-0 text-base font-bold text-gm-text-muted">
+            Round {Math.min(view.task, view.of)} of {view.of}
+          </p>
+        )}
         <Task
           key={`${String(view.task)}:${view.phase}:${String(view.elapsed)}`}
           {...props}

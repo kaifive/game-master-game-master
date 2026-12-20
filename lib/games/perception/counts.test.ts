@@ -18,7 +18,8 @@ describe("the counting games solo (spec 30)", () => {
       if (!logic) throw new Error(type);
       const c = logic.content.parse({});
       const s = logic.create(c, 5, { now: T0 }) as { tasks: { level: number }[] };
-      expect(s.tasks.map((t) => t.level)).toEqual([1, 2, 3]);
+      // One round, the hardest (S28-AC10).
+      expect(s.tasks.map((t) => t.level)).toEqual([3]);
     }
     // The solo deal is the showdown's: the same rounds.
     for (const level of LEVELS)
@@ -34,32 +35,42 @@ describe("the counting games solo (spec 30)", () => {
     const kind = flybyCore.deal(4, 3);
     expect(kind.ask).not.toBeNull();
     expect(flybyCore.truth(kind)).toMatch(/^\d+ (red|white|green) presents$/);
-    // A solo run never repeats an answer round to round.
-    const solo = gameLogic("flyby");
-    for (let seed = 1; seed <= 60; seed++) {
-      const tasks = (solo?.create({}, seed, { now: T0 }) as { tasks: FlybyTask[] }).tasks;
-      expect(tasks[1]?.count).not.toBe(tasks[0]?.count);
-      expect(tasks[2]?.count).not.toBe(tasks[1]?.count);
+    // Solo Fly-by is round 3's crowd, but counting them all (Khai, 2026-12-20).
+    for (let seed = 1; seed <= 40; seed++) {
+      const task = (gameLogic("flyby")?.create({}, seed, { now: T0 }) as { tasks: FlybyTask[] })
+        .tasks[0];
+      expect(task?.ask).toBeNull();
+      expect(task?.count).toBeGreaterThanOrEqual(FLYBY_ROUNDS[2]!.min);
+      expect(task?.count).toBeLessThanOrEqual(FLYBY_ROUNDS[2]!.max);
     }
   });
 
-  it("S30-AC2: points are the game's points times the average closeness; no answer counts 0", () => {
+  it("S30-AC2: points are the game's points times the closeness; no answer counts 0", () => {
     const logic = gameLogic("flyby");
     if (!logic) throw new Error("flyby");
     const c = logic.content.parse({});
-    let s = logic.create(c, 2, { now: T0 }) as never;
-    const task = (n: number) => (s as { tasks: FlybyTask[] }).tasks[n] as FlybyTask;
-    const answer = (a: number, at: number) => {
-      const r = logic.move(s, c, { answer: a }, { now: at });
-      if (!r.ok) throw new Error(r.message);
-      s = r.state as never;
-    };
-    answer(task(0).count, T0 + task(0).ms + 100);
-    answer(task(1).count + 1, (s as { startedAt: number }).startedAt + task(1).ms + 100);
-    s = logic.tick(s, c, { now: (s as { startedAt: number }).startedAt + 60_000 }) as never;
-    expect(logic.isOver(s)).toBe(true);
-    const near = countCloseness(task(1).count + 1, task(1).count);
-    expect(logic.score(s, 90)).toBe(Math.round((90 * (1 + near + 0)) / 3));
+    const s = logic.create(c, 2, { now: T0 }) as never;
+    const task = (s as { tasks: FlybyTask[] }).tasks[0] as FlybyTask;
+    const r = logic.move(s, c, { answer: task.count + 1 }, { now: T0 + task.ms + 100 });
+    if (!r.ok) throw new Error(r.message);
+    expect(logic.isOver(r.state)).toBe(true);
+    expect(logic.score(r.state, 90)).toBe(
+      Math.round(90 * countCloseness(task.count + 1, task.count)),
+    );
+  });
+
+  it("S28-AC11: before the start, the show's picture comes up to 4 s early, never the question or the count", () => {
+    const logic = gameLogic("flyby");
+    if (!logic) throw new Error("flyby");
+    const c = logic.content.parse({});
+    const s = logic.create(c, 3, { now: T0 + 3000 });
+    const task = (s as { tasks: FlybyTask[] }).tasks[0] as FlybyTask;
+    expect(logic.view(s, c, { now: T0 })).toMatchObject({
+      phase: "between",
+      scene: { cells: task.cells },
+    });
+    expect(JSON.stringify(logic.view(s, c, { now: T0 }))).not.toContain('"count"');
+    expect(logic.view(s, c, { now: T0 - 2000 })).toMatchObject({ phase: "between", scene: null });
   });
 
   it("S30-AC3: nothing that gives the answer away shows outside the show", () => {

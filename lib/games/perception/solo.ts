@@ -1,6 +1,10 @@
 import { z } from "zod";
 import type { GameLogic, MoveResult } from "../model";
-import { LEVELS, type Level, type Phase, type PerceptionCore } from "./core";
+import { type Level, type Phase, type PerceptionCore } from "./core";
+
+const HARDEST: Level = 3;
+/** How early a show's picture comes, so the phone has it when the countdown ends (S28-AC11). */
+export const SHOW_AHEAD_MS = 4000;
 
 /**
  * A perception game as a solo game (spec 28, S28-AC2): three tasks, levels 1
@@ -78,19 +82,11 @@ export function perceptionSolo<T, A>(
     content: SoloContent,
     instructions: (c) => ({
       title: "How to play",
-      lines: core.instructions.map((line) => dressed(c, line)),
+      lines: (core.solo?.instructions ?? core.instructions).map((line) => dressed(c, line)),
     }),
     create: (_c, seed, { now }) => ({
-      tasks: LEVELS.reduce<T[]>((dealt, level) => {
-        const base = (seed + Math.imul(level, 0x9e3779b1)) >>> 0;
-        let task = core.deal(base, level);
-        // Never the same answer as the round before (Khai, 2026-11-24).
-        const last = dealt.at(-1);
-        const key = core.answerKey;
-        for (let i = 1; key && last && key(task) === key(last) && i < 20; i++)
-          task = core.deal(base + i, level);
-        return [...dealt, task];
-      }, []),
+      // One task, the hardest (Khai, 2026-12-20; S28-AC10).
+      tasks: [core.solo?.deal?.(seed) ?? core.deal(seed, HARDEST)],
       at: 0,
       startedAt: now,
       answers: [],
@@ -136,14 +132,19 @@ export function perceptionSolo<T, A>(
       return {
         task: s.at + 1,
         of: s.tasks.length,
-        level: (s.at + 1) as Level,
+        level: HARDEST,
         elapsed,
         showMs: core.showMs(task),
         answerMs: core.answerMs(task),
         phase,
         // Only what this moment may show (S28-AC4).
         scene: (() => {
-          if (phase === "between") return null;
+          // Before the start, a show's picture comes early (never the question or the
+          // answer), so the phone draws it the moment the countdown ends (S28-AC11).
+          if (phase === "between")
+            return core.showMs(task) > 0 && elapsed >= -SHOW_AHEAD_MS
+              ? core.scene(task, "show")
+              : null;
           const scene = core.scene(task, phase === "show" ? "show" : "answer");
           return candy(c) && scene ? { ...scene, look: "candycane" } : scene;
         })(),

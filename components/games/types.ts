@@ -12,6 +12,8 @@ export type GameRendererProps = {
   gameId?: string;
   /** Shows a play the server returned outside a move, such as after a photo upload. */
   onPlay?: (play: PlayResponse) => void;
+  /** When `view` arrived (performance.now()): a timed game counts from then, not from when it shows (S28-AC11). */
+  receivedAt?: number;
 };
 
 export type GameRenderer = {

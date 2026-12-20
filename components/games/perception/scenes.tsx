@@ -265,8 +265,12 @@ export function StaffDial({
         e.preventDefault();
       }}
       className={cx(
-        "block w-full rounded-gm bg-gm-surface ring-1 ring-gm-border",
+        "block rounded-gm bg-gm-surface ring-1 ring-gm-border",
+        onAngle && full ? null : "w-full",
         onAngle && "cursor-grab touch-none select-none active:cursor-grabbing",
+        // The square full-turn dial is sized to the screen's height, so Lock in shows
+        // without scrolling (Khai, 2026-12-20); its width follows, keeping drags true.
+        onAngle && full && "mx-auto w-[min(100%,calc(100dvh_-_24rem))]",
         className,
       )}
     >

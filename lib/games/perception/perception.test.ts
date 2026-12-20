@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LEVELS, type PerceptionCore } from "./core";
 import { PERCEPTION_CORES, RIBBON_WORDS, ribbonCore, staffangleCore } from "./games";
-import { FEEDBACK_MS, perceptionSolo } from "./solo";
+import { perceptionSolo } from "./solo";
 
 const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
 
@@ -77,28 +77,24 @@ describe("perception solo (spec 28)", () => {
   const T0 = 1_000_000;
   const solo = perceptionSolo(staffangleCore);
 
-  it("S28-AC2: three tasks at levels 1 to 3; each answer scores; no answer in time counts 0; points are the average closeness", () => {
+  it("S28-AC2 S28-AC10: solo is one task at the hardest level; its answer scores its closeness, no answer in time scores 0", () => {
     let s = solo.create({}, 4, { now: T0 });
-    expect(s.tasks.map((t) => t.level)).toEqual([1, 2, 3]);
-    const first = s.tasks[0]?.target ?? 0;
-    const r1 = solo.move(s, {}, { answer: first }, { now: T0 + 1000 });
-    if (!r1.ok) throw new Error(r1.message);
-    s = r1.state;
-    // While the last result shows, the view says how close it was.
+    expect(s.tasks.map((t) => t.level)).toEqual([3]);
+    const target = s.tasks[0]?.target ?? 0;
+    const r = solo.move(s, {}, { answer: target }, { now: T0 + 1000 });
+    if (!r.ok) throw new Error(r.message);
+    s = r.state;
+    expect(solo.isOver(s)).toBe(true);
+    expect(solo.score(s, 100)).toBe(100);
     expect(solo.view(s, {}, { now: T0 + 1100 })).toMatchObject({
-      phase: "between",
+      done: true,
       last: { closeness: 1 },
     });
-    // Task 2 times out.
-    s = solo.tick(s, {}, { now: T0 + 1000 + FEEDBACK_MS + 15_001 });
-    expect(s.closeness).toEqual([1, 0]);
-    const third = s.tasks[2]?.target ?? 0;
-    const r3 = solo.move(s, {}, { answer: third + 9 }, { now: s.startedAt + 500 });
-    if (!r3.ok) throw new Error(r3.message);
-    s = r3.state;
-    expect(solo.isOver(s)).toBe(true);
-    expect(solo.score(s, 100)).toBe(Math.round((100 * (1 + 0 + (18 / 25) ** 2)) / 3));
-    expect(solo.view(s, {}, { now: s.startedAt })).toMatchObject({ done: true });
+    const late = solo.tick(solo.create({}, 4, { now: T0 }), {}, { now: T0 + 60_000 });
+    expect(late.closeness).toEqual([0]);
+    expect(solo.score(late, 100)).toBe(0);
+    // The words fit one round: no rounds 2 and 3.
+    expect(solo.instructions({}).lines.join(" ")).not.toMatch(/rounds? [123]/i);
   });
 });
 

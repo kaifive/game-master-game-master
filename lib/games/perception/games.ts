@@ -45,6 +45,13 @@ export const staffangleCore: PerceptionCore<AngleTask, number> = {
     "Round 1 goes up to 180°, rounds 2 and 3 a full turn (360°). Past 360° it starts again from 0°.",
     "Within 2° scores full points; a few more off and they drop fast.",
   ],
+  solo: {
+    instructions: [
+      "The screen says an angle, like 35°.",
+      "Drag the staff round until you think it's right. It turns a full circle (360°).",
+      "Within 2° scores full points; a few more off and they drop fast.",
+    ],
+  },
   deal(seed, level) {
     const random = seededRandom(seed);
     const step = level === 1 ? 15 : level === 2 ? 5 : 1;
@@ -111,6 +118,13 @@ export const ribbonCore: PerceptionCore<RibbonTask, number> = {
     "Tap the ribbon where you'd cut it; tap again to move it.",
     "Lock it in. Spot on scores full points; a little off and they drop fast. Three cuts, each trickier.",
   ],
+  solo: {
+    instructions: [
+      "The screen says how far along to cut, as a percent (35%).",
+      "Tap the ribbon where you'd cut it; tap again to move it.",
+      "Lock it in. Spot on scores full points; a little off and they drop fast.",
+    ],
+  },
   deal(seed, level) {
     const random = seededRandom(seed);
     if (level === 3) {

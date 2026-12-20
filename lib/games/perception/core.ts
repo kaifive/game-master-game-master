@@ -43,6 +43,12 @@ export type PerceptionCore<T, A> = {
   claims?: (answer: A) => number;
   /** The answer as a number, so a solo run never repeats one round to round (Fly-by Count). */
   answerKey?: (task: T) => number;
+  /**
+   * The solo game is one task, the hardest (Khai, 2026-12-20: "only one round
+   * prob the last round"): its words, and its own deal where the hardest
+   * round isn't right alone (Fly-by Count counts them all). Left out, it deals level 3.
+   */
+  solo?: { instructions: string[]; deal?: (seed: number) => T };
   /** For ranking a showdown, lower is better; by default 1 minus closeness (Color Matcher ranks by its raw distance). */
   distance?: (task: T, answer: A) => number;
 };
