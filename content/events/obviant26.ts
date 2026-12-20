@@ -1,5 +1,6 @@
 import type { EventConfig, GameConfig } from "@/lib/events";
 import { holidayTrivia } from "./holiday-2026-trivia";
+import { obviantTrivia } from "./obviant26-trivia";
 
 /**
  * Obviant Holiday Arcade (Khai, 2026-12-20): the holiday solo games shared
@@ -36,6 +37,45 @@ export const obviant26: EventConfig = {
   raffle: false,
   games: [
     solo("trivia", "trivia", "Holiday Trivia", holidayTrivia),
+    solo("obviant-trivia", "trivia", "Obviant Trivia", obviantTrivia),
+    // Obviant's world (Khai, 2026-12-20): defense acquisition, contracting and data.
+    // Every answer is in the game's dictionary.
+    solo("secret-word", "word", "Secret Word", {
+      answers: [
+        "AWARD",
+        "FUNDS",
+        "FLEET",
+        "FORCE",
+        "GUARD",
+        "RADAR",
+        "DRONE",
+        "ASSET",
+        "AUDIT",
+        "BRIEF",
+        "GRANT",
+        "QUOTE",
+        "TREND",
+        "CHART",
+        "SPEND",
+        "PRIME",
+        "SCOPE",
+        "ORDER",
+        "CYBER",
+        "INTEL",
+        "OFFER",
+        "RANGE",
+        "SPACE",
+        "DATUM",
+        "GRAPH",
+        "QUERY",
+        "PILOT",
+        "SONAR",
+        "ORBIT",
+        "ARMOR",
+        "NAVAL",
+        "BASES",
+      ],
+    }),
     solo("t-timer", "timer", "T-Timer", { fromSeconds: 1.2, toSeconds: 1.25 }),
     // A plain tap target (Khai, 2026-12-20: no film).
     solo("tap-masher", "taps", "Tap Masher", {}),
