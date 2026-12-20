@@ -4,7 +4,7 @@ import { holidayTrivia } from "./holiday-2026-trivia";
 /**
  * Obviant Holiday Arcade (Khai, 2026-12-20): the holiday solo games shared
  * with Obviant. Not a night with a host: no teams phase, no TV, no raffle. A
- * link with the join code filled in (/join/XMAS6) is all anyone needs.
+ * link with the join code filled in (/join/BVANT) is all anyone needs.
  */
 
 /** Played solo and scored per player, open whenever someone has the link. */
@@ -26,7 +26,7 @@ export const obviant26: EventConfig = {
   host: "Khai",
   style: { pack: "judges-table", variant: "winter", colorMode: "dark" },
   kind: "event",
-  joinCode: "XMAS6",
+  joinCode: "BVANT",
   joinPolicy: "open",
   scoring: "individual",
   restartsPerDevice: 1,
