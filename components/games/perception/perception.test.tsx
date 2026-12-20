@@ -39,18 +39,15 @@ function play(type: string, view: PerceptionSoloView) {
 }
 
 describe("perception games solo on the phone (spec 28)", () => {
-  test("S28-AC2: after an answer the phone holds up how close it was, and the result line averages them", () => {
+  test("S28-AC2: after an answer the phone says what you said and what it was, with no percent close", () => {
     const first = soloView("staffangle", T0);
     const target = (first.state.tasks[0] as { target: number }).target;
     const { view } = soloView("staffangle", T0 + 1100, [[{ answer: target }, T0 + 1000]]);
     const { R } = play("staffangle", view);
-    expect(screen.getByText("100% close")).toBeInTheDocument();
+    // No "% close" anywhere (Khai, 2026-12-20: "it doesn't make sense"): what you said and what it was.
+    expect(screen.queryByText(/% close/)).toBeNull();
     expect(screen.getByText(`You said ${String(target)}°.`, { exact: false })).toBeInTheDocument();
-    // One round, so the run is done and the result line is that round (S28-AC10).
-    expect(R.summary(view)).toBe("100% close on average");
-    expect(R.summary({ ...view, done: true, closeness: [1, 0.5, 0.75] })).toBe(
-      "75% close on average",
-    );
+    expect(R.summary(view)).toBe(`You said ${String(target)}°. It was ${String(target)}°.`);
   });
 
   test("S28-AC2: when the answer time runs out the phone asks the server for what's next", () => {

@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TimeLeft } from "@/components/live/games/shared";
 import { useFrame } from "@/components/live/use-live";
-import { useSlots } from "@/components/slots/registry";
-import { FEEDBACK_MS, percent, type PerceptionSoloView } from "@/lib/games";
+import { FEEDBACK_MS, type PerceptionSoloView } from "@/lib/games";
 import type { GameRenderer, GameRendererProps } from "../types";
 import { PerceptionStage } from "./stage";
 
@@ -14,25 +13,17 @@ import { PerceptionStage } from "./stage";
  * score card in between.
  */
 
-/** The last answer, held up: how close as a score card, and what it was. */
+/** The last answer: what was said and what it was, no "% close" (Khai, 2026-12-20). */
 function HowClose({ last }: { last: NonNullable<PerceptionSoloView["last"]> }) {
-  const { ScoreCard } = useSlots();
   return (
-    <section aria-label="How close" className="grid justify-items-center gap-3 py-6 text-center">
-      <ScoreCard
-        label="How close, out of 100"
-        value={Math.round(last.closeness * 100)}
-        state={last.closeness > 0 ? "scored" : "blank"}
-        size="lg"
-        fresh
-      />
-      <p className="m-0 font-gm-display text-3xl font-bold">{percent(last.closeness)}</p>
-      <p className="m-0 text-lg text-gm-text-muted">
-        {last.said === null ? "No answer in time." : `You said ${last.said}.`} It was {last.truth}.
-      </p>
+    <section aria-label="Your answer" className="grid justify-items-center gap-3 py-6 text-center">
+      <p className="m-0 font-gm-display text-3xl font-bold">{saidLine(last)}</p>
     </section>
   );
 }
+
+const saidLine = (last: NonNullable<PerceptionSoloView["last"]>) =>
+  `${last.said === null ? "No answer in time." : `You said ${last.said}.`} It was ${last.truth}.`;
 
 /** Games whose question comes only once the show is over (Fly-by Count asks which kind then), so the phone fetches it. */
 const ASKS_AFTER_SHOW = new Set(["flyby"]);
@@ -91,7 +82,8 @@ function Task({
     <PerceptionStage
       type={type}
       scene={view.scene}
-      elapsed={elapsed}
+      // An ask sent early waits out any last moment of the 3-2-1 as the input, never a show.
+      elapsed={view.showMs === 0 ? Math.max(0, elapsed) : elapsed}
       showMs={view.showMs}
       answerMs={view.answerMs}
       busy={busy}
@@ -125,9 +117,7 @@ function soloPlay(type: string) {
 
 export function perceptionSummary(raw: unknown): string | null {
   const view = raw as PerceptionSoloView;
-  if (!view.done || view.closeness.length === 0) return null;
-  const avg = view.closeness.reduce((a, b) => a + b, 0) / view.closeness.length;
-  return `${percent(avg)} on average`;
+  return view.done && view.last ? saidLine(view.last) : null;
 }
 
 /** The solo renderer for each perception game. */

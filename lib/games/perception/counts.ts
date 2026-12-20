@@ -57,7 +57,9 @@ export const flybyCore: PerceptionCore<FlybyTask, number> = {
       "Type how many you saw. The closer you are, the more you score.",
     ],
     deal(seed) {
-      const r = { ...roundFor(FLYBY_ROUNDS, 3), kinds: 1 };
+      // Round 3's grid and speed with five fewer presents (Khai, 2026-12-20: "maybe like 5 less").
+      const hard = roundFor(FLYBY_ROUNDS, 3);
+      const r = { ...hard, min: hard.min - 5, max: hard.max - 5, kinds: 1 };
       return { level: 3, ms: r.ms, ...dealFormation(seed, r) };
     },
   },
