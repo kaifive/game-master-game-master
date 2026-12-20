@@ -41,7 +41,7 @@ export const holiday2026: EventConfig = {
       type: "trivia",
       title: "Holiday Trivia",
       mode: "solo",
-      visibility: "listed",
+      visibility: "hidden",
       content: holidayTrivia,
       scoring: { awardTo: "player" },
       // Open now for testing. Decide before the party (runbooks/event-checklist.md).
@@ -53,7 +53,7 @@ export const holiday2026: EventConfig = {
       type: "word",
       title: "Secret Word",
       mode: "solo",
-      visibility: "listed",
+      visibility: "hidden",
       content: {
         answers: [
           "SPEAR",
@@ -95,7 +95,7 @@ export const holiday2026: EventConfig = {
       type: "trivia",
       title: "Wushu Trivia",
       mode: "solo",
-      visibility: "listed",
+      visibility: "hidden",
       content: wushuTrivia,
       scoring: { awardTo: "player" },
       alwaysOpen: true,
@@ -151,7 +151,7 @@ export const holiday2026: EventConfig = {
       type,
       title,
       mode: "solo" as const,
-      visibility: "listed" as const,
+      visibility: "hidden" as const,
       content,
       scoring: { awardTo: "player" as const },
       alwaysOpen: true,
@@ -162,7 +162,7 @@ export const holiday2026: EventConfig = {
       type: "color",
       title: "Color Matcher",
       mode: "solo",
-      visibility: "listed",
+      visibility: "hidden",
       content: { target: "#882E7E", prompt: "Pick the color of the Nova Wushu logo" },
       scoring: { awardTo: "player" },
       alwaysOpen: true,
@@ -173,7 +173,7 @@ export const holiday2026: EventConfig = {
       type: "draw",
       title: "Quick Draw",
       mode: "solo",
-      visibility: "listed",
+      visibility: "hidden",
       content: {
         prompt: "Draw the Nova Wushu logo from memory",
         reference: "nova-logo",
@@ -191,7 +191,7 @@ export const holiday2026: EventConfig = {
       type: "slide",
       title: "Picture Slide",
       mode: "solo",
-      visibility: "listed",
+      visibility: "hidden",
       // The logo instead of numbers, on white (Khai, 2026-11-14).
       content: {
         size: 3,
@@ -206,7 +206,7 @@ export const holiday2026: EventConfig = {
       type: "blocks",
       title: "Block Fit",
       mode: "solo",
-      visibility: "listed",
+      visibility: "hidden",
       // Club photos, 5:4 to fit the board (Khai, 2026-11-14).
       content: {
         width: 5,
@@ -225,7 +225,7 @@ export const holiday2026: EventConfig = {
       type: "jar",
       title: "Guessing Jar",
       mode: "solo",
-      visibility: "listed",
+      visibility: "hidden",
       // The answer stays in Controls: phones never see it (Khai, 2026-12-19).
       content: { prompt: "Guess how many gummy bears are in the jar!", answer: 183 },
       scoring: { awardTo: "player" },
@@ -255,7 +255,7 @@ export const holiday2026: EventConfig = {
       type: "photo-challenge",
       title: "Spot and Snipe",
       mode: "solo",
-      visibility: "listed",
+      visibility: "hidden",
       content: {
         prompt: "Snipe a photo of Coach. The funnier, the more points!",
         // One chance: make it count (Khai, 2026-11-13).

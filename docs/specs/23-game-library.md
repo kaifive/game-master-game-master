@@ -55,6 +55,7 @@ A list of every game type Khai has built, so he can see what's available when pl
 - [x] AC-3: `docs/GAMES.md` is generated from the catalog by `npm run games:doc`, and a test fails if it doesn't match.
 - [x] AC-4: A game with `visibility: "off"` is not on the games list, Controls or the TV, its page shows "game not found", and its play and move routes return 404; `listed` and `hidden` behave as before.
 - [x] AC-5: At the holiday party, Geocache, Team Trivia and Jeopardy are `off`.
+- [x] AC-6: Mid-party the host closed the solo games (Khai, 2026-12-19: "turn off the individual games now"): every solo game is `hidden`, and with nothing listed the Games tab says "Solo games are closed. The team showdowns are on the TV!"
 
 ## Tests
 

@@ -229,7 +229,7 @@ export function RaffleEntries({ total }: { total: number }) {
   );
 }
 
-function GameList({ event, status }: { event: PublicEvent; status: EventStatus }) {
+export function GameList({ event, status }: { event: PublicEvent; status: EventStatus }) {
   const { Progress } = useSlots();
   const device = useOptionalDevice();
   const plays = device?.plays ?? {};
@@ -253,6 +253,11 @@ function GameList({ event, status }: { event: PublicEvent; status: EventStatus }
           total={scorable.length}
           label="Games scored"
         />
+      )}
+      {rows.length === 0 && (
+        <p className="m-0 rounded-gm bg-gm-surface p-4 text-center text-lg font-bold text-pretty">
+          Solo games are closed. The team showdowns are on the TV!
+        </p>
       )}
       <ul aria-label="Games" className="m-0 grid list-none p-0">
         {rows.map((r) => (

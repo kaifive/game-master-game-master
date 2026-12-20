@@ -10,6 +10,7 @@ import { HomeCodeEntry } from "./home";
 import {
   EndedView,
   EventNotFound,
+  GameList,
   GameView,
   LeaderboardView,
   LiveView,
@@ -371,7 +372,15 @@ describe("S08-AC7: sorting the games", () => {
       expect(holiday2026.games.find((g) => g.id === off)?.visibility).toBe("off");
       expect(ids).not.toContain(off);
     }
-    expect(ids.slice(-2)).toEqual(["guessing-jar", "spot-and-snipe"]);
+    // The solo games are closed for the rest of the night: hidden, so none is listed (Khai, 2026-12-19).
+    expect(ids).toEqual([]);
+  });
+
+  test("S23-AC6: with every solo game hidden, the Games tab says team games are on the TV", () => {
+    render(<GameList event={toPublicEvent(withoutOffGames(holiday2026))} status="live" />);
+    expect(
+      screen.getByText("Solo games are closed. The team showdowns are on the TV!"),
+    ).toBeTruthy();
   });
 
   test("S08-AC7: a scored game being played again still counts as scored, with Again", () => {
