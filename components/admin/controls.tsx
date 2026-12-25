@@ -9,6 +9,7 @@ import { useHydrated } from "@/components/motion";
 import { MAX_TEAMS, teamsApi } from "@/lib/teams";
 import { CheckIcon } from "@/components/icons/game";
 import { cx } from "@/lib/ui";
+import { DrawingGif } from "./drawing-gif";
 import { GuestsCard } from "./guests-card";
 import { SoloStatsCard, type Stats } from "./solo-stats";
 import { Links, type ShareLink } from "./link-card";
@@ -318,10 +319,13 @@ function DrawingsCard({
   run: (action: Action) => void;
   busy: boolean;
 }) {
+  // Making a GIF swaps the grid for the picker (S18-AC13).
+  const [gif, setGif] = useState(false);
+  const canGif = (drawings?.list.length ?? 0) >= 2;
   return (
     <Card title="Drawings">
       <div className="grid gap-4">
-        <div>
+        <div className="flex flex-wrap gap-2">
           <AdminButton
             tone="secondary"
             disabled={busy}
@@ -331,7 +335,18 @@ function DrawingsCard({
           >
             {drawings ? "Refresh drawings" : "Show drawings"}
           </AdminButton>
+          {canGif && (
+            <AdminButton
+              tone="secondary"
+              onClick={() => {
+                setGif((g) => !g);
+              }}
+            >
+              {gif ? "Back to the drawings" : "Make a GIF"}
+            </AdminButton>
+          )}
         </div>
+        {gif && canGif && drawings && <DrawingGif drawings={drawings.list} />}
         {drawings && !drawings.keeping && (
           <p className="m-0 font-bold" role="status">
             No Blob store is connected, so drawings aren&apos;t being kept. Connect one in Vercel
@@ -339,7 +354,7 @@ function DrawingsCard({
           </p>
         )}
         {drawings?.keeping && drawings.list.length === 0 && <p className="m-0">No drawings yet.</p>}
-        {drawings && drawings.list.length > 0 && (
+        {!(gif && canGif) && drawings && drawings.list.length > 0 && (
           <ul
             aria-label="Kept drawings"
             className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3"
