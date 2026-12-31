@@ -50,3 +50,23 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # Merges Dependabot patch/minor PRs once the checks above pass. Majors stay open
+  # for manual review. No branch protection on this plan, so the `needs` gate is
+  # what makes this safe.
+  automerge:
+    needs: [verify, e2e]
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@v2
+      - if: steps.meta.outputs.update-type != 'version-update:semver-major'
+        run: gh pr merge --squash --delete-branch "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
