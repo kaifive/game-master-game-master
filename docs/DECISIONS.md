@@ -1051,3 +1051,32 @@ inside a game's view) still gives that part a new object each time, so
 renderers shouldn't key or compare on objects that carry one. A server whose
 clock jumps backward would have its replies dropped until it catches up.
 
+
+## ADR-055: Screens refetch on a pushed "something changed" signal
+
+**Status:** accepted (Khai, 2026-12-31). Supersedes ADR-037's polling rates;
+the server still owns every view and the shared server clock is unchanged.
+
+Polling cost more than the free plans allow: a TV left on made about 115k
+requests a day, and at the party 50 phones used up Firestore's 50,000 daily
+reads in about an hour, which took the event page down until Blaze was turned
+on. Each poll is a Vercel request and function call, and many read Firestore.
+
+**Decision:** the server keeps a counter per event and topic at
+`signals/{slug}/{topic}` in the Realtime Database (`live`, `board`, `teams`),
+bumped whenever that data changes: the live state's transaction, any
+leaderboard write, the team summary. Screens listen to the topics they show
+and fetch their view, through the same routes as before, only when the counter
+moves, plus a slow fallback poll (every 30 s). Round boundaries still fetch on
+the server clock (`wakeAt`). The counter carries no game data, so anyone may
+read it; only the server writes it. A screen that can't listen (no Firebase
+config, as in local runs and end-to-end tests; the rule not yet published; no
+connection within a few seconds, as when the free plan's 100 connections are
+taken) polls at ADR-037's rates, as before.
+
+**Consequences:** while nothing changes a screen makes almost no requests;
+during games, one fetch per change instead of a steady stream. Each listening
+device holds one Realtime Database connection: on the free plan about 95
+devices listen and the rest fall back to polling; on Blaze the limit is
+200,000. The database rule for `signals` must be published to production by
+hand (Firebase console or CLI); until it is, every screen polls as before.

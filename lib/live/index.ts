@@ -13,3 +13,4 @@ export { liveApi, adminLiveApi, type AdminLiveAct, type AdminLiveView } from "./
 export * from "./games";
 export { PLAYTEST_TEAM_COUNTS, playtestTeams } from "./playtest";
 export { keepSame } from "./same";
+export { SIGNAL_TOPICS, watchSignal, type SignalHandlers, type SignalTopic } from "./signal";

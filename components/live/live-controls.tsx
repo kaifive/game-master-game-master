@@ -1,5 +1,6 @@
 "use client";
 
+import { useSignal } from "./use-signal";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { sectionHref } from "@/lib/admin";
@@ -616,7 +617,8 @@ export function LiveControls({
   photosUrl?: string | null;
 }) {
   const load = useCallback(() => adminLiveApi.view(slug), [slug]);
-  const { view, error, show } = useLive<AdminLiveView>(load);
+  const signal = useSignal(slug, "live");
+  const { view, error, show } = useLive<AdminLiveView>(load, { signal });
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   if (!view) return null;

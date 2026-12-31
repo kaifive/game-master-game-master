@@ -28,6 +28,7 @@ means `request.auth.uid == resource.data.deviceUid`.
 |------|------|-------|
 | `presence/{slug}/{uid}` | admin | that uid, only `{online, playerId, surface, lastSeen}` |
 | `leaderboard/{slug}` | anyone | server |
+| `signals/{slug}/{topic}` | anyone (a counter, no game data; ADR-055) | server |
 | `live/{slug}/settings` | anyone | admin |
 | `live/{slug}/session` | anyone | admin, server |
 | `live/{slug}/captains` | anyone | admin, server |

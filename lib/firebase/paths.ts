@@ -1,3 +1,4 @@
+import type { SignalTopic } from "@/lib/live";
 import { EntityId, Slug } from "@/lib/ids";
 
 /**
@@ -60,6 +61,8 @@ export const rtdb = {
   guests: (s: string) => `guests/${slug(s)}`,
   /** What phones see of teams, written by the server after every team change (spec 03). */
   teams: (s: string) => `teams/${slug(s)}`,
+  /** A counter the server bumps when a topic's data changes; anyone may listen (ADR-055). */
+  signal: (s: string, topic: SignalTopic) => `signals/${slug(s)}/${topic}`,
   leaderboardRecent: (s: string) => `leaderboard/${slug(s)}/recent`,
   leaderboardRecentEntry: (s: string, entryId: string) =>
     `leaderboard/${slug(s)}/recent/${id(entryId)}`,

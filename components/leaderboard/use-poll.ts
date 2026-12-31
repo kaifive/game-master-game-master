@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SIGNAL_FALLBACK_MS, useOnSignal } from "@/components/live/use-live";
 
 /**
  * Loads now and every `ms` after. `onData` sees each result with the
@@ -14,7 +15,15 @@ export function usePoll<T>(
   load: () => Promise<T | null>,
   ms: number,
   onData?: (next: T, previous: T | null) => void,
+  /** A pushed signal's counter (ADR-055): loads when it moves, and polls only every 30 s. */
+  signal?: number | null,
 ) {
+  const listening = typeof signal === "number";
+  const every = listening ? Math.max(ms, SIGNAL_FALLBACK_MS) : ms;
+  const runRef = useRef<() => void>(() => undefined);
+  useOnSignal(signal, () => {
+    runRef.current();
+  });
   const [data, setData] = useState<T | null>(null);
   const last = useRef<T | null>(null);
   const handler = useRef(onData);
@@ -35,10 +44,11 @@ export function usePoll<T>(
       last.current = next;
       setData(next);
     };
+    runRef.current = () => void run();
     void run();
     const timer = setInterval(() => {
       if (!document.hidden) void run();
-    }, ms);
+    }, every);
     const onShow = () => {
       if (!document.hidden) void run();
     };
@@ -48,6 +58,6 @@ export function usePoll<T>(
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [load, ms]);
+  }, [load, every]);
   return data;
 }

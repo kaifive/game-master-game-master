@@ -1,6 +1,7 @@
 import "server-only";
 import { firebaseAdmin, type FirebaseAdmin } from "@/lib/firebase/admin";
 import { rtdb } from "@/lib/firebase/paths";
+import { bumpSignal } from "@/lib/firebase/signals";
 import { EMPTY_GUESTS, normalizeGuests, type GuestList } from "./model";
 import type { GuestRepo } from "./repo";
 
@@ -22,11 +23,16 @@ export class FirebaseGuestRepo implements GuestRepo {
   }
 
   async update(slug: string, change: (current: GuestList) => GuestList | null) {
+    const last = { changed: false };
     const result = await this.admin.rtdb.ref(rtdb.guests(slug)).transaction((raw: unknown) => {
       const next = change(parse(raw));
+      const written = next ? JSON.stringify(next) : null;
+      last.changed = written !== null && written !== raw;
       // Unchanged: hand back what we were given, so the database retries with its own value.
-      return next ? JSON.stringify(next) : raw;
+      return written ?? raw;
     });
+    // Check-ins change who's in the TV's raffle, which follows the live signal (ADR-055).
+    if (last.changed) await bumpSignal(this.admin, slug, "live");
     return parse(result.snapshot.val());
   }
 

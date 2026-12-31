@@ -1,5 +1,7 @@
 "use client";
 
+import { useSignal } from "@/components/live/use-signal";
+import { SIGNAL_FALLBACK_MS, useOnSignal } from "@/components/live/use-live";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { keepSame } from "@/lib/live";
 import type { EventStatus } from "@/lib/events";
@@ -859,6 +861,9 @@ function useLiveTeams(slug: string, initial: Teams): Teams {
   // When Controls' own view last changed (a host action's reply): a read sent
   // before that is older, so it's dropped rather than undoing the action (S07-AC12).
   const viewAt = useRef(0);
+  const teamsSignal = useSignal(slug, "teams");
+  const listening = teamsSignal !== null;
+  const readRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     viewAt.current = Date.now();
   }, [initial]);
@@ -875,12 +880,17 @@ function useLiveTeams(slug: string, initial: Teams): Teams {
           teams: res.data.teams,
         });
     };
-    const timer = setInterval(() => void read(), TEAMS_LIVE_MS);
+    readRef.current = () => void read();
+    // Listening for team changes, the slow poll only catches what it missed (ADR-055).
+    const timer = setInterval(() => void read(), listening ? SIGNAL_FALLBACK_MS : TEAMS_LIVE_MS);
     return () => {
       alive = false;
       clearInterval(timer);
     };
-  }, [slug]);
+  }, [slug, listening]);
+  useOnSignal(teamsSignal, () => {
+    readRef.current();
+  });
   // A host action reloads Controls' own view: that's newer than the last read.
   const [seen, setSeen] = useState(initial);
   if (seen !== initial) {

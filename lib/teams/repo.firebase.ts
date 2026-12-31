@@ -1,6 +1,7 @@
 import { FieldValue, Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
 import { firebaseAdmin, type FirebaseAdmin } from "@/lib/firebase/admin";
 import { fs, rtdb } from "@/lib/firebase/paths";
+import { bumpSignal } from "@/lib/firebase/signals";
 import type { Selfie, Sticker, Team, TeamsSummary } from "./model";
 import type { TeamRepo, TeamSummaryRepo } from "./repo";
 import { teamErrors } from "./repo.errors";
@@ -208,6 +209,7 @@ export class FirebaseTeamSummaryRepo implements TeamSummaryRepo {
 
   async write(slug: string, summary: TeamsSummary) {
     await this.admin.rtdb.ref(rtdb.teams(slug)).set(JSON.stringify(summary));
+    await bumpSignal(this.admin, slug, "teams");
   }
 }
 
