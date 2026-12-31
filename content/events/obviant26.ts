@@ -35,7 +35,26 @@ export const obviant26: EventConfig = {
   // No raffle: the arcade has no party night to draw at (S34-AC9).
   raffle: false,
   games: [
+    // Best first, as the holiday party replayed them most (Khai, 2026-12-31).
+    // The logo's dark blue (Khai, 2026-12-20).
+    solo("color-matcher", "color", "Color Matcher", {
+      target: "#2A3FFC",
+      prompt: "Pick the blue of the Obviant logo",
+    }),
+    solo("t-timer", "timer", "T-Timer", { fromSeconds: 1.2, toSeconds: 1.25 }),
+    {
+      // The two rounded squares of the mark, without the word (lib/games/draw/obviant-logo.ts).
+      ...solo("quick-draw", "draw", "Quick Draw", {
+        prompt: "Draw the Obviant logo's two squares from memory",
+        reference: "obviant-logo",
+        ink: "#2A3FFC",
+      }),
+      keepDrawings: true,
+    },
     solo("trivia", "trivia", "Holiday Trivia", holidayTrivia),
+    solo("stack-attack", "stacker", "Stack Attack", { rows: 12, width: 7 }),
+    // A plain tap target (Khai, 2026-12-20: no film).
+    solo("tap-masher", "taps", "Tap Masher", {}),
     // Obviant's world (Khai, 2026-12-20): defense acquisition, contracting and data.
     // Every answer is in the game's dictionary.
     solo("secret-word", "word", "Secret Word", {
@@ -74,25 +93,7 @@ export const obviant26: EventConfig = {
         "BASES",
       ],
     }),
-    solo("t-timer", "timer", "T-Timer", { fromSeconds: 1.2, toSeconds: 1.25 }),
-    // A plain tap target (Khai, 2026-12-20: no film).
-    solo("tap-masher", "taps", "Tap Masher", {}),
-    solo("stack-attack", "stacker", "Stack Attack", { rows: 12, width: 7 }),
     solo("rapid-recall", "recall", "Rapid Recall", {}),
-    // The logo's dark blue (Khai, 2026-12-20).
-    solo("color-matcher", "color", "Color Matcher", {
-      target: "#2A3FFC",
-      prompt: "Pick the blue of the Obviant logo",
-    }),
-    {
-      // The two rounded squares of the mark, without the word (lib/games/draw/obviant-logo.ts).
-      ...solo("quick-draw", "draw", "Quick Draw", {
-        prompt: "Draw the Obviant logo's two squares from memory",
-        reference: "obviant-logo",
-        ink: "#2A3FFC",
-      }),
-      keepDrawings: true,
-    },
     // Last night's showdowns that also play solo (ADR-040, ADR-041).
     solo("flyby-solo", "flyby", "Fly-by Count", {}),
     solo("snowsum-solo", "snowsum", "Snow Sum", {}),

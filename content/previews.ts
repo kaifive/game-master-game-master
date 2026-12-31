@@ -8,8 +8,41 @@ import { previewTrivia } from "./previews-trivia";
  */
 export type PreviewGame = Pick<GameConfig, "id" | "type" | "title" | "content">;
 
+/**
+ * Best first: in the order the holiday party (2026-12-19, 50 players) replayed
+ * them most, runs per player (Khai, 2026-12-31: "order by the best games").
+ * Games that party didn't have go last.
+ */
 export const PREVIEW_GAMES: readonly PreviewGame[] = [
+  {
+    id: "color-matcher",
+    type: "color",
+    title: "Color Matcher",
+    // The color shows for 2 s first, so there's nothing to guess (S37-AC6).
+    content: { target: "#FF6B35", prompt: "Find the color you just saw", glimpseMs: 2000 },
+  },
+  {
+    id: "t-timer",
+    type: "timer",
+    title: "T-Timer",
+    content: { fromSeconds: 1.2, toSeconds: 1.25 },
+  },
+  {
+    id: "quick-draw",
+    type: "draw",
+    title: "Quick Draw",
+    content: { prompt: "Draw a five-pointed star", reference: "star" },
+  },
   { id: "trivia", type: "trivia", title: "Trivia", content: previewTrivia },
+  { id: "block-fit", type: "blocks", title: "Block Fit", content: {} },
+  {
+    id: "stack-attack",
+    type: "stacker",
+    title: "Stack Attack",
+    content: { rows: 12, width: 7, look: "arcade" },
+  },
+  { id: "tap-masher", type: "taps", title: "Tap Masher", content: {} },
+  { id: "picture-slide", type: "slide", title: "Number Slide", content: {} },
   {
     id: "secret-word",
     type: "word",
@@ -45,36 +78,8 @@ export const PREVIEW_GAMES: readonly PreviewGame[] = [
       ],
     },
   },
-  {
-    id: "t-timer",
-    type: "timer",
-    title: "T-Timer",
-    content: { fromSeconds: 1.2, toSeconds: 1.25 },
-  },
-  { id: "tap-masher", type: "taps", title: "Tap Masher", content: {} },
-  { id: "pathfinder", type: "trail", title: "Pathfinder", content: {} },
-  {
-    id: "stack-attack",
-    type: "stacker",
-    title: "Stack Attack",
-    content: { rows: 12, width: 7, look: "arcade" },
-  },
   { id: "rapid-recall", type: "recall", title: "Rapid Recall", content: { look: "arcade" } },
-  {
-    id: "color-matcher",
-    type: "color",
-    title: "Color Matcher",
-    // The color shows for 2 s first, so there's nothing to guess (S37-AC6).
-    content: { target: "#FF6B35", prompt: "Find the color you just saw", glimpseMs: 2000 },
-  },
-  {
-    id: "quick-draw",
-    type: "draw",
-    title: "Quick Draw",
-    content: { prompt: "Draw a five-pointed star", reference: "star" },
-  },
-  { id: "picture-slide", type: "slide", title: "Number Slide", content: {} },
-  { id: "block-fit", type: "blocks", title: "Block Fit", content: {} },
+  { id: "pathfinder", type: "trail", title: "Pathfinder", content: {} },
   { id: "fly-by", type: "flyby", title: "Fly-by Count", content: { look: "arcade" } },
   { id: "bubble-sum", type: "snowsum", title: "Bubble Sum", content: { look: "arcade" } },
   { id: "arrow-angle", type: "staffangle", title: "Arrow Angle", content: { look: "arcade" } },
