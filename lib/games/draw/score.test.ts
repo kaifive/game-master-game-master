@@ -131,7 +131,10 @@ describe("Quick Draw's judge", () => {
     expect(drawShare(matchOf(disc, NOVA_LOGO))).toBeLessThan(0.2);
   });
   it("S18-AC12: the Obviant mark judges like the Nova logo: its own outline scores high, a circle or a scribble low", () => {
-    const own = OBVIANT_LOGO.edges.map((c): Point[] => [[c % N, Math.floor(c / N)]]);
+    // Its outlines with the small square filled in, as the logo is.
+    const own = [...OBVIANT_LOGO.edges, ...OBVIANT_LOGO.solid.cells].map((c): Point[] => [
+      [c % N, Math.floor(c / N)],
+    ]);
     expect(drawShare(matchOf(own, OBVIANT_LOGO))).toBeGreaterThan(0.9);
     expect(drawShare(matchOf([circle(32, 32, 28)], OBVIANT_LOGO))).toBeLessThan(0.5);
     const r = seededRandom(7);
@@ -170,7 +173,7 @@ describe("Quick Draw's judge", () => {
     expect(drawShare(matchFor([drawn], "star"))).toBeGreaterThan(0.7);
     expect(drawShare(matchFor([circle(32, 32, 28)], "star"))).toBeLessThan(0.6);
   });
-  it("S18-AC12: two hand-drawn rounded squares, the small one over the big one, score well for the Obviant logo; one square or a scribble doesn't", () => {
+  it("S18-AC12: for the Obviant logo, two rounded squares with the small one filled in score top marks; outlines alone a fair score; one square or a scribble low", () => {
     const rounded = (x0: number, y0: number, x1: number, y1: number): Point[] => {
       const r = 0.4 * Math.min(x1 - x0, y1 - y0);
       const pts: Point[] = [];
@@ -192,9 +195,21 @@ describe("Quick Draw's judge", () => {
     const logo = [rounded(100, 100, 260, 250), rounded(170, 165, 360, 340)];
     const c = draw.content.parse({ reference: "obviant-logo" });
     const s = draw.create(c, 1, { now: 0 });
+    const scored = (strokes: Point[][]) => {
+      const r = draw.move(s, c, { type: "submit", strokes }, { now: 1 });
+      if (!r.ok) throw new Error(r.message);
+      return draw.score(r.state, 100);
+    };
+    // Two outlines are close, but the logo's small square is solid (Khai, 2026-12-31:
+    // "100 from just two squares, that's not good"): only filling it in earns full marks.
+    const outlines = scored(logo);
+    expect(outlines).toBeGreaterThan(55);
+    expect(outlines).toBeLessThan(88);
+    const fill: Point[] = [];
+    for (let y = 112; y <= 238; y += 6) fill.push([108 / 400, y / 400], [252 / 400, y / 400]);
+    expect(scored([logo[0]!, fill, logo[1]!])).toBeGreaterThan(90);
     const done = draw.move(s, c, { type: "submit", strokes: logo }, { now: 1 });
     if (!done.ok) throw new Error(done.message);
-    expect(draw.score(done.state, 100)).toBeGreaterThan(70);
     const one = draw.move(
       s,
       c,
