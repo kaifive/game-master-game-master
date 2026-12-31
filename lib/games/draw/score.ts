@@ -29,6 +29,12 @@ export type Reference = {
    * square): how much of it the drawing fills in counts for `weight` of the match.
    */
   solid?: { cells: number[]; weight: number };
+  /**
+   * Read the drawing as thinned lines, so a line gone over twice counts once
+   * (the Obviant mark, 2026-12-31). Off for the Nova logo and the star, whose
+   * scoring was tuned on outlines of the ink.
+   */
+  thin?: boolean;
   /** Other ways of drawing the same thing (a star's crossed lines); the best match counts. */
   alternates?: readonly Omit<Reference, "alternates">[];
 };
@@ -198,10 +204,116 @@ function edgeOf(closed: Set<number>, size: number): Set<number> {
   return out;
 }
 
+/** Each square's distance to the nearest square outside `cells` (4-way steps). */
+function depthOf(cells: Set<number>, size: number): Map<number, number> {
+  const depth = new Map<number, number>();
+  let frontier: number[] = [];
+  for (const c of cells) {
+    const x = c % size;
+    const y = Math.floor(c / size);
+    const n = [
+      [x - 1, y],
+      [x + 1, y],
+      [x, y - 1],
+      [x, y + 1],
+    ];
+    if (
+      n.some(
+        ([a = 0, b = 0]) => a < 0 || b < 0 || a >= size || b >= size || !cells.has(b * size + a),
+      )
+    ) {
+      depth.set(c, 1);
+      frontier.push(c);
+    }
+  }
+  for (let d = 2; frontier.length > 0; d++) {
+    const next: number[] = [];
+    for (const c of frontier) {
+      const x = c % size;
+      const y = Math.floor(c / size);
+      for (const [a, b] of [
+        [x - 1, y],
+        [x + 1, y],
+        [x, y - 1],
+        [x, y + 1],
+      ] as const) {
+        const n = b * size + a;
+        if (a < 0 || b < 0 || a >= size || b >= size || !cells.has(n) || depth.has(n)) continue;
+        depth.set(n, d);
+        next.push(n);
+      }
+    }
+    frontier = next;
+  }
+  return depth;
+}
+
+/** Thins a shape to lines one square wide (Zhang-Suen), keeping it connected. */
+function thin(cells: Set<number>, size: number): Set<number> {
+  const on = new Set(cells);
+  const at = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < size && y < size && on.has(y * size + x) ? 1 : 0;
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const pass of [0, 1]) {
+      const drop: number[] = [];
+      for (const c of on) {
+        const x = c % size;
+        const y = Math.floor(c / size);
+        // Neighbours clockwise from north.
+        const p = [
+          at(x, y - 1),
+          at(x + 1, y - 1),
+          at(x + 1, y),
+          at(x + 1, y + 1),
+          at(x, y + 1),
+          at(x - 1, y + 1),
+          at(x - 1, y),
+          at(x - 1, y - 1),
+        ] as const;
+        const b = p.reduce<number>((s, v) => s + v, 0);
+        if (b < 2 || b > 6) continue;
+        let a = 0;
+        for (let i = 0; i < 8; i++) if (p[i] === 0 && p[(i + 1) % 8] === 1) a++;
+        if (a !== 1) continue;
+        const [n, , e, , s, , w] = p;
+        if (pass === 0 ? n * e * s === 0 && e * s * w === 0 : n * e * w === 0 && n * s * w === 0)
+          drop.push(c);
+      }
+      for (const c of drop) on.delete(c);
+      if (drop.length > 0) changed = true;
+    }
+  }
+  return on;
+}
+
+/** Deeper than this (squares from the edge), ink is a shape colored in, not a line. */
+const SOLID_DEPTH = 5;
+
+/**
+ * The lines of a drawing: strokes thinned to one square wide, so going over a
+ * line twice still reads as one line (Khai, 2026-12-31: retraced squares
+ * scored 0), and shapes colored in kept as their outline. Also returns the
+ * colored-in squares.
+ */
+function linesOf(closed: Set<number>, size: number): { lines: Set<number>; solid: Set<number> } {
+  const depth = depthOf(closed, size);
+  const core = new Set([...closed].filter((c) => (depth.get(c) ?? 0) >= SOLID_DEPTH));
+  // The colored-in shapes: their cores grown back to their edges.
+  let solid = core;
+  for (let i = 1; i < SOLID_DEPTH; i++) solid = grow(solid, size);
+  solid = new Set([...solid].filter((c) => closed.has(c)));
+  const lines = thin(new Set([...closed].filter((c) => !solid.has(c))), size);
+  for (const c of edgeOf(solid, size)) lines.add(c);
+  return { lines, solid };
+}
+
 /** How well a drawing matches, from 0 to 1, before mapping to points. */
 export function matchOf(strokes: Point[][], ref: Reference): number {
   const closed = closeGaps(rasterize(strokes, ref.size), ref.size);
-  const ink = edgeOf(closed, ref.size);
+  const { lines: ink, solid } = ref.thin
+    ? linesOf(closed, ref.size)
+    : { lines: edgeOf(closed, ref.size), solid: closed };
   if (ink.size === 0) return 0;
   const edges = new Set(ref.edges);
   const toRef = distances(edges, ref.size);
@@ -223,14 +335,16 @@ export function matchOf(strokes: Point[][], ref: Reference): number {
   // the shapes (a scribble), but not a shape colored in (its inside is on the logo).
   const toBody = distances(new Set(ref.body), ref.size);
   let off = 0;
-  for (const c of closed) if (!ink.has(c) && (toBody[c] ?? 0) > TOLERANCE) off++;
+  for (const c of solid) if (!ink.has(c) && (toBody[c] ?? 0) > TOLERANCE) off++;
   const overInk = Math.min(1, (INK_LIMIT * ref.edges.length) / (ink.size + off));
   const outline = Math.sqrt(precision * recall) * overInk;
   if (!ref.solid || ref.solid.cells.length === 0) return outline;
   // Filled in: a solid cell counts when ink lands on it or right beside it.
   const toClosed = distances(closed, ref.size);
+  // Only its inside counts, away from the outlines: drawing the edge isn't filling it in.
+  const inside = ref.solid.cells.filter((c) => (toRef[c] ?? 0) > TOLERANCE);
   const filled =
-    ref.solid.cells.filter((c) => (toClosed[c] ?? 99) <= 1).length / ref.solid.cells.length;
+    inside.length === 0 ? 1 : inside.filter((c) => (toClosed[c] ?? 99) <= 1).length / inside.length;
   return outline * (1 - ref.solid.weight * (1 - filled));
 }
 

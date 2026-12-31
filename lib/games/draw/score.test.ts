@@ -208,6 +208,15 @@ describe("Quick Draw's judge", () => {
     const fill: Point[] = [];
     for (let y = 112; y <= 238; y += 6) fill.push([108 / 400, y / 400], [252 / 400, y / 400]);
     expect(scored([logo[0]!, fill, logo[1]!])).toBeGreaterThan(90);
+    // Going over each line again, a little off, still reads as one line each (2026-12-31:
+    // retraced squares scored 0).
+    const nudge = (s: Point[], d: number) => s.map(([x, y]): Point => [x + d, y + d]);
+    const twice = logo.flatMap((s) => [s, nudge(s, 0.008)]);
+    expect(Math.abs(scored(twice) - outlines)).toBeLessThan(12);
+    // The big square drawn as the logo's ring, both its edges, with the dark square
+    // filled in where it shows, scores well too.
+    const ring = [rounded(150, 145, 380, 370), rounded(190, 185, 340, 330)];
+    expect(scored([logo[0]!, fill, ...ring])).toBeGreaterThan(70);
     const done = draw.move(s, c, { type: "submit", strokes: logo }, { now: 1 });
     if (!done.ok) throw new Error(done.message);
     const one = draw.move(
