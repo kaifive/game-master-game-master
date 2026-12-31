@@ -175,6 +175,8 @@ components:
 
 The party is scored like a taolu competition. Every result is a judge's score card held up on a handle; the phone hub is the judges' sheet (up for grabs, scored, coming up); the TV is the results board under a cranberry judges' band with a gold rule and a holly sprig. The winter variant sets the whole thing on a winter-night ground with two layers of slow falling snow. It refuses the party-app default of bright pills and bubbly type: the fun comes from the ritual of the card flipping up, not from decoration.
 
+The **arcade** variant dresses the public game previews (spec 37): deep indigo ground, neon pink (`#e0177a` dark, `#c2127a` light) for actions, a violet band, arcade yellow for coins and highlights, star points, and no snow or holly. Same type, cards and handles: only the palette and decorations change.
+
 Two layers, never mixed (ADR-021). The **event layer** (player phones and TV) wears the event's style pack; for the Wushu Holiday Party that is Judges' Table, variant winter, dark mode, which is the primary system recorded here. The **admin layer** (Controls, library, sign-in) wears one fixed, calm, slate-and-indigo theme that never changes per event. Both are driven by the same `--gm-*` token contract, so every pack, and the admin theme, is a set of values for the same names.
 
 Density follows the surface: phones are one-thumb, few words, 44 px minimum targets, vertical scroll only; the TV is 1920 x 1080, readable at five metres, never scrolls; Controls is dense and quiet.

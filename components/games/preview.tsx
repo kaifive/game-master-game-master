@@ -46,7 +46,7 @@ export function PreviewLibrary({ games }: { games: readonly PreviewItem[] }) {
       />
       <Body>
         <p className="m-0 text-gm-text-muted">
-          Every game from the holiday party, to play on your own. Nothing is saved.
+          Quick games to play on your own, right in your browser. Nothing is saved.
         </p>
         <ul aria-label="Games" className="m-0 grid list-none gap-3 p-0">
           {games.map((g) => (

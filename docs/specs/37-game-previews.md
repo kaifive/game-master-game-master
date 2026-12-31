@@ -23,11 +23,15 @@ previewed (Khai: "don't include any aspect of the team showdown").
 
 1. The home page has **Try the games** beside the code entry; it opens
    `/games`.
-2. `/games` lists every previewable game: its name and the game library's
-   one-line pitch, each with **Play**. Previewable: the holiday party's solo
-   games that need no host or venue (not Guessing Jar, Photo Challenge or
-   Geocache), plus the solo Fly-by Count, Snow Sum, Staff Angle and Cut the
-   Ribbon, with the party's real content.
+2. `/games` lists every previewable game: its name and a one-line pitch, each
+   with **Play**. Previews are generic and arcade themed (Khai, 2026-12-31:
+   nothing from one event, no season, "more fun and arcade themed"): general
+   trivia, Secret Word with everyday words, T-Timer, Tap Masher, Pathfinder,
+   Stack Attack, Rapid Recall, Color Matcher (a school bus's yellow), Quick
+   Draw (a five-pointed star, judged like the logos), Number Slide, Block Fit,
+   and the solo Fly-by Count (coins), Bubble Sum and Arrow Angle in their
+   arcade look (S28-AC12). Not Guessing Jar, Photo Challenge or Geocache (they
+   need a host or a venue), and no team showdowns.
 3. `/games/<id>` shows the game's instructions with **Start**, the same 3-2-1
    countdown where the game has one, then the game's own phone screens.
 4. The browser creates the run, applies each move and the passing of time with
@@ -38,8 +42,7 @@ previewed (Khai: "don't include any aspect of the team showdown").
 
 ## Data
 
-None. Previews read the party's event file on the server to pass the games'
-content to the page; nothing is written.
+None. The previews' content is in `content/previews.ts`; nothing is written.
 
 ## Routes and real-time
 
@@ -47,8 +50,9 @@ Pages only: `/games` and `/games/[game]`. No route handlers.
 
 ## UI
 
-The holiday style pack, as at the party. The library is a plain list with one
-action per game.
+The Judges' Table pack in its **arcade** variant: deep indigo, neon pink,
+arcade yellow, star points, no snow or holly. The library is a plain list with
+one action per game.
 
 ## Edge cases
 
@@ -59,4 +63,5 @@ action per game.
 
 - [x] AC-1: The home page links to `/games`, which lists the previewable solo games, each with its name, pitch and Play, and no team showdown, Guessing Jar, Photo Challenge or Geocache.
 - [x] AC-2: A preview plays a game to the end in the browser with the game's own rules: it starts, takes moves and passing time, ends, and scores the run out of 100, with no request to the server.
+- [x] AC-4: Quick Draw's preview star is judged like the logos: its own outline and a clean star drawn at any size score well, a circle or a scribble low.
 - [x] AC-3: The result offers Play again (a fresh run) and Back to games; nothing is saved.

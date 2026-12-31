@@ -167,5 +167,5 @@ export function colorSummary(raw: unknown): string | null {
   if (view.kind !== "done") return null;
   return view.target === null
     ? `${String(view.match)}% match`
-    : `${String(view.match)}% match · yours ${view.picked}, the logo ${view.target}`;
+    : `${String(view.match)}% match · yours ${view.picked}, the answer ${view.target}`;
 }

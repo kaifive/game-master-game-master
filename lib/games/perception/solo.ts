@@ -48,11 +48,33 @@ export type SoloView = {
  * What the solo game can be dressed as: Staff Angle's staff as a candy cane,
  * for crowds who don't know wushu (S28-AC9).
  */
-const SoloContent = z.object({ look: z.enum(["staff", "candycane"]).optional() }).strict();
+const SoloContent = z
+  .object({ look: z.enum(["staff", "candycane", "arcade"]).optional() })
+  .strict();
 type SoloContent = z.infer<typeof SoloContent>;
-const candy = (c: SoloContent) => c.look === "candycane";
-const dressed = (c: SoloContent, line: string) =>
-  candy(c) ? line.replace(/staff/g, "candy cane").replace(/Staff/g, "Candy cane") : line;
+/** The words each look swaps in (S28-AC9, S28-AC12): the candy cane, or the arcade's arrow, coins and bubbles. */
+const WORDS: Record<"candycane" | "arcade", [RegExp, string][]> = {
+  candycane: [
+    [/staff/g, "candy cane"],
+    [/Staff/g, "Candy cane"],
+  ],
+  arcade: [
+    [/staff/g, "arrow"],
+    [/Staff/g, "Arrow"],
+    [/presents/g, "coins"],
+    [/Presents/g, "Coins"],
+    [/present/g, "coin"],
+    [/snowflakes/g, "bubbles"],
+    [/Snowflakes/g, "Bubbles"],
+    [/snowflake/g, "bubble"],
+    [/fall one at a time/g, "pop up one at a time"],
+  ],
+};
+const lookOf = (c: SoloContent) => (c.look === "staff" ? undefined : c.look);
+const dressed = (c: SoloContent, line: string) => {
+  const look = lookOf(c);
+  return look ? WORDS[look].reduce((s, [from, to]) => s.replace(from, to), line) : line;
+};
 
 export function perceptionSolo<T, A>(
   core: PerceptionCore<T, A>,
@@ -148,7 +170,8 @@ export function perceptionSolo<T, A>(
             task,
             phase === "between" ? upNext : phase === "show" ? "show" : "answer",
           );
-          return candy(c) && scene ? { ...scene, look: "candycane" } : scene;
+          const look = lookOf(c);
+          return look && scene ? { ...scene, look } : scene;
         })(),
         last,
         closeness: s.closeness,

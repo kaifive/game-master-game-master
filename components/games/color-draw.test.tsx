@@ -51,7 +51,7 @@ describe("Color Matcher and Quick Draw screens (spec 18)", () => {
       color: toHex(hsvToRgb({ h: 307, s: 0.66, v: 1 })),
     });
     expect(colorSummary({ kind: "done", picked: "#902F80", target: "#882E7E", match: 96 })).toBe(
-      "96% match · yours #902F80, the logo #882E7E",
+      "96% match · yours #902F80, the answer #882E7E",
     );
     expect(colorSummary({ kind: "done", picked: "#902F80", target: null, match: 96 })).toBe(
       "96% match",

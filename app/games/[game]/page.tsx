@@ -9,8 +9,7 @@ export default async function PreviewGamePage({ params }: { params: Promise<{ ga
   const game = PREVIEW_GAMES.find((g) => g.id === id);
   const logic = game ? gameLogic(game.type) : undefined;
   if (!game || !logic) notFound();
-  // The game's own instructions, or the event file's words for it (spec 08).
-  const instructions = game.instructions ?? logic.instructions(logic.content.parse(game.content));
+  const instructions = logic.instructions(logic.content.parse(game.content));
   return (
     <PreviewPlayer
       type={game.type}

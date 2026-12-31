@@ -29,7 +29,30 @@ const WRAPS: Wrap[] = [
  * ribbon, or green with white stripes. Fly-by Count asks about these kinds by
  * name, and each has a mark besides its color (PRESENT_KINDS).
  */
-export function Present({ i, className }: { i: number; className?: string }) {
+export function Present({
+  i,
+  className,
+  coin = false,
+}: {
+  i: number;
+  className?: string;
+  /** The arcade look: a gold coin with a star (S28-AC12). */
+  coin?: boolean;
+}) {
+  if (coin)
+    return (
+      <span
+        aria-hidden="true"
+        className={cx(
+          "ring-gm-gold-line relative grid aspect-square place-items-center rounded-full bg-gm-tile-correct text-gm-tile-correct-ink shadow-md ring-[0.12em]",
+          className,
+        )}
+      >
+        <svg viewBox="0 0 24 24" className="w-[55%]" fill="currentColor" aria-hidden="true">
+          <path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.5l7.1-.6z" />
+        </svg>
+      </span>
+    );
   const kind = i % WRAPS.length;
   const wrap = WRAPS[kind] ?? WRAPS[0];
   if (!wrap) return null;
@@ -81,12 +104,15 @@ export function PresentAsk({
   ask,
   size,
   byKind = false,
+  coins = false,
 }: {
   ask: number | null;
   size: "tv" | "phone";
   byKind?: boolean;
+  /** The arcade look (S28-AC12). */
+  coins?: boolean;
 }) {
-  if (!byKind && ask === null) return <>How many presents?</>;
+  if (!byKind && ask === null) return <>{coins ? "How many coins?" : "How many presents?"}</>;
   return (
     <span className="inline-grid place-items-center">
       <span data-sizer aria-hidden="true" className="invisible [grid-area:1/1]">
@@ -111,7 +137,15 @@ export function PresentAsk({
 export type Fly = NonNullable<FlybyView["fly"]>;
 
 /** The presents in their gappy grid; rows shift by half a square so they don't line up. */
-function Formation({ fly, numbered = false }: { fly: Fly; numbered?: boolean }) {
+function Formation({
+  fly,
+  numbered = false,
+  coins = false,
+}: {
+  fly: Fly;
+  numbered?: boolean;
+  coins?: boolean;
+}) {
   return (
     <div
       className="grid gap-[0.6em]"
@@ -133,7 +167,7 @@ function Formation({ fly, numbered = false }: { fly: Fly; numbered?: boolean }) 
               <span key={col} />
             ) : (
               <span key={col} className="relative">
-                <Present i={kind} />
+                <Present i={kind} coin={coins} />
                 {numbered && (
                   <span className="absolute inset-0 grid place-items-center font-gm-display text-[0.9em] font-bold text-gm-tile-present-ink">
                     <span className="rounded-[0.2em] bg-gm-tile-present px-[0.15em]">{at + 1}</span>
@@ -156,16 +190,19 @@ export function FlyingPresents({
   fly,
   elapsed,
   className,
+  coins = false,
 }: {
   fly: Fly;
   elapsed: number;
   className?: string;
+  /** The arcade look: coins instead of presents (S28-AC12). */
+  coins?: boolean;
 }) {
   const p = Math.min(1, Math.max(0, elapsed / fly.ms));
   return (
     <div
       role="img"
-      aria-label="Presents flying past"
+      aria-label={coins ? "Coins flying past" : "Presents flying past"}
       className={cx("[container-type:size] relative overflow-hidden", className)}
     >
       <div
@@ -176,7 +213,7 @@ export function FlyingPresents({
           fontSize: `min(1em, ${String(Math.floor(9000 / (fly.rows * 3.3)) / 100)}cqh)`,
         }}
       >
-        <Formation fly={fly} />
+        <Formation fly={fly} coins={coins} />
       </div>
     </div>
   );
