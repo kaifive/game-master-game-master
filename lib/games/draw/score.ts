@@ -24,6 +24,11 @@ export type Reference = {
    * with fine detail (the Obviant squares); LOW and HIGH by default.
    */
   curve?: { low: number; high: number };
+  /**
+   * A part of the shape that's solid, not an outline (the Obviant mark's small
+   * square): how much of it the drawing fills in counts for `weight` of the match.
+   */
+  solid?: { cells: number[]; weight: number };
   /** Other ways of drawing the same thing (a star's crossed lines); the best match counts. */
   alternates?: readonly Omit<Reference, "alternates">[];
 };
@@ -220,7 +225,13 @@ export function matchOf(strokes: Point[][], ref: Reference): number {
   let off = 0;
   for (const c of closed) if (!ink.has(c) && (toBody[c] ?? 0) > TOLERANCE) off++;
   const overInk = Math.min(1, (INK_LIMIT * ref.edges.length) / (ink.size + off));
-  return Math.sqrt(precision * recall) * overInk;
+  const outline = Math.sqrt(precision * recall) * overInk;
+  if (!ref.solid || ref.solid.cells.length === 0) return outline;
+  // Filled in: a solid cell counts when ink lands on it or right beside it.
+  const toClosed = distances(closed, ref.size);
+  const filled =
+    ref.solid.cells.filter((c) => (toClosed[c] ?? 99) <= 1).length / ref.solid.cells.length;
+  return outline * (1 - ref.solid.weight * (1 - filled));
 }
 
 /** The share of points for a match (S18-AC4). */
