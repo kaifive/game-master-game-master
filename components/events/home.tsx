@@ -24,6 +24,13 @@ export function HomeCodeEntry({ error }: { error?: string | undefined }) {
           ? { error: "We couldn't find that code. Check it and try again." }
           : {})}
       />
+      {/* No event? Try the games on your own (spec 37). */}
+      <Link
+        href="/games"
+        className="grid min-h-12 place-items-center rounded-gm font-bold text-gm-accent-ink ring-1 ring-gm-border hover:ring-gm-accent"
+      >
+        No code? Try the games
+      </Link>
       <Link href="/admin" className="justify-self-start text-sm text-gm-text-muted">
         Admin
       </Link>
