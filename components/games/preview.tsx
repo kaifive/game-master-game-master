@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BackIcon } from "@/components/icons/nav";
+import { useHydrated } from "@/components/motion";
 import { useSlots } from "@/components/slots/registry";
 import {
   previewMove,
@@ -23,6 +24,33 @@ import { rendererFor } from "./renderers";
 
 export type PreviewItem = { id: string; title: string; pitch: string };
 
+/** Each preview's best score, kept in this browser only (S37-AC7): nothing goes to the server. */
+const BEST_KEY = "gm-preview-best";
+
+export function readBests(): Record<string, number> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(BEST_KEY) ?? "{}");
+    if (typeof raw !== "object" || raw === null) return {};
+    return Object.fromEntries(
+      Object.entries(raw).filter((e): e is [string, number] => typeof e[1] === "number"),
+    );
+  } catch {
+    return {};
+  }
+}
+
+/** Keeps a run's points if they beat this game's best; says whether they did. */
+export function keepBest(id: string, points: number): boolean {
+  const bests = readBests();
+  if (points <= (bests[id] ?? 0)) return false;
+  try {
+    localStorage.setItem(BEST_KEY, JSON.stringify({ ...bests, [id]: points }));
+  } catch {
+    // A browser that can't store (private mode) just doesn't remember.
+  }
+  return true;
+}
+
 const Body = ({ children }: { children: React.ReactNode }) => (
   <main className="mx-auto grid w-full max-w-xl gap-5 px-4 py-5">{children}</main>
 );
@@ -30,6 +58,10 @@ const Body = ({ children }: { children: React.ReactNode }) => (
 /** `/games`: every previewable game, one Play each (S37-AC1). */
 export function PreviewLibrary({ games }: { games: readonly PreviewItem[] }) {
   const { Banner } = useSlots();
+  // Read once hydrated: the server can't know this browser's scores.
+  const hydrated = useHydrated();
+  const bests = hydrated ? readBests() : {};
+  const total = games.reduce((sum, g) => sum + (bests[g.id] ?? 0), 0);
   return (
     <>
       <Banner
@@ -46,7 +78,14 @@ export function PreviewLibrary({ games }: { games: readonly PreviewItem[] }) {
       />
       <Body>
         <p className="m-0 text-gm-text-muted">
-          Quick games to play on your own, right in your browser. Nothing is saved.
+          Quick games to play on your own, right in your browser. Your best scores stay on this
+          device.
+        </p>
+        <p aria-label="Your total" className="m-0 flex items-baseline gap-2">
+          <span className="font-gm-display text-4xl font-bold tabular-nums">{total}</span>
+          <span className="text-gm-text-muted">
+            points of {games.length * 100}, your best in each game added up
+          </span>
         </p>
         <ul aria-label="Games" className="m-0 grid list-none gap-3 p-0">
           {games.map((g) => (
@@ -59,7 +98,14 @@ export function PreviewLibrary({ games }: { games: readonly PreviewItem[] }) {
                   <span className="text-lg font-bold">{g.title}</span>
                   <span className="text-sm text-gm-text-muted">{g.pitch}</span>
                 </span>
-                <span className="font-bold text-gm-accent-ink">Play</span>
+                <span className="grid justify-items-end gap-0.5">
+                  <span className="font-bold text-gm-accent-ink">Play</span>
+                  {bests[g.id] !== undefined && (
+                    <span className="text-sm text-gm-text-muted tabular-nums">
+                      Best {bests[g.id]}
+                    </span>
+                  )}
+                </span>
               </Link>
             </li>
           ))}
@@ -73,11 +119,13 @@ type Phase = "instructions" | "countdown" | "playing" | "done";
 
 /** `/games/<id>`: a preview run, from the instructions to the score card (S37-AC2, AC3). */
 export function PreviewPlayer({
+  id,
   type,
   title,
   content,
   instructions,
 }: {
+  id: string;
   type: string;
   title: string;
   content: unknown;
@@ -93,6 +141,7 @@ export function PreviewPlayer({
   const [countdownEnds, setCountdownEnds] = useState(0);
   // Each run gets its own key, so the game's screens start fresh on Play again.
   const [runs, setRuns] = useState(0);
+  const [newBest, setNewBest] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(
     () => () => {
@@ -108,6 +157,7 @@ export function PreviewPlayer({
     const hold = renderer?.holdResultMs ?? 0;
     timers.current.push(
       setTimeout(() => {
+        setNewBest(keepBest(id, next.points) && next.points > 0);
         setPhase("done");
       }, hold),
     );
@@ -224,7 +274,9 @@ export function PreviewPlayer({
             {renderer?.summary(run.view) && (
               <p className="m-0 text-xl font-bold">{renderer.summary(run.view)}</p>
             )}
-            <p className="m-0 text-gm-text-muted">Out of 100. Just for fun: nothing is saved.</p>
+            <p className="m-0 text-gm-text-muted">
+              {newBest ? "New best! " : ""}Out of 100. Your best stays on this device.
+            </p>
             <div className="flex flex-wrap justify-center gap-3">
               <Button size="lg" onClick={start}>
                 Play again

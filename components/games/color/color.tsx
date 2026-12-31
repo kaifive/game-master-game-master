@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useSlots } from "@/components/slots/registry";
 import { useAutoSubmit } from "../auto-submit";
 import { COLOR_WHEEL, hsvToRgb, toHex, type ColorView } from "@/lib/games";
@@ -144,10 +144,50 @@ export function ColorWheel({
   );
 }
 
+/** The color to remember, shown for its glimpse, then the wheel (S37-AC6). */
+function Glimpse({
+  color,
+  msLeft,
+  onTimeUp,
+}: {
+  color: string;
+  msLeft: number;
+  onTimeUp: () => void;
+}) {
+  const done = useRef(onTimeUp);
+  useEffect(() => {
+    done.current = onTimeUp;
+  }, [onTimeUp]);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      done.current();
+    }, msLeft + 50);
+    return () => {
+      clearTimeout(t);
+    };
+  }, [msLeft]);
+  return (
+    <section
+      aria-label="Remember this color"
+      className="grid justify-items-center gap-4 py-6 text-center"
+    >
+      <p className="m-0 font-gm-display text-3xl font-bold">Remember this color!</p>
+      <span
+        role="img"
+        aria-label="The color to remember"
+        className="block aspect-square w-full max-w-72 rounded-gm shadow-lg ring-4 ring-gm-surface-raised"
+        style={{ background: color }}
+      />
+    </section>
+  );
+}
+
 /** Color Matcher (spec 18): a color wheel at the target's brightness; lock in the swatch. */
-export function ColorGame({ view: raw, onMove, busy }: GameRendererProps) {
+export function ColorGame({ view: raw, onMove, onTimeUp, busy }: GameRendererProps) {
   const view = raw as ColorView;
   if (view.kind === "done") return null;
+  if (view.kind === "look")
+    return <Glimpse color={view.color} msLeft={view.msLeft} onTimeUp={onTimeUp} />;
   return (
     <section aria-label="Color Matcher" className="grid gap-4 py-2">
       <p className="m-0 font-gm-display text-2xl font-bold">{view.prompt}</p>

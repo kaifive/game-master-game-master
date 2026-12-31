@@ -31,6 +31,7 @@ describe("game previews on the site (spec 37)", () => {
     render(
       <PackRoot styleRef={holiday2026.style}>
         <PreviewPlayer
+          id="secret-word"
           type="word"
           title="Secret Word"
           content={{ answers: ["CHEER"], maxGuesses: 3 }}
@@ -47,7 +48,7 @@ describe("game previews on the site (spec 37)", () => {
       await user.click(screen.getByRole("button", { name: "Enter" }));
     }
     const score = await screen.findByRole("region", { name: "Your score" }, { timeout: 5000 });
-    expect(score).toHaveTextContent("nothing is saved");
+    expect(score).toHaveTextContent("Your best stays on this device");
     expect(within(score).getByRole("link", { name: "Back to games" })).toHaveAttribute(
       "href",
       "/games",
@@ -57,5 +58,25 @@ describe("game previews on the site (spec 37)", () => {
     expect(
       await screen.findByRole("button", { name: "Enter" }, { timeout: 5000 }),
     ).toBeInTheDocument();
+  });
+
+  test("S37-AC7: each game's best stays in this browser, and the library adds them up", () => {
+    localStorage.setItem("gm-preview-best", JSON.stringify({ "t-timer": 40, trivia: 75 }));
+    render(
+      <PackRoot styleRef={holiday2026.style}>
+        <PreviewLibrary
+          games={[
+            { id: "t-timer", title: "T-Timer", pitch: "Stop the clock." },
+            { id: "trivia", title: "Trivia", pitch: "Questions." },
+            { id: "tap-masher", title: "Tap Masher", pitch: "Tap." },
+          ]}
+        />
+      </PackRoot>,
+    );
+    expect(screen.getByLabelText("Your total")).toHaveTextContent("115");
+    expect(screen.getByLabelText("Your total")).toHaveTextContent("of 300");
+    expect(screen.getByRole("link", { name: /T-Timer/ })).toHaveTextContent("Best 40");
+    expect(screen.getByRole("link", { name: /Tap Masher/ })).not.toHaveTextContent("Best");
+    localStorage.removeItem("gm-preview-best");
   });
 });

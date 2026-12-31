@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PREVIEW_GAMES } from "@/content/previews";
 import { CATALOG } from "./catalog";
-import { contentErrors } from "./registry";
+import { contentErrors, gameLogic } from "./registry";
 
 describe("the games anyone can preview (spec 37)", () => {
   it("S37-AC1: the party's solo games and the solo perception games, never a showdown or a game that needs a host", () => {
@@ -37,6 +37,14 @@ describe("the games anyone can preview (spec 37)", () => {
       "logo",
     ])
       expect(text).not.toContain(word);
+    // No preview's instructions talk about presents, snow or the holidays (Khai, 2026-12-31).
+    for (const g of PREVIEW_GAMES) {
+      const logic = gameLogic(g.type);
+      const i = logic?.instructions(logic.content.parse(g.content));
+      expect(`${i?.title ?? ""} ${i?.lines.join(" ") ?? ""}`).not.toMatch(
+        /present|snow|holly|santa|christmas|gift|candy/i,
+      );
+    }
     // Every game's content is valid for its type.
     for (const g of PREVIEW_GAMES) expect(contentErrors(g.type, g.content)).toEqual([]);
   });

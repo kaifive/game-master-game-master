@@ -53,13 +53,19 @@ export const PREVIEW_GAMES: readonly PreviewGame[] = [
   },
   { id: "tap-masher", type: "taps", title: "Tap Masher", content: {} },
   { id: "pathfinder", type: "trail", title: "Pathfinder", content: {} },
-  { id: "stack-attack", type: "stacker", title: "Stack Attack", content: { rows: 12, width: 7 } },
-  { id: "rapid-recall", type: "recall", title: "Rapid Recall", content: {} },
+  {
+    id: "stack-attack",
+    type: "stacker",
+    title: "Stack Attack",
+    content: { rows: 12, width: 7, look: "arcade" },
+  },
+  { id: "rapid-recall", type: "recall", title: "Rapid Recall", content: { look: "arcade" } },
   {
     id: "color-matcher",
     type: "color",
     title: "Color Matcher",
-    content: { target: "#FFD800", prompt: "Pick the yellow of a school bus" },
+    // The color shows for 2 s first, so there's nothing to guess (S37-AC6).
+    content: { target: "#FF6B35", prompt: "Find the color you just saw", glimpseMs: 2000 },
   },
   {
     id: "quick-draw",

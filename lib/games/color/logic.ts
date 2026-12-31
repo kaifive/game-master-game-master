@@ -4,7 +4,15 @@ import type { GameLogic, MoveResult } from "../model";
 /** Color Matcher (spec 18): pick on a color wheel to match a color from memory. */
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a color like #882E7E.");
 export const ColorContent = z
-  .object({ target: Hex, prompt: z.string().min(1).max(120).optional() })
+  .object({
+    target: Hex,
+    prompt: z.string().min(1).max(120).optional(),
+    /**
+     * Show the color this long first, then hide it for the wheel (spec 37):
+     * for a color nobody knows by heart (Khai, 2026-12-31: "a school bus is subjective").
+     */
+    glimpseMs: z.number().int().min(500).max(5000).optional(),
+  })
   .strict();
 export type ColorContent = z.infer<typeof ColorContent>;
 
@@ -79,8 +87,20 @@ const brightnessOf = (hex: string) => Math.round(toHsv(fromHex(hex)).v * 100) / 
 export const colorShare = (d: number) =>
   d <= FULL_AT ? 1 : Math.max(0, 1 - (d - FULL_AT) / (ZERO_AT - FULL_AT));
 
-export type ColorState = { picked: string | null; target: string; step: number };
+export type ColorState = {
+  picked: string | null;
+  target: string;
+  step: number;
+  /** When the run started, for the glimpse; missing on runs from before it. */
+  shownAt?: number;
+};
 export type ColorView =
+  | {
+      kind: "look";
+      /** The color to remember, shown for the glimpse only. */
+      color: string;
+      msLeft: number;
+    }
   | {
       kind: "pick";
       prompt: string;
@@ -108,17 +128,24 @@ export const color: GameLogic<ColorContent, ColorState, ColorView> = {
       "The closer you get, the more points.",
     ],
   }),
-  create: (c) => ({ picked: null, target: c.target.toUpperCase(), step: 0 }),
+  create: (c, _seed, { now }) => ({
+    picked: null,
+    target: c.target.toUpperCase(),
+    step: 0,
+    shownAt: now,
+  }),
   tick: (s) => s,
-  view: (s, c, { replayable }) =>
-    s.picked === null
-      ? { kind: "pick", prompt: prompt(c), v: brightnessOf(s.target) }
-      : {
-          kind: "done",
-          picked: s.picked,
-          target: replayable === true ? null : s.target,
-          match: Math.round(colorShare(colorDistance(s.picked, s.target)) * 100),
-        },
+  view: (s, c, { now, replayable }) =>
+    s.picked === null && c.glimpseMs && now < (s.shownAt ?? 0) + c.glimpseMs
+      ? { kind: "look", color: s.target, msLeft: (s.shownAt ?? 0) + c.glimpseMs - now }
+      : s.picked === null
+        ? { kind: "pick", prompt: prompt(c), v: brightnessOf(s.target) }
+        : {
+            kind: "done",
+            picked: s.picked,
+            target: replayable === true ? null : s.target,
+            match: Math.round(colorShare(colorDistance(s.picked, s.target)) * 100),
+          },
   move(s, _c, raw) {
     const parsed = Move.safeParse(raw);
     if (!parsed.success) return fail("Pick a color.");
