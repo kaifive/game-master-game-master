@@ -199,7 +199,13 @@ export class FirebaseBoardRepo implements BoardRepo {
         .limitToLast(RECENT_LIMIT)
         .get(),
     ]);
-    const rows = Object.entries((players.val() ?? {}) as Record<string, Omit<BoardRow, "id">>)
+    const rows = Object.entries(
+      // The Realtime Database drops null fields, so a teamless player has no teamId.
+      (players.val() ?? {}) as Record<
+        string,
+        Omit<BoardRow, "id" | "teamId"> & { teamId?: string | null }
+      >,
+    )
       .map(([id, v]) => ({ id, nickname: v.nickname, teamId: v.teamId ?? null, points: v.points }))
       .sort((a, b) => b.points - a.points);
     const teamRows = Object.entries(

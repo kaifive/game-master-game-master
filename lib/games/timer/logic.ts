@@ -12,7 +12,7 @@ export const TimerContent = z
   })
   .strict()
   .refine((c) => (c.fromSeconds ?? 1.2) < (c.toSeconds ?? 1.25), {
-    message: "fromSeconds must be less than toSeconds.",
+    error: "fromSeconds must be less than toSeconds.",
   });
 export type TimerContent = z.infer<typeof TimerContent>;
 

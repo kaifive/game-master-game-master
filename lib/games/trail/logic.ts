@@ -25,7 +25,7 @@ export const TrailContent = z
   })
   .strict()
   .refine((c) => (c.checkpoints ?? 8) <= (c.size ?? 7) * (c.size ?? 7), {
-    message: "checkpoints can't be more than the squares.",
+    error: "checkpoints can't be more than the squares.",
   });
 export type TrailContent = z.infer<typeof TrailContent>;
 

@@ -51,7 +51,7 @@ describe("the counting games solo (spec 30)", () => {
     if (!logic) throw new Error("flyby");
     const c = logic.content.parse({});
     const s = logic.create(c, 2, { now: T0 }) as never;
-    const task = (s as { tasks: FlybyTask[] }).tasks[0] as FlybyTask;
+    const task = (s as unknown as { tasks: FlybyTask[] }).tasks[0] as FlybyTask;
     const r = logic.move(s, c, { answer: task.count + 1 }, { now: T0 + task.ms + 100 });
     if (!r.ok) throw new Error(r.message);
     expect(logic.isOver(r.state)).toBe(true);

@@ -5,7 +5,7 @@ import { seededRandom, shuffled } from "../random";
 /** Rapid Recall (spec 16): remember which squares lit up, three rounds, each harder. */
 const Round = z
   .object({ size: z.number().int().min(2).max(8), lit: z.number().int().min(1) })
-  .refine((r) => r.lit < r.size * r.size, { message: "lit must leave some squares dark." });
+  .refine((r) => r.lit < r.size * r.size, { error: "lit must leave some squares dark." });
 export const RecallContent = z
   .object({
     rounds: z.array(Round).min(1).max(8).optional(),

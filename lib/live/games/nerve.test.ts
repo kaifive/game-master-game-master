@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { next, startSession, type Machine } from "../machine";
-import type { AnyShowdown, MoveResult, Role, Session } from "../model";
+import type { AnyShowdown, MoveResult, Role } from "../model";
 import {
   PLAYTEST_TEAM_COUNTS,
   playtest,
@@ -518,7 +518,7 @@ describe("spec 26 play tests (S24-AC8)", () => {
   it("S24-AC11: Share or Snatch can't start with one team", () => {
     const m: Machine = { game: snatch, content: snatch.content.parse({}) };
     expect(m.game.minTeams).toBe(2);
-    const s: Session = startSession(m, {
+    const s = startSession(m, {
       id: "x",
       gameId: "g",
       type: "snatch",
