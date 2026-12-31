@@ -1083,3 +1083,25 @@ device holds one Realtime Database connection: on the free plan about 95
 devices listen and the rest fall back to polling; on Blaze the limit is
 200,000. The database rule for `signals` must be published to production by
 hand (Firebase console or CLI); until it is, every screen polls as before.
+
+## ADR-056: Events can be made in the dashboard and stored in Firestore
+
+**Status:** proposed (spec 38, waiting on Khai). Would supersede ADR-003's
+"files only" and ADR-035's "events keep choosing in files".
+
+Khai wants to make events from the admin dashboard, choosing solo games, team
+mode and showdowns, without a code change and a deploy, and wants Claude to be
+able to set events up the same way.
+
+**Decision (proposed):** an event can be a file (as today) or a dashboard
+event stored at `eventConfigs/{slug}` in Firestore, server-only. Both are the
+same `EventConfig`, checked by the same `validateEvent`. The registry merges
+them; slugs and join codes are unique across both. Dashboard events are
+cached on the server and refreshed on save.
+
+**Consequences:** looking up an event becomes asynchronous (it may need a
+Firestore read), which touches every page and route that finds an event; the
+cache keeps reads to about one a minute per server. Dashboard events aren't
+in git history, so Controls offers "Copy as JSON" for a record. Game content
+beyond ready-made presets still needs a file until editors for it exist.
+

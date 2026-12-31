@@ -130,3 +130,16 @@ Move answered ones to the bottom with the answer.
 | A104 | Memory Path and Present Shuffle sizes? (spec 27) | Khai (2026-12-18): Present Shuffle 6, 9, then 16 presents; Memory Path longer each round. Default taken: paths of 9 to 10, 13 to 14, then 17 to 18 squares, topping out at 19 to 20 (about the longest clean path on the 5 by 9 board); "Time's up" or "stepped off" shows for 2.5 s before the next team. |
 | A105 | Color Matcher without brightness: how strict? (spec 18) | Khai (2026-12-18): drop brightness, recalibrate, and show a heatmap of points. Default taken: the wheel is drawn at the target's brightness and only the wheel counts; full points within 0.03, none at 0.4 (Khai, 2026-12-19: tighter, "make it harder"; 10° off ≈ 77%, 20° off ≈ 46%, 30° off ≈ 15%, 40° off nothing). Khai (2026-12-18, later): the heatmap was only to check the scoring, not an admin feature; it's a one-off image, not in Controls. |
 | A106 | What goes on the solo games dashboard? (spec 33) | Khai (2026-12-18): more analytics, games played, most popular games. Default taken: players playing, games played, scores in, games per player, every game ranked by players with runs, scores, average and best; loaded on opening the section and on Refresh, never polled (one read per play). |
+
+## A107: Content editing in the event builder (spec 38)
+Should v1 let Khai edit game content in the dashboard (trivia questions, Secret Word answers, Quick Draw's shape, Color Matcher's color), or only pick from ready-made content and use Import JSON for anything custom? **Default:** ready-made content plus Import JSON in v1; editors for trivia and word lists next.
+
+## A108: Which looks to offer (spec 38)
+Winter, Arcade and Plain (the Judges' Table without decorations)? **Default:** those three.
+
+## A109: Editing a live event (spec 38)
+May games be added or removed while an event is live? **Default:** yes; removing keeps points already scored.
+
+## A110: Move the file events into the dashboard? (spec 38)
+Keep Nova's party and the Obviant arcade as files (read-only, copyable in the dashboard), or move them into Firestore? **Default:** keep them as files.
+
