@@ -35,13 +35,15 @@ export const obviant26: EventConfig = {
   // No raffle: the arcade has no party night to draw at (S34-AC9).
   raffle: false,
   games: [
-    // Best first, as the holiday party replayed them most (Khai, 2026-12-31).
+    // Best first, as the previews (content/previews.ts, Khai 2026-12-31).
+    solo("t-timer", "timer", "T-Timer", { fromSeconds: 1.2, toSeconds: 1.25 }),
     // The logo's dark blue (Khai, 2026-12-20).
     solo("color-matcher", "color", "Color Matcher", {
       target: "#2A3FFC",
       prompt: "Pick the blue of the Obviant logo",
     }),
-    solo("t-timer", "timer", "T-Timer", { fromSeconds: 1.2, toSeconds: 1.25 }),
+    solo("trivia", "trivia", "Holiday Trivia", holidayTrivia),
+    solo("stack-attack", "stacker", "Stack Attack", { rows: 12, width: 7 }),
     {
       // The two rounded squares of the mark, without the word (lib/games/draw/obviant-logo.ts).
       ...solo("quick-draw", "draw", "Quick Draw", {
@@ -51,8 +53,6 @@ export const obviant26: EventConfig = {
       }),
       keepDrawings: true,
     },
-    solo("trivia", "trivia", "Holiday Trivia", holidayTrivia),
-    solo("stack-attack", "stacker", "Stack Attack", { rows: 12, width: 7 }),
     // A plain tap target (Khai, 2026-12-20: no film).
     solo("tap-masher", "taps", "Tap Masher", {}),
     // Obviant's world (Khai, 2026-12-20): defense acquisition, contracting and data.
