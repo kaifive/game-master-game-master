@@ -79,10 +79,16 @@ export type BuzzerState = Judging & {
   answer: string;
   points: number;
   picture: string | null;
-  /** Who Dis?: where the TV's arrow points in the picture, in percent. */
-  pointAt: PointAt | null;
-  /** The next question's picture, so the TV loads it ahead and never blinks. */
-  nextPicture: string | null;
+  /**
+   * Who Dis?: where the TV's arrow points in the picture, in percent. Can come
+   * back missing: the Realtime Database drops null fields.
+   */
+  pointAt?: PointAt | null;
+  /**
+   * The next question's picture, so the TV loads it ahead and never blinks.
+   * Can come back missing: the Realtime Database drops null fields.
+   */
+  nextPicture?: string | null;
   /**
    * Every later question's picture, so the TV starts loading them all from
    * the first question: a 16 MB photo near the end is ready by its turn

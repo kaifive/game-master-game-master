@@ -92,9 +92,14 @@ const config = [
     },
   },
   {
-    // Repository contract and rules tests reach into feature internals on purpose.
+    // Repository contract and rules tests reach into feature internals on purpose,
+    // and hand rules-unit-testing's Firestore/Database instances to the modular
+    // SDK, which is how its docs use them.
     files: ["firebase/tests/**"],
-    rules: { "no-restricted-imports": "off" },
+    rules: {
+      "no-restricted-imports": "off",
+      "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
+    },
   },
   {
     files: ["components/ui/**"],

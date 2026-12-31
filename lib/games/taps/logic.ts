@@ -36,7 +36,7 @@ export const TapsContent = z
   .refine(
     (c) =>
       !c.film || c.target !== undefined || c.film.frames <= (c.seconds ?? 5) * MAX_TAPS_PER_SECOND,
-    { message: "The film has more frames than anyone can tap in the time." },
+    { error: "The film has more frames than anyone can tap in the time." },
   );
 export type TapsContent = z.infer<typeof TapsContent>;
 

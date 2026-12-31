@@ -13,10 +13,10 @@ export const CacheContent = z
   .object({ caches: z.array(Cache).min(1).max(30) })
   .strict()
   .refine((c) => new Set(c.caches.map((x) => normalizeCode(x.code))).size === c.caches.length, {
-    message: "Each cache needs its own code.",
+    error: "Each cache needs its own code.",
   })
   .refine((c) => new Set(c.caches.map((x) => x.id)).size === c.caches.length, {
-    message: "Each cache needs its own id.",
+    error: "Each cache needs its own id.",
   });
 export type CacheContent = z.infer<typeof CacheContent>;
 

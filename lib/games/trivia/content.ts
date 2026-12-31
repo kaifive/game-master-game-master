@@ -30,7 +30,7 @@ export const Question = z
     answer: z.number().int().nonnegative(),
   })
   .refine((q) => q.answer < q.choices.length, {
-    message: "answer must point at one of the choices (0 is the first).",
+    error: "answer must point at one of the choices (0 is the first).",
     path: ["answer"],
   });
 export type Question = z.infer<typeof Question>;
