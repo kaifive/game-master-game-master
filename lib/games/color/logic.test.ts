@@ -68,4 +68,21 @@ describe("Color Matcher", () => {
       target: null,
     });
   });
+
+  it("S37-AC6: with a glimpse, the color shows first, then the wheel, so nobody has to guess what a school bus looks like", () => {
+    const glimpse = ColorContent.parse({
+      target: "#ffd800",
+      prompt: "Remember this color",
+      glimpseMs: 2000,
+    });
+    const s = color.create(glimpse, 1, { now: 1000 });
+    expect(color.view(s, glimpse, { now: 1500 })).toMatchObject({
+      kind: "look",
+      color: "#FFD800",
+      msLeft: 1500,
+    });
+    expect(color.view(s, glimpse, { now: 3100 })).toMatchObject({ kind: "pick" });
+    // Without one, it's the wheel straight away, as before.
+    expect(color.view(color.create(c, 1, at), c, at)).toMatchObject({ kind: "pick" });
+  });
 });

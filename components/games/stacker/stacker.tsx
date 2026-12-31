@@ -45,9 +45,37 @@ const PRESENT: Record<PresentSize, { paper: string; ribbon: string; bow: string 
 };
 
 /** A wrapped present filling its bar's squares: paper, a lid, a ribbon, and a bow on the top box. */
-function Present({ bar, moving, bow }: { bar: Bar; moving: boolean; bow: boolean }) {
+function Present({
+  bar,
+  moving,
+  bow,
+  plain = false,
+}: {
+  bar: Bar;
+  moving: boolean;
+  bow: boolean;
+  /** The arcade look (S37-AC5): a plain neon block, no lid, ribbon or bow. */
+  plain?: boolean;
+}) {
   const size = presentFor(bar.length);
   const look = PRESENT[size];
+  if (plain)
+    return (
+      <span
+        data-block={size}
+        aria-hidden="true"
+        className={cx(
+          "relative rounded-[4px] bg-gm-accent",
+          moving
+            ? "z-10 shadow-[0_6px_10px_rgb(0_0_0/0.45)] ring-2 ring-gm-tile-correct"
+            : "shadow-[inset_0_-3px_0_rgb(0_0_0/0.22)]",
+        )}
+        style={{
+          gridColumn: `${String(bar.start + 1)} / span ${String(bar.length)}`,
+          gridRow: "1",
+        }}
+      />
+    );
   return (
     <span
       data-present={size}
@@ -194,7 +222,14 @@ export function StackerGame({ view: raw, onMove }: GameRendererProps) {
                   />
                 ),
               )}
-              {bar && <Present bar={bar} moving={r === row && !current.over} bow={r === topRow} />}
+              {bar && (
+                <Present
+                  bar={bar}
+                  moving={r === row && !current.over}
+                  bow={r === topRow}
+                  plain={view.look === "arcade"}
+                />
+              )}
             </span>
           );
         })}

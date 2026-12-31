@@ -29,4 +29,13 @@ describe("Stack Attack", () => {
     expect(stacker.score(done.state, 100)).toBe(50);
     expect(stacker.view(done.state, c, at(0))).toEqual({ kind: "done", stacked: 6, rows: 12 });
   });
+
+  it("S37-AC5: the arcade look says block, not present, and tells the screen to draw plain blocks", () => {
+    const arcade = StackerContent.parse({ look: "arcade" });
+    expect(stacker.instructions(arcade).lines.join(" ")).not.toMatch(/present/i);
+    expect(stacker.instructions(arcade).lines.join(" ")).toContain("block");
+    expect(stacker.view(stacker.create(arcade, 1, at(0)), arcade, at(0))).toMatchObject({
+      look: "arcade",
+    });
+  });
 });

@@ -10,6 +10,8 @@ export const RecallContent = z
   .object({
     rounds: z.array(Round).min(1).max(8).optional(),
     showMs: z.number().int().min(500).max(5000).optional(),
+    /** The arcade look (spec 37): plain neon squares, not presents. */
+    look: z.enum(["arcade"]).optional(),
   })
   .strict();
 export type RecallContent = z.infer<typeof RecallContent>;
@@ -31,7 +33,8 @@ export type RecallState = {
   step: number;
 };
 
-export type RecallView =
+/** `look` rides on every view, so the screen knows how to draw the squares. */
+export type RecallView = { look?: "arcade" } & (
   | {
       kind: "round";
       number: number;
@@ -43,7 +46,8 @@ export type RecallView =
       found: number;
       seen: number;
     }
-  | { kind: "done"; found: number; total: number; rounds: { found: number; of: number }[] };
+  | { kind: "done"; found: number; total: number; rounds: { found: number; of: number }[] }
+);
 
 const Move = z.object({
   type: z.literal("pick"),
@@ -59,7 +63,7 @@ export const recall: GameLogic<RecallContent, RecallState, RecallView> = {
   instructions: (c) => ({
     title: "How to play",
     lines: [
-      "Watch which presents light up.",
+      c.look === "arcade" ? "Watch which squares light up." : "Watch which presents light up.",
       "When they go dark, tap the ones that lit up.",
       `${String(roundsOf(c).length)} rounds, each bigger than the last. Every one you remember scores.`,
     ],
@@ -83,16 +87,19 @@ export const recall: GameLogic<RecallContent, RecallState, RecallView> = {
   },
   tick: (s) => s,
   view(s, c) {
+    const look = c.look ? { look: c.look } : {};
     const seen = sum(s.rounds.slice(0, s.index).map((r) => r.lit.length));
     const round = s.rounds[s.index];
     if (!round)
       return {
+        ...look,
         kind: "done",
         found: sum(s.found),
         total: sum(s.rounds.map((r) => r.lit.length)),
         rounds: s.rounds.map((r, i) => ({ found: s.found[i] ?? 0, of: r.lit.length })),
       };
     return {
+      ...look,
       kind: "round",
       number: s.index + 1,
       total: s.rounds.length,

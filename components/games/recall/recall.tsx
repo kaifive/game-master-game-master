@@ -30,7 +30,16 @@ const WRAP: Record<"hidden" | "lit" | "right" | "wrong", Wrap> = {
 /** How long a finished round shows what you got right before the next. */
 export const FEEDBACK_MS = 900;
 
-function RoundGrid({ round, onDone }: { round: Round; onDone: (cells: number[]) => void }) {
+function RoundGrid({
+  round,
+  onDone,
+  plain = false,
+}: {
+  round: Round;
+  onDone: (cells: number[]) => void;
+  /** The arcade look (S37-AC5): plain neon squares, no wrapping. */
+  plain?: boolean;
+}) {
   const [showing, setShowing] = useState(true);
   const [picks, setPicks] = useState<number[]>([]);
   const full = picks.length >= round.lit.length;
@@ -106,7 +115,7 @@ function RoundGrid({ round, onDone }: { round: Round; onDone: (cells: number[]) 
                 !showing && full && lit && !picked && "ring-4 ring-gm-tile-correct",
               )}
             >
-              <GiftWrap wrap={wrap} />
+              {!plain && <GiftWrap wrap={wrap} />}
               {!showing && full && picked && (
                 <span
                   aria-hidden="true"
@@ -135,6 +144,7 @@ export function RecallGame({ view: raw, onMove }: GameRendererProps) {
       <RoundGrid
         key={view.number}
         round={view}
+        plain={view.look === "arcade"}
         onDone={(cells) => {
           onMove({ type: "pick", round: view.number, cells });
         }}

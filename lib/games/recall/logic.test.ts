@@ -56,4 +56,12 @@ describe("Rapid Recall", () => {
     expect(recall.view(round3.state, c, at)).toMatchObject({ kind: "done", found: 6, total: 15 });
     expect(recall.score(round3.state, 100)).toBe(40);
   });
+
+  it("S37-AC5: the arcade look says squares, not presents, and tells the screen to draw plain tiles", () => {
+    const arcade = RecallContent.parse({ look: "arcade" });
+    expect(recall.instructions(arcade).lines.join(" ")).not.toMatch(/present/i);
+    expect(recall.instructions(arcade).lines.join(" ")).toContain("squares");
+    expect(recall.view(recall.create(arcade, 1, at), arcade, at)).toMatchObject({ look: "arcade" });
+    expect(recall.view(recall.create(c, 1, at), c, at)).not.toHaveProperty("look");
+  });
 });

@@ -12,6 +12,7 @@ export default async function PreviewGamePage({ params }: { params: Promise<{ ga
   const instructions = logic.instructions(logic.content.parse(game.content));
   return (
     <PreviewPlayer
+      id={game.id}
       type={game.type}
       title={game.title}
       content={game.content}

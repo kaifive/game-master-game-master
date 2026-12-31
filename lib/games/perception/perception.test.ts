@@ -147,5 +147,11 @@ describe("the arcade look (spec 37)", () => {
     words(staffangleCore as never, /staff/i, "arrow");
     words(flybyCore as never, /present/i, "Coins");
     words(snowsumCore as never, /snowflake/i, "Bubbles");
+    // The answer it says afterwards uses the look's words too.
+    const fly = perceptionSolo(flybyCore);
+    const c = fly.content.parse({ look: "arcade" });
+    const s = fly.create(c, 3, { now: 1_000_000 });
+    const done = fly.tick(s, c, { now: 1_100_000 });
+    expect(fly.view(done, c, { now: 1_100_000 }).last?.truth).toMatch(/coins$/);
   });
 });

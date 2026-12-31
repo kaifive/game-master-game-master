@@ -6,6 +6,8 @@ export const StackerContent = z
   .object({
     rows: z.number().int().min(4).max(30).optional(),
     width: z.number().int().min(4).max(12).optional(),
+    /** The arcade look (spec 37): plain neon blocks, not presents. */
+    look: z.enum(["arcade"]).optional(),
   })
   .strict();
 export type StackerContent = z.infer<typeof StackerContent>;
@@ -28,9 +30,10 @@ export type StackerState = {
   step: number;
 };
 
-export type StackerView =
+export type StackerView = { look?: "arcade" } & (
   | { kind: "ready" | "running"; rows: number; width: number }
-  | { kind: "done"; stacked: number; rows: number };
+  | { kind: "done"; stacked: number; rows: number }
+);
 
 const Move = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start") }),
@@ -44,7 +47,7 @@ export const stacker: GameLogic<StackerContent, StackerState, StackerView> = {
   instructions: (c) => ({
     title: "How to play",
     lines: [
-      "Tap anywhere to drop the sliding present.",
+      `Tap anywhere to drop the sliding ${c.look === "arcade" ? "block" : "present"}.`,
       "Anything hanging over the edge gets chopped off, so line it up!",
       `Stack as high as you can, up to ${String(rows(c))}. It speeds up as you go.`,
     ],
@@ -62,10 +65,12 @@ export const stacker: GameLogic<StackerContent, StackerState, StackerView> = {
     if (s.phase !== "running" || s.startedAt === null || now <= s.startedAt + TIMEOUT_MS) return s;
     return { ...s, phase: "done", step: s.step + 1 };
   },
-  view: (s) =>
-    s.phase === "done"
-      ? { kind: "done", stacked: s.rows, rows: s.maxRows }
-      : { kind: s.phase, rows: s.maxRows, width: s.width },
+  view: (s, c) => ({
+    ...(c.look ? { look: c.look } : {}),
+    ...(s.phase === "done"
+      ? { kind: "done" as const, stacked: s.rows, rows: s.maxRows }
+      : { kind: s.phase, rows: s.maxRows, width: s.width }),
+  }),
   move(s, _c, raw, { now }) {
     const parsed = Move.safeParse(raw);
     if (!parsed.success) return fail("That move isn't part of this game.");

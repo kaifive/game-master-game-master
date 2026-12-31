@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TimeLeft } from "@/components/live/games/shared";
 import { useFrame } from "@/components/live/use-live";
-import { FEEDBACK_MS, type PerceptionSoloView } from "@/lib/games";
+import type { PerceptionSoloView } from "@/lib/games";
 import type { GameRenderer, GameRendererProps } from "../types";
 import { PerceptionStage } from "./stage";
 
@@ -124,6 +124,5 @@ export function perceptionSummary(raw: unknown): string | null {
 export const perceptionRenderer = (type: string): GameRenderer => ({
   Play: soloPlay(type),
   summary: perceptionSummary,
-  holdResultMs: FEEDBACK_MS,
   countdown: true,
 });

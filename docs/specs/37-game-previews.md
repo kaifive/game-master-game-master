@@ -38,7 +38,13 @@ previewed (Khai: "don't include any aspect of the team showdown").
    the game's rules (`lib/games`), exactly as the server would. Secret Word
    has no dictionary in the browser, so any five-letter guess is taken.
 5. At the end a score card shows the run's points out of 100, the game's
-   result line, **Play again** and **Back to games**. Nothing is kept.
+   result line, **Play again** and **Back to games**. Each game's best is kept
+   in this browser only (localStorage), and `/games` shows the total of your
+   bests and each game's best (Khai, 2026-12-31). Nothing goes to the server.
+6. Every preview speaks arcade, never presents or snow: Rapid Recall's squares
+   are plain neon tiles and Stack Attack's bars plain blocks (`look: "arcade"`),
+   and Color Matcher shows its color for 2 s before the wheel (`glimpseMs`), so
+   there's nothing subjective to guess.
 
 ## Data
 
@@ -64,4 +70,7 @@ one action per game.
 - [x] AC-1: The home page links to `/games`, which lists the previewable solo games, each with its name, pitch and Play, and no team showdown, Guessing Jar, Photo Challenge or Geocache.
 - [x] AC-2: A preview plays a game to the end in the browser with the game's own rules: it starts, takes moves and passing time, ends, and scores the run out of 100, with no request to the server.
 - [x] AC-4: Quick Draw's preview star is judged like the logos: its own outline and a clean star drawn at any size score well, a circle or a scribble low.
-- [x] AC-3: The result offers Play again (a fresh run) and Back to games; nothing is saved.
+- [x] AC-3: The result offers Play again (a fresh run) and Back to games.
+- [x] AC-5: Rapid Recall and Stack Attack take the arcade look: their words say squares and blocks, not presents, and the screen draws plain tiles and blocks; no preview's instructions mention presents, snow or the holidays.
+- [x] AC-6: Color Matcher can show its color first (`glimpseMs`), then hide it for the wheel.
+- [x] AC-7: Each preview's best stays in this browser, and the library shows the total of the bests and each game's best.

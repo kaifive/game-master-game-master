@@ -130,8 +130,9 @@ export function perceptionSolo<T, A>(
       const last = showingLast
         ? {
             closeness: s.closeness[s.at - 1] ?? 0,
-            said: prev === null || prev === undefined ? null : core.said(prevTask, prev),
-            truth: core.truth(prevTask),
+            said:
+              prev === null || prev === undefined ? null : dressed(c, core.said(prevTask, prev)),
+            truth: dressed(c, core.truth(prevTask)),
           }
         : null;
       if (!task)
