@@ -3,7 +3,7 @@ import { seededRandom } from "../random";
 import { NOVA_LOGO } from "./nova-logo";
 import { OBVIANT_LOGO } from "./obviant-logo";
 import { STAR } from "./star";
-import { matchFor } from "./logic";
+import { draw, matchFor } from "./logic";
 import { drawShare, matchOf, rasterize, type Point } from "./score";
 
 const N = NOVA_LOGO.size;
@@ -169,5 +169,42 @@ describe("Quick Draw's judge", () => {
     });
     expect(drawShare(matchFor([drawn], "star"))).toBeGreaterThan(0.7);
     expect(drawShare(matchFor([circle(32, 32, 28)], "star"))).toBeLessThan(0.6);
+  });
+  it("S18-AC12: two hand-drawn rounded squares, the small one over the big one, score well for the Obviant logo; one square or a scribble doesn't", () => {
+    const rounded = (x0: number, y0: number, x1: number, y1: number): Point[] => {
+      const r = 0.4 * Math.min(x1 - x0, y1 - y0);
+      const pts: Point[] = [];
+      const corners: [number, number, number][] = [
+        [x1 - r, y0 + r, -Math.PI / 2],
+        [x1 - r, y1 - r, 0],
+        [x0 + r, y1 - r, Math.PI / 2],
+        [x0 + r, y0 + r, Math.PI],
+      ];
+      for (const [cx, cy, a0] of corners)
+        for (let i = 0; i <= 8; i++) {
+          const a = a0 + (i / 8) * (Math.PI / 2);
+          pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+        }
+      // As the phone sends them: shares of the drawing area.
+      return [...pts, pts[0]!].map(([x, y]): Point => [x / 400, y / 400]);
+    };
+    // Drawn bigger and somewhere else on the page, as people do.
+    const logo = [rounded(100, 100, 260, 250), rounded(170, 165, 360, 340)];
+    const c = draw.content.parse({ reference: "obviant-logo" });
+    const s = draw.create(c, 1, { now: 0 });
+    const done = draw.move(s, c, { type: "submit", strokes: logo }, { now: 1 });
+    if (!done.ok) throw new Error(done.message);
+    expect(draw.score(done.state, 100)).toBeGreaterThan(70);
+    const one = draw.move(
+      s,
+      c,
+      { type: "submit", strokes: [rounded(100, 100, 260, 250)] },
+      { now: 1 },
+    );
+    if (!one.ok) throw new Error(one.message);
+    expect(draw.score(one.state, 100)).toBeLessThan(40);
+    const r = seededRandom(5);
+    const scribble = [Array.from({ length: 200 }, (): Point => [r() * 64, r() * 64])];
+    expect(drawShare(matchFor(scribble, "obviant-logo"), OBVIANT_LOGO)).toBeLessThan(0.2);
   });
 });

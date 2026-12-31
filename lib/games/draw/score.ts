@@ -19,6 +19,11 @@ export type Reference = {
   edges: number[];
   /** Every square inside the shapes: coloring them in isn't ink off the logo. */
   body: number[];
+  /**
+   * Its own scoring curve, where hand drawings of it match lower than a logo
+   * with fine detail (the Obviant squares); LOW and HIGH by default.
+   */
+  curve?: { low: number; high: number };
   /** Other ways of drawing the same thing (a star's crossed lines); the best match counts. */
   alternates?: readonly Omit<Reference, "alternates">[];
 };
@@ -219,4 +224,7 @@ export function matchOf(strokes: Point[][], ref: Reference): number {
 }
 
 /** The share of points for a match (S18-AC4). */
-export const drawShare = (match: number) => Math.min(1, Math.max(0, (match - LOW) / (HIGH - LOW)));
+export const drawShare = (match: number, ref?: Pick<Reference, "curve">) => {
+  const { low, high } = ref?.curve ?? { low: LOW, high: HIGH };
+  return Math.min(1, Math.max(0, (match - low) / (high - low)));
+};
