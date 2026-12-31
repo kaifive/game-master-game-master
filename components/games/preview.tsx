@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BackIcon } from "@/components/icons/nav";
-import { useHydrated } from "@/components/motion";
+import { PointsIcon } from "@/components/icons/points";
+import { CountUp, useHydrated, useReducedMotion } from "@/components/motion";
 import { useSlots } from "@/components/slots/registry";
 import {
   previewMove,
@@ -12,7 +13,8 @@ import {
   type Instructions,
   type PreviewRun,
 } from "@/lib/games";
-import { CountdownScreen, COUNTDOWN_MS } from "./game-player";
+import { flyPoints } from "./fly";
+import { CountdownScreen, COUNTDOWN_MS, FLIP_MS } from "./game-player";
 import { HowToPlayButton, InstructionsDialog } from "./instructions";
 import { rendererFor } from "./renderers";
 
@@ -39,6 +41,27 @@ export function readBests(): Record<string, number> {
   }
 }
 
+/** The total of this browser's bests: what the corner shows. */
+const totalOf = (bests: Record<string, number>) =>
+  Object.values(bests).reduce((sum, n) => sum + n, 0);
+
+/** The total in the corner, where a new best flies (S37-AC8), as at an event (S08-AC15). */
+function PreviewTotal({ total }: { total: number }) {
+  return (
+    <span
+      data-total-score
+      role="img"
+      aria-label={`Your total: ${String(total)} points`}
+      className="inline-flex min-w-14 items-center justify-center gap-1 rounded-full bg-black/25 px-3 py-1 font-gm-display text-lg font-bold tabular-nums"
+    >
+      <span className="text-2xl leading-none">
+        <PointsIcon />
+      </span>
+      <CountUp value={total} />
+    </span>
+  );
+}
+
 /** Keeps a run's points if they beat this game's best; says whether they did. */
 export function keepBest(id: string, points: number): boolean {
   const bests = readBests();
@@ -62,10 +85,12 @@ export function PreviewLibrary({ games }: { games: readonly PreviewItem[] }) {
   const hydrated = useHydrated();
   const bests = hydrated ? readBests() : {};
   const total = games.reduce((sum, g) => sum + (bests[g.id] ?? 0), 0);
+  const corner = hydrated ? { aside: <PreviewTotal total={total} /> } : {};
   return (
     <>
       <Banner
         title="Try the games"
+        {...corner}
         lead={
           <Link
             href="/"
@@ -142,6 +167,14 @@ export function PreviewPlayer({
   // Each run gets its own key, so the game's screens start fresh on Play again.
   const [runs, setRuns] = useState(0);
   const [newBest, setNewBest] = useState(false);
+  // The corner total, once hydrated; a new best's gain flies to it from the score card.
+  const hydrated = useHydrated();
+  const [total, setTotal] = useState<number | null>(null);
+  const shown = total ?? (hydrated ? totalOf(readBests()) : null);
+  const [gain, setGain] = useState(0);
+  const scoreRef = useRef<HTMLDivElement>(null);
+  const iconRef = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(
     () => () => {
@@ -157,11 +190,42 @@ export function PreviewPlayer({
     const hold = renderer?.holdResultMs ?? 0;
     timers.current.push(
       setTimeout(() => {
-        setNewBest(keepBest(id, next.points) && next.points > 0);
+        const before = readBests()[id] ?? 0;
+        // The corner keeps the old total until the gain lands on it.
+        setTotal(totalOf(readBests()));
+        const best = keepBest(id, next.points) && next.points > 0;
+        setNewBest(best);
+        setGain(best ? next.points - before : 0);
         setPhase("done");
       }, hold),
     );
   };
+
+  // A new best flies its gain up to the corner, then the total counts up (as at an event).
+  useEffect(() => {
+    if (phase !== "done" || gain <= 0 || !scoreRef.current) return;
+    const base = shown ?? 0;
+    const t = setTimeout(
+      () => {
+        if (!scoreRef.current) return;
+        void flyPoints(
+          scoreRef.current,
+          `+${String(gain)}`,
+          reduced,
+          iconRef.current?.firstElementChild,
+        ).then(() => {
+          setTotal(base + gain);
+          setGain(0);
+        });
+      },
+      reduced ? 0 : FLIP_MS,
+    );
+    return () => {
+      clearTimeout(t);
+    };
+    // Once per finished run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, gain]);
 
   const start = () => {
     setError(null);
@@ -209,6 +273,7 @@ export function PreviewPlayer({
             <BackIcon />
           </Link>
         }
+        {...(shown === null ? {} : { aside: <PreviewTotal total={shown} /> })}
         trail={
           <HowToPlayButton
             onClick={() => {
@@ -264,13 +329,18 @@ export function PreviewPlayer({
             aria-label="Your score"
             className="grid justify-items-center gap-4 py-6 text-center"
           >
-            <ScoreCard
-              label={`${title}, your score`}
-              value={run.points}
-              state="scored"
-              size="xl"
-              fresh
-            />
+            <span ref={iconRef} hidden>
+              <PointsIcon />
+            </span>
+            <div ref={scoreRef}>
+              <ScoreCard
+                label={`${title}, your score`}
+                value={run.points}
+                state={newBest ? "highlight" : "scored"}
+                size="xl"
+                fresh
+              />
+            </div>
             {renderer?.summary(run.view) && (
               <p className="m-0 text-xl font-bold">{renderer.summary(run.view)}</p>
             )}

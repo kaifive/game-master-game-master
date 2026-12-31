@@ -5,6 +5,12 @@ import { OBVIANT_LOGO } from "./obviant-logo";
 import { STAR } from "./star";
 import { drawShare, matchOf, type Point, type Reference } from "./score";
 
+/** How well a drawing matches a reference, or the best of its other ways of drawing it (S37-AC4). */
+export function matchFor(strokes: Point[][], reference: string): number {
+  const ref: Reference = REFERENCES[reference] ?? NOVA_LOGO;
+  return Math.max(matchOf(strokes, ref), ...(ref.alternates ?? []).map((a) => matchOf(strokes, a)));
+}
+
 /** Quick Draw (spec 18): draw a shape from memory; the server judges how close it is. */
 export const REFERENCES: Record<string, Reference> = {
   "nova-logo": NOVA_LOGO,
@@ -89,8 +95,7 @@ export const draw: GameLogic<DrawContent, DrawState, DrawView> = {
     if (s.phase !== "drawing") return fail("You've already sent your drawing.");
     const strokes = parsed.data.strokes as Point[][];
     if (strokes.flat().length > MAX_POINTS) return fail("That drawing is too big to send.");
-    const ref = REFERENCES[s.reference] ?? NOVA_LOGO;
-    const match = Math.round(matchOf(strokes, ref) * 1000) / 1000;
+    const match = Math.round(matchFor(strokes, s.reference) * 1000) / 1000;
     return { ok: true, state: { ...s, phase: "done", strokes, match, step: s.step + 1 } };
   },
   isOver: (s) => s.phase === "done",

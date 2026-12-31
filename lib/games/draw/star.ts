@@ -46,4 +46,28 @@ function outline() {
   return { size: SIZE, edges: edges.sort((a, b) => a - b), body: [...body].sort((a, b) => a - b) };
 }
 
-export const STAR = outline();
+/**
+ * The star drawn the usual way, five straight lines crossing in the middle
+ * (Khai, 2026-12-31: "drawing a perfect star and not getting points"): the
+ * same five tips, each joined to the two across from it.
+ */
+function pentagram() {
+  const tips = starPoints().filter((_, i) => i % 2 === 0);
+  const cells = new Set<number>();
+  const order = [0, 2, 4, 1, 3, 0];
+  for (let k = 0; k < order.length - 1; k++) {
+    const [ax, ay] = tips[order[k] ?? 0] ?? [0, 0];
+    const [bx, by] = tips[order[k + 1] ?? 0] ?? [0, 0];
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay) * 2);
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round(ax + ((bx - ax) * i) / n);
+      const y = Math.round(ay + ((by - ay) * i) / n);
+      if (x >= 0 && y >= 0 && x < SIZE && y < SIZE) cells.add(y * SIZE + x);
+    }
+  }
+  const star = outline();
+  return { size: SIZE, edges: [...cells].sort((a, b) => a - b), body: star.body };
+}
+
+/** The star's outline, with the crossed-lines way of drawing it as the other answer. */
+export const STAR = { ...outline(), alternates: [pentagram()] };

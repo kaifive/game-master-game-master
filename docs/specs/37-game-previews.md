@@ -69,8 +69,9 @@ one action per game.
 
 - [x] AC-1: The home page links to `/games`, which lists the previewable solo games, each with its name, pitch and Play, and no team showdown, Guessing Jar, Photo Challenge or Geocache.
 - [x] AC-2: A preview plays a game to the end in the browser with the game's own rules: it starts, takes moves and passing time, ends, and scores the run out of 100, with no request to the server.
-- [x] AC-4: Quick Draw's preview star is judged like the logos: its own outline and a clean star drawn at any size score well, a circle or a scribble low.
+- [x] AC-4: Quick Draw's preview star is judged like the logos: its outline, a clean star drawn at any size, and a star drawn the classic way (five lines crossing) all score well; a circle or a scribble scores low.
 - [x] AC-3: The result offers Play again (a fresh run) and Back to games.
 - [x] AC-5: Rapid Recall and Stack Attack take the arcade look: their words say squares and blocks, not presents, and the screen draws plain tiles and blocks; no preview's instructions mention presents, snow or the holidays.
 - [x] AC-6: Color Matcher can show its color first (`glimpseMs`), then hide it for the wheel.
+- [x] AC-8: The total of your bests sits in the corner of the library and every game, and a new best flies its gain up to it and counts up, as at an event (S08-AC15).
 - [x] AC-7: Each preview's best stays in this browser, and the library shows the total of the bests and each game's best.
