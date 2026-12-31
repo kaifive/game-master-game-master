@@ -80,3 +80,4 @@ export {
   type Formation,
   type SnowOp,
 } from "./counts";
+export { previewMove, previewStart, previewTick, type PreviewRun } from "./preview";

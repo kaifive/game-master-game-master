@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { LEVELS, type PerceptionCore } from "./core";
 import { PERCEPTION_CORES, RIBBON_WORDS, ribbonCore, staffangleCore } from "./games";
 import { perceptionSolo } from "./solo";
+import { flybyCore, snowsumCore } from "./counts";
 
 const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
 
@@ -129,5 +130,22 @@ describe("answer-straight-away games before the start", () => {
     };
     early(staffangleCore, { look: "candycane" });
     early(ribbonCore, {});
+  });
+});
+
+describe("the arcade look (spec 37)", () => {
+  it("S28-AC12: with look arcade the staff is an arrow, the presents coins and the snowflakes bubbles, in the words and the scene", () => {
+    const words = (core: PerceptionCore<never, never>, banned: RegExp, wanted: string) => {
+      const game = perceptionSolo(core);
+      const c = game.content.parse({ look: "arcade" });
+      const lines = game.instructions(c).lines.join(" ");
+      expect(lines).not.toMatch(banned);
+      expect(lines).toContain(wanted);
+      const s = game.create(c, 3, { now: 1_000_000 });
+      expect(game.view(s, c, { now: 1_000_100 }).scene).toMatchObject({ look: "arcade" });
+    };
+    words(staffangleCore as never, /staff/i, "arrow");
+    words(flybyCore as never, /present/i, "Coins");
+    words(snowsumCore as never, /snowflake/i, "Bubbles");
   });
 });

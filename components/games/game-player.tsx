@@ -63,7 +63,7 @@ export const RESTART_WARNING =
 export const COUNTDOWN_MS = 3000;
 
 /** 3, 2, 1, big, then the game. */
-function CountdownScreen({
+export function CountdownScreen({
   endsAt,
   waiting,
   onDone,

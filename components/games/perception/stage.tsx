@@ -6,7 +6,7 @@ import { FallingFlakes } from "@/components/live/games/snowsum";
 import type { Flake } from "@/lib/games";
 import { useAutoSubmit } from "../auto-submit";
 import { NumberEntry, SendsAtTheEnd } from "../number-entry";
-import { RibbonStrip, StaffDial, type AngleScene, type RibbonScene } from "./scenes";
+import { angleNoun, RibbonStrip, StaffDial, type AngleScene, type RibbonScene } from "./scenes";
 
 /**
  * A perception task on a phone (spec 28): what shows during the show, then
@@ -37,7 +37,7 @@ export type StageProps = {
 export function askFor(type: string, scene: unknown): string {
   if (type === "staffangle") {
     const s = scene as AngleScene | null;
-    const what = s?.look === "candycane" ? "candy cane" : "staff";
+    const what = angleNoun(s?.look);
     return s?.target === undefined ? `Set the ${what}` : `Set the ${what} at ${String(s.target)}°`;
   }
   if (type === "flyby") return "How many presents?";
@@ -120,12 +120,7 @@ function AngleInput({
     <section aria-label="Your answer" className="grid gap-4">
       <Ask>{askFor("staffangle", scene)}</Ask>
       {timer}
-      <StaffDial
-        angle={angle}
-        onAngle={setAngle}
-        max={scene.max ?? 180}
-        cane={scene.look === "candycane"}
-      />
+      <StaffDial angle={angle} onAngle={setAngle} max={scene.max ?? 180} look={scene.look} />
       <Send
         lockButton={lockButton}
         disabled={busy}
@@ -176,17 +171,30 @@ function RibbonInput({
 
 /** The counting games' shows, on a solo phone (spec 30). */
 function CountShow({ type, scene, elapsed }: { type: string; scene: unknown; elapsed: number }) {
+  // The arcade look swaps presents for coins and snowflakes for bubbles (S28-AC12).
+  const arcade = (scene as { look?: string }).look === "arcade";
   if (type === "flyby")
     return (
       <section aria-label="Count them" className="grid gap-4">
-        <Ask>Count the presents!</Ask>
-        <FlyingPresents fly={scene as Fly} elapsed={elapsed} className="h-64 text-2xl" />
+        <Ask>{arcade ? "Count the coins!" : "Count the presents!"}</Ask>
+        <FlyingPresents
+          fly={scene as Fly}
+          elapsed={elapsed}
+          className="h-64 text-2xl"
+          coins={arcade}
+        />
       </section>
     );
   const s = scene as { flakes: Flake[]; flakeMs: number };
   return (
     <section aria-label="Add them up" className="grid gap-2">
-      <FallingFlakes flakes={s.flakes} flakeMs={s.flakeMs} elapsed={elapsed} size="phone" />
+      <FallingFlakes
+        flakes={s.flakes}
+        flakeMs={s.flakeMs}
+        elapsed={elapsed}
+        size="phone"
+        bubbles={arcade}
+      />
     </section>
   );
 }
@@ -222,7 +230,11 @@ export function PerceptionStage(props: StageProps) {
         closesIn={left}
         prompt={
           type === "flyby" ? (
-            <PresentAsk ask={(scene as { ask: number | null }).ask} size="phone" />
+            <PresentAsk
+              ask={(scene as { ask: number | null }).ask}
+              size="phone"
+              coins={(scene as { look?: string }).look === "arcade"}
+            />
           ) : (
             askFor(type, scene)
           )

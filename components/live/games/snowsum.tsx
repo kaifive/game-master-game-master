@@ -25,12 +25,15 @@ export function Snowflake({
   className,
   style,
   spin,
+  bubble = false,
 }: {
   label: string;
   className?: string;
   style?: React.CSSProperties;
   /** Turns the flake, not its number, as it falls. */
   spin?: number;
+  /** The arcade look: a shiny bubble instead of a snowflake (S28-AC12). */
+  bubble?: boolean;
 }) {
   return (
     <span
@@ -45,14 +48,28 @@ export function Snowflake({
         className="col-start-1 row-start-1 h-full w-full text-gm-tile-present"
         style={spin === undefined ? undefined : { transform: `rotate(${String(spin)}deg)` }}
       >
-        <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
-          {[0, 60, 120].map((a) => (
-            <g key={a} transform={`rotate(${String(a)} 50 50)`}>
-              <path d="M50 4v92" />
-              <path d="M50 18l-9-9M50 18l9-9M50 82l-9 9M50 82l9 9" />
-            </g>
-          ))}
-        </g>
+        {bubble ? (
+          <>
+            <circle cx="50" cy="50" r="46" fill="var(--gm-band)" opacity="0.35" />
+            <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="4" />
+            <path
+              d="M28 30a28 28 0 0 1 20-12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="5"
+              strokeLinecap="round"
+            />
+          </>
+        ) : (
+          <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
+            {[0, 60, 120].map((a) => (
+              <g key={a} transform={`rotate(${String(a)} 50 50)`}>
+                <path d="M50 4v92" />
+                <path d="M50 18l-9-9M50 18l9-9M50 82l-9 9M50 82l9 9" />
+              </g>
+            ))}
+          </g>
+        )}
         <circle cx="50" cy="50" r="22" fill="var(--gm-accent)" />
       </svg>
       <span className="relative col-start-1 row-start-1 font-gm-display font-bold text-gm-text-on-accent">
@@ -72,11 +89,14 @@ export function FallingFlakes({
   flakeMs,
   elapsed,
   size,
+  bubbles = false,
 }: {
   flakes: readonly Flake[];
   flakeMs: number;
   elapsed: number;
   size: "tv" | "phone";
+  /** The arcade look (S28-AC12). */
+  bubbles?: boolean;
 }) {
   const at = Math.max(0, elapsed);
   const i = Math.min(flakes.length - 1, Math.floor(at / flakeMs));
@@ -106,7 +126,8 @@ export function FallingFlakes({
               transform: `translateY(${String((1 - p) * -14)}${tv ? "vh" : "%"})`,
               opacity: 0.4 + p * 0.6,
             }}
-            spin={(1 - p) * -40}
+            spin={bubbles ? 0 : (1 - p) * -40}
+            bubble={bubbles}
           />
         )}
       </div>

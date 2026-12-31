@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seededRandom } from "../random";
 import { NOVA_LOGO } from "./nova-logo";
 import { OBVIANT_LOGO } from "./obviant-logo";
+import { STAR } from "./star";
 import { drawShare, matchOf, rasterize, type Point } from "./score";
 
 const N = NOVA_LOGO.size;
@@ -135,5 +136,20 @@ describe("Quick Draw's judge", () => {
     const r = seededRandom(7);
     const scribble = [Array.from({ length: 200 }, (): Point => [r() * 64, r() * 64])];
     expect(drawShare(matchOf(scribble, OBVIANT_LOGO))).toBeLessThan(0.3);
+  });
+  it("S37-AC4: the star a preview draws judges like the logos: its own outline high, a circle or a scribble low", () => {
+    const own = STAR.edges.map((c): Point[] => [[c % STAR.size, Math.floor(c / STAR.size)]]);
+    expect(drawShare(matchOf(own, STAR))).toBeGreaterThan(0.9);
+    // A clean star drawn anywhere, any size, scores well.
+    const drawn: Point[] = Array.from({ length: 11 }, (_, i) => {
+      const r = i % 2 === 0 ? 100 : 40;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      return [300 + r * Math.cos(a), 200 + r * Math.sin(a)];
+    });
+    expect(drawShare(matchOf([drawn], STAR))).toBeGreaterThan(0.7);
+    expect(drawShare(matchOf([circle(32, 32, 28)], STAR))).toBeLessThan(0.6);
+    const r = seededRandom(3);
+    const scribble = [Array.from({ length: 200 }, (): Point => [r() * 64, r() * 64])];
+    expect(drawShare(matchOf(scribble, STAR))).toBeLessThan(0.3);
   });
 });
