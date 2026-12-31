@@ -19,6 +19,8 @@ export type Reference = {
   edges: number[];
   /** Every square inside the shapes: coloring them in isn't ink off the logo. */
   body: number[];
+  /** Other ways of drawing the same thing (a star's crossed lines); the best match counts. */
+  alternates?: readonly Omit<Reference, "alternates">[];
 };
 
 /** Lines this many grid squares from the reference count fully; one square further, half. */

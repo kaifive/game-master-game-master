@@ -53,7 +53,7 @@ const clockNow = () => Date.now();
 const perfNow = () => performance.now();
 
 /** How long the score card takes to flip up before the points fly. */
-const FLIP_MS = 600;
+export const FLIP_MS = 600;
 export const LEAVE_WARNING =
   "Leave the game? Your clock keeps running, so you may lose this question.";
 /** For a timed game that starts over when the player comes back (S08-AC18). */

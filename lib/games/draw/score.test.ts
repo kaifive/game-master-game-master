@@ -3,6 +3,7 @@ import { seededRandom } from "../random";
 import { NOVA_LOGO } from "./nova-logo";
 import { OBVIANT_LOGO } from "./obviant-logo";
 import { STAR } from "./star";
+import { matchFor } from "./logic";
 import { drawShare, matchOf, rasterize, type Point } from "./score";
 
 const N = NOVA_LOGO.size;
@@ -151,5 +152,22 @@ describe("Quick Draw's judge", () => {
     const r = seededRandom(3);
     const scribble = [Array.from({ length: 200 }, (): Point => [r() * 64, r() * 64])];
     expect(drawShare(matchOf(scribble, STAR))).toBeLessThan(0.3);
+  });
+  it("S37-AC4: a star drawn the classic way, five lines crossing in the middle, scores as well as its outline", () => {
+    const outer = Array.from({ length: 5 }, (_, i): Point => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+      return [400 + 150 * Math.cos(a), 300 + 150 * Math.sin(a)];
+    });
+    // One stroke: every second point, back to the start.
+    const pentagram: Point[] = [0, 2, 4, 1, 3, 0].map((k) => outer[k]!);
+    expect(drawShare(matchFor([pentagram], "star"))).toBeGreaterThan(0.7);
+    // The outline still scores too, and a circle still doesn't.
+    const drawn: Point[] = Array.from({ length: 11 }, (_, i) => {
+      const r = i % 2 === 0 ? 100 : 40;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      return [300 + r * Math.cos(a), 200 + r * Math.sin(a)];
+    });
+    expect(drawShare(matchFor([drawn], "star"))).toBeGreaterThan(0.7);
+    expect(drawShare(matchFor([circle(32, 32, 28)], "star"))).toBeLessThan(0.6);
   });
 });

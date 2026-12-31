@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe("Color Matcher and Quick Draw screens (spec 18)", () => {
-  test("S18-AC2: the wheel, at the target's brightness, mixes the swatch, and Lock in sends its color", () => {
+  test("S18-AC2 S18-AC14: the wheel, at the target's brightness, mixes the swatch, and Lock in sends its color", () => {
     // The wheel: the angle is the shade, the distance from the middle how strong it is.
     expect(wheelPick(0.5, 0.5).s).toBe(0);
     expect(wheelPick(0.5, 0)).toMatchObject({ h: 0, s: 1 });
@@ -50,8 +50,9 @@ describe("Color Matcher and Quick Draw screens (spec 18)", () => {
       type: "pick",
       color: toHex(hsvToRgb({ h: 307, s: 0.66, v: 1 })),
     });
+    // S18-AC14: no hex codes, only how close.
     expect(colorSummary({ kind: "done", picked: "#902F80", target: "#882E7E", match: 96 })).toBe(
-      "96% match · yours #902F80, the answer #882E7E",
+      "96% match",
     );
     expect(colorSummary({ kind: "done", picked: "#902F80", target: null, match: 96 })).toBe(
       "96% match",

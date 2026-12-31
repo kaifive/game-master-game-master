@@ -60,7 +60,7 @@ describe("game previews on the site (spec 37)", () => {
     ).toBeInTheDocument();
   });
 
-  test("S37-AC7: each game's best stays in this browser, and the library adds them up", () => {
+  test("S37-AC7 S37-AC8: each game's best stays in this browser, and the library adds them up in the corner too", () => {
     localStorage.setItem("gm-preview-best", JSON.stringify({ "t-timer": 40, trivia: 75 }));
     render(
       <PackRoot styleRef={holiday2026.style}>
@@ -75,6 +75,9 @@ describe("game previews on the site (spec 37)", () => {
     );
     expect(screen.getByLabelText("Your total")).toHaveTextContent("115");
     expect(screen.getByLabelText("Your total")).toHaveTextContent("of 300");
+    expect(screen.getByRole("img", { name: "Your total: 115 points" })).toHaveAttribute(
+      "data-total-score",
+    );
     expect(screen.getByRole("link", { name: /T-Timer/ })).toHaveTextContent("Best 40");
     expect(screen.getByRole("link", { name: /Tap Masher/ })).not.toHaveTextContent("Best");
     localStorage.removeItem("gm-preview-best");

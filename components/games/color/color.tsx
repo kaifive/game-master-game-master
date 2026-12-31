@@ -205,7 +205,6 @@ export function ColorGame({ view: raw, onMove, onTimeUp, busy }: GameRendererPro
 export function colorSummary(raw: unknown): string | null {
   const view = raw as ColorView;
   if (view.kind !== "done") return null;
-  return view.target === null
-    ? `${String(view.match)}% match`
-    : `${String(view.match)}% match · yours ${view.picked}, the answer ${view.target}`;
+  // Just how close: hex codes mean nothing to players (Khai, 2026-12-31).
+  return `${String(view.match)}% match`;
 }
