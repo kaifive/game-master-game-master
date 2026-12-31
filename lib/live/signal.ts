@@ -13,8 +13,21 @@ export type SignalHandlers = {
   onDown: () => void;
 };
 
+/**
+ * Whether this page's server keeps its data in Firebase, so its signals move.
+ * The root layout says so on <html data-push="1">; a server on its in-memory
+ * store (local runs, end-to-end tests) never bumps them, though the public
+ * Firebase config is still in the bundle.
+ */
+const serverPushes = () =>
+  typeof document !== "undefined" && document.documentElement.dataset.push === "1";
+
 /** Listens to an event's signal for a topic; returns the way to stop. */
 export function watchSignal(slug: string, topic: SignalTopic, handlers: SignalHandlers) {
+  if (!serverPushes()) {
+    handlers.onDown();
+    return () => undefined;
+  }
   let stop: (() => void) | null = null;
   let stopped = false;
   void import("@/lib/firebase/watch")

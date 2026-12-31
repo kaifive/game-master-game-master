@@ -1072,7 +1072,10 @@ the server clock (`wakeAt`). The counter carries no game data, so anyone may
 read it; only the server writes it. A screen that can't listen (no Firebase
 config, as in local runs and end-to-end tests; the rule not yet published; no
 connection within a few seconds, as when the free plan's 100 connections are
-taken) polls at ADR-037's rates, as before.
+taken) polls at ADR-037's rates, as before. Only a page whose server keeps its data in Firebase
+listens: the root layout marks it `<html data-push="1">`, since the public
+Firebase config is in every bundle, local and end-to-end runs included, but a
+server on its in-memory store never bumps the signals.
 
 **Consequences:** while nothing changes a screen makes almost no requests;
 during games, one fetch per change instead of a steady stream. Each listening
