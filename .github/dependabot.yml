@@ -2,6 +2,13 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    ignore:
+      # Next.js / typescript-eslint don't support the TS 7 native compiler yet.
+      - dependency-name: "typescript"
+        versions: [">=7"]
+      # Keep Node types on the runtime's major, not the newest Node release.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
