@@ -6,8 +6,10 @@ import { STAR } from "./star";
 import { drawShare, matchOf, type Point, type Reference } from "./score";
 
 /** How well a drawing matches a reference, or the best of its other ways of drawing it (S37-AC4). */
+const refOf = (reference: string): Reference => REFERENCES[reference] ?? NOVA_LOGO;
+
 export function matchFor(strokes: Point[][], reference: string): number {
-  const ref: Reference = REFERENCES[reference] ?? NOVA_LOGO;
+  const ref = refOf(reference);
   return Math.max(matchOf(strokes, ref), ...(ref.alternates ?? []).map((a) => matchOf(strokes, a)));
 }
 
@@ -87,7 +89,7 @@ export const draw: GameLogic<DrawContent, DrawState, DrawView> = {
   view: (s, c) =>
     s.phase === "done"
       ? // The judge's verdict as the share of points earned, so it agrees with the score card.
-        { kind: "done", match: s.match === null ? null : drawShare(s.match) }
+        { kind: "done", match: s.match === null ? null : drawShare(s.match, refOf(s.reference)) }
       : { kind: "drawing", prompt: prompt(c), ...(c.ink ? { ink: c.ink } : {}) },
   move(s, _c, raw) {
     const parsed = Move.safeParse(raw);
@@ -100,6 +102,7 @@ export const draw: GameLogic<DrawContent, DrawState, DrawView> = {
   },
   isOver: (s) => s.phase === "done",
   drawing: (s) => s.strokes,
-  score: (s, points) => (s.match === null ? 0 : Math.round(points * drawShare(s.match))),
+  score: (s, points) =>
+    s.match === null ? 0 : Math.round(points * drawShare(s.match, refOf(s.reference))),
   step: (s) => s.step,
 };
