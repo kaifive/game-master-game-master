@@ -22,6 +22,7 @@ list whenever a new event file is added.
 - [ ] Join code generated; QR poster printed (URL + code, large).
 - [ ] Display tested on the venue's TV or projector, at full screen.
 - [ ] Join and play tested on one iPhone and one Android.
+- [ ] The database rules in `firebase/database.rules.json` are published to production (Firebase console → Realtime Database → Rules, or `npx firebase deploy --only database`), so screens can listen for changes instead of polling (ADR-055).
 - [ ] Load test passes for the expected head count plus 20%.
 - [ ] Every showdown played through with every round: `npx playwright test --project showdowns-play --no-deps` passes (`conventions/testing.md`).
 - [ ] Slideshow photos in the event's Drive folder (`photosFolder`), shared as "anyone with the link can view"; Controls → TV shows the photo count (spec 35).

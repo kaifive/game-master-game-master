@@ -1,5 +1,6 @@
 "use client";
 
+import { useSignal } from "@/components/live/use-signal";
 import { SkeletonList } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { ArrowIcon } from "@/components/icons/nav";
@@ -250,7 +251,7 @@ export function useTeams(slug: string, playerId: string | null) {
     const res = await teamsApi.view(slug, playerId);
     return res.ok ? res.data : null;
   }, [slug, playerId]);
-  const polled = usePoll(load, TEAMS_POLL_MS);
+  const polled = usePoll(load, TEAMS_POLL_MS, undefined, useSignal(slug, "teams"));
   const [local, setLocal] = useState<{ view: TeamsView; over: TeamsView | null } | null>(null);
   const data = local && local.over === polled ? local.view : (polled ?? local?.view ?? null);
   const set = useCallback(
@@ -273,7 +274,7 @@ export function TeamPanel({ slug, fallback = null }: { slug: string; fallback?: 
     const res = await standingsApi.phone(slug, playerId);
     return res.ok ? res.data.myTeam : null;
   }, [slug, playerId]);
-  const polledScore = usePoll(loadScore, TEAMS_POLL_MS);
+  const polledScore = usePoll(loadScore, TEAMS_POLL_MS, undefined, useSignal(slug, "board"));
   if (!device || !playerId) return null;
   if (!data) return <SkeletonList label="Loading teams" rows={3} />;
 

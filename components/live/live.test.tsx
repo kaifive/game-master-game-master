@@ -15,7 +15,15 @@ import { ANSWERS_MS, REVEAL_WAIT_MS, Reveal, RevealWait, TRUTH_MS } from "./game
 import { STANDINGS_HOLD_MS, STANDINGS_ROLL_MS, StandingsUpdate } from "./standings-update";
 import { LIVE_RENDERERS } from "./renderers";
 import type { ActiveLiveView, LiveRenderer } from "./types";
-import { crossingPath, FAST_POLL_MS, IDLE_POLL_MS, LIVE_POLL_MS, useLive } from "./use-live";
+import { usePoll } from "@/components/leaderboard/use-poll";
+import {
+  crossingPath,
+  FAST_POLL_MS,
+  IDLE_POLL_MS,
+  LIVE_POLL_MS,
+  SIGNAL_FALLBACK_MS,
+  useLive,
+} from "./use-live";
 
 const wrap = (ui: React.ReactNode) =>
   render(<PackRoot styleRef={holiday2026.style}>{ui}</PackRoot>);
@@ -145,6 +153,64 @@ describe("live hooks (spec 11)", () => {
       await vi.advanceTimersByTimeAsync(FAST_POLL_MS * 6);
     });
     expect(load.mock.calls.length - before).toBeGreaterThanOrEqual(5);
+  });
+
+  test("S11-AC10: listening to its signal, a screen fetches when the signal moves and otherwise only every 30 s; without it, it polls as before", async () => {
+    let on = false;
+    const load = vi.fn((): Promise<{ ok: true; data: LiveView }> =>
+      Promise.resolve({ ok: true, data: on ? active() : { ...idle, serverNow: Date.now() } }),
+    );
+    function Listening({ signal }: { signal: number | null }) {
+      const { view } = useLive(load, { signal });
+      return <p>{view?.active ? "on" : "off"}</p>;
+    }
+    const { rerender } = render(<Listening signal={1} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    // A game starting doesn't speed it up: the signal says when to fetch.
+    on = true;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SIGNAL_FALLBACK_MS - 100);
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    rerender(<Listening signal={2} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    // The signal fetched (and the round's own start may fetch once more, on the server clock).
+    expect(load.mock.calls.length).toBeGreaterThanOrEqual(2);
+    // The fallback poll still runs.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SIGNAL_FALLBACK_MS);
+    });
+    expect(load.mock.calls.length).toBeGreaterThanOrEqual(3);
+    // Lost the signal: back to polling at the old rates.
+    rerender(<Listening signal={null} />);
+    const before = load.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(IDLE_POLL_MS * 3);
+    });
+    expect(load.mock.calls.length - before).toBeGreaterThanOrEqual(3);
+  });
+
+  test("S11-AC10: a poll that listens to a signal loads when it moves, and every 30 s at most otherwise", async () => {
+    const load = vi.fn(() => Promise.resolve({ n: 1 }));
+    function Board({ signal }: { signal: number | null }) {
+      usePoll(load, 3000, undefined, signal);
+      return null;
+    }
+    const { rerender } = render(<Board signal={5} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000 * 5);
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    rerender(<Board signal={6} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    expect(load).toHaveBeenCalledTimes(2);
   });
 
   test("S11-AC5: the device's clock follows the server's time from the replies", async () => {

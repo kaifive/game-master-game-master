@@ -17,6 +17,17 @@ re-check Firebase and Vercel pricing pages before each event.
 | Vercel Hobby | Non-commercial use; generous function limits | Fine for a private party |
 | Vercel Blob (Hobby) | 1 GB stored, 10 GB transfer, 2,000 uploads per month | **Over the limit, Blob is blocked for 30 days, not billed** |
 
+## Following live games (ADR-055)
+
+Screens listen for a pushed signal and fetch only when something changed, with
+a fallback poll every 30 s. Each listening device holds one Realtime Database
+connection, so on Spark about 95 devices listen at once (the limit is 100,
+and server instances take a few); the rest fall back to polling (700 ms in a
+game, 4 s otherwise), which costs Vercel requests and Firestore reads as
+before. On Blaze the limit is 200,000. A signal is a few bytes, so listening
+costs almost no download. Before ADR-055, polling cost about 5,000 requests
+an hour per phone during games, and a TV left on about 115k a day.
+
 ## Photos
 
 At about 300 KB per photo:

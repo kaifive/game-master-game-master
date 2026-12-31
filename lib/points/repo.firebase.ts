@@ -1,6 +1,7 @@
 import { FieldValue, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { firebaseAdmin, type FirebaseAdmin } from "@/lib/firebase/admin";
 import { fs, rtdb } from "@/lib/firebase/paths";
+import { bumpSignal } from "@/lib/firebase/signals";
 import { AppError } from "@/lib/errors";
 import {
   donationIds,
@@ -154,8 +155,9 @@ export class FirebasePointsRepo implements PointsRepo {
 export class FirebaseBoardRepo implements BoardRepo {
   constructor(private readonly admin: FirebaseAdmin) {}
 
-  private touch(slug: string) {
-    return this.admin.rtdb.ref(`${rtdb.leaderboard(slug)}/updatedAt`).set(Date.now());
+  private async touch(slug: string) {
+    await this.admin.rtdb.ref(`${rtdb.leaderboard(slug)}/updatedAt`).set(Date.now());
+    await bumpSignal(this.admin, slug, "board");
   }
 
   async upsert(slug: string, row: BoardRow) {
@@ -184,6 +186,7 @@ export class FirebaseBoardRepo implements BoardRepo {
   async addRecent(slug: string, award: RecentAward) {
     const key = `${String(award.at).padStart(13, "0")}_${award.id}`.slice(0, 64);
     await this.admin.rtdb.ref(rtdb.leaderboardRecentEntry(slug, key)).set(award);
+    await bumpSignal(this.admin, slug, "board");
   }
 
   async read(slug: string) {
@@ -225,6 +228,7 @@ export class FirebaseBoardRepo implements BoardRepo {
 
   async clear(slug: string) {
     await this.admin.rtdb.ref(rtdb.leaderboard(slug)).remove();
+    await bumpSignal(this.admin, slug, "board");
   }
 }
 

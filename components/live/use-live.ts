@@ -15,6 +15,38 @@ export const LIVE_POLL_MS = 700;
 export const IDLE_POLL_MS = 4000;
 /** How often the TV fetches while it needs to keep right up, as Memory Path does (S27-AC7). */
 export const FAST_POLL_MS = 300;
+/** With a pushed signal (ADR-055), the slow poll that catches anything it missed. */
+export const SIGNAL_FALLBACK_MS = 30_000;
+/** Signals that land this close together make one fetch. */
+const SIGNAL_COALESCE_MS = 60;
+
+/**
+ * Fetches when a pushed signal moves (S11-AC10): `signal` is the topic's
+ * counter, or null while the screen can't listen. The first value is the one
+ * the screen already loaded with, so only a change fetches.
+ */
+export function useOnSignal(signal: number | null | undefined, fetch: () => void) {
+  const last = useRef<number | null>(null);
+  const fetchRef = useRef(fetch);
+  useEffect(() => {
+    fetchRef.current = fetch;
+  }, [fetch]);
+  useEffect(() => {
+    if (typeof signal !== "number") {
+      last.current = null;
+      return;
+    }
+    const before = last.current;
+    last.current = signal;
+    if (before === null || before === signal) return;
+    const t = setTimeout(() => {
+      if (!document.hidden) fetchRef.current();
+    }, SIGNAL_COALESCE_MS);
+    return () => {
+      clearTimeout(t);
+    };
+  }, [signal]);
+}
 
 /**
  * Memory Path being played: the TV fetches every FAST_POLL_MS so a team's
@@ -52,9 +84,12 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
     idleMs = IDLE_POLL_MS,
     busy,
     fast,
+    signal,
   }: {
     activeMs?: number;
     idleMs?: number;
+    /** The `live` signal's counter (ADR-055), or null while this screen can't listen. */
+    signal?: number | null;
     /** Also poll fast while this says so, as the TV does for a raffle being drawn (spec 32). */
     busy?: (view: V) => boolean;
     /** Poll every FAST_POLL_MS while this says so (S27-AC7). */
@@ -70,6 +105,7 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
   const sent = useRef(0);
   const shown = useRef({ seq: 0, serverNow: -Infinity });
   const quick = view !== null && (fast?.(view) ?? false);
+  const listening = typeof signal === "number";
   const loadRef = useRef(load);
   useEffect(() => {
     loadRef.current = load;
@@ -104,7 +140,7 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
       () => {
         if (!document.hidden) void refresh();
       },
-      quick ? FAST_POLL_MS : active ? activeMs : idleMs,
+      listening ? SIGNAL_FALLBACK_MS : quick ? FAST_POLL_MS : active ? activeMs : idleMs,
     );
     const onShow = () => {
       if (!document.hidden) void refresh();
@@ -114,7 +150,8 @@ export function useLive<V extends { serverNow: number; active: boolean } = LiveV
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [refresh, active, quick, activeMs, idleMs]);
+  }, [refresh, active, quick, activeMs, idleMs, listening]);
+  useOnSignal(signal, () => void refresh());
 
   // Fetches again just after the round's next start, end of show or close, so a
   // screen never draws a moment from a view fetched before it.

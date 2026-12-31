@@ -1,5 +1,6 @@
 "use client";
 
+import { useSignal } from "./use-signal";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect } from "react";
@@ -40,7 +41,8 @@ export function LiveWatcher({ slug }: { slug: string }) {
   const router = useRouter();
   // The TV's view: no token, so following costs no auth and no Firestore read.
   const load = useCallback(() => liveApi.view(slug, "", null), [slug]);
-  const { view } = useLive(load, { activeMs: IDLE_POLL_MS });
+  const signal = useSignal(slug, "live");
+  const { view } = useLive(load, { activeMs: IDLE_POLL_MS, signal });
   const live = `/${slug}/live`;
   const playing = path.startsWith(`/${slug}/play/`);
   // The TV and its pages follow the showdown themselves; check-in isn't a player page (spec 32).

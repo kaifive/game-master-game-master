@@ -1,5 +1,6 @@
 "use client";
 
+import { useSignal } from "@/components/live/use-signal";
 import { useCallback } from "react";
 import { useOptionalDevice } from "@/components/players/device";
 import { useSlots } from "@/components/slots/registry";
@@ -21,7 +22,7 @@ export function PhoneLeaderboard({ slug }: { slug: string }) {
     const res = await standingsApi.phone(slug, playerId);
     return res.ok ? res.data : null;
   }, [slug, playerId]);
-  const standings = usePoll(load, PHONE_POLL_MS);
+  const standings = usePoll(load, PHONE_POLL_MS, undefined, useSignal(slug, "board"));
   if (!standings) return <SkeletonList label="Loading the leaderboard" rows={6} />;
   if (standings.hidden)
     return (

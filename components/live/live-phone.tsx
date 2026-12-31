@@ -1,5 +1,6 @@
 "use client";
 
+import { useSignal } from "./use-signal";
 import { useCallback, useState } from "react";
 import { useOptionalDevice } from "@/components/players/device";
 import { useSlots } from "@/components/slots/registry";
@@ -130,7 +131,8 @@ export function LivePhone({
     async () => liveApi.view(slug, token ? await token() : "", playerId),
     [slug, token, playerId],
   );
-  const { view, error, show, serverNow } = useLive(load);
+  const signal = useSignal(slug, "live");
+  const { view, error, show, serverNow } = useLive(load, { signal });
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   // Resolves to the reply's view, or null if refused, so a game can follow its own moves (S27-AC7).

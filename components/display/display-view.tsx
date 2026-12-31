@@ -1,5 +1,6 @@
 "use client";
 
+import { useSignal } from "@/components/live/use-signal";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { MomentsProvider, MomentsStage, ToastChainView, useCelebrate } from "@/components/motion";
 import { usePoll } from "@/components/leaderboard/use-poll";
@@ -240,10 +241,14 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
       signedIn ? adminLiveApi.view(slug) : liveApi.view(slug, "", null, true),
     [slug, signedIn],
   );
+  // The TV listens for changes rather than asking every second (ADR-055).
+  const liveSignal = useSignal(slug, "live");
+  const boardSignal = useSignal(slug, "board");
   const live = useLive<LiveView | AdminLiveView>(loadLive, {
     idleMs: SCREEN_POLL_MS,
     busy: rafflePolling,
     fast: crossingPath,
+    signal: liveSignal,
   });
   const known = live.view !== null;
   const onBoard = live.view?.screen === "leaderboard";
@@ -260,7 +265,7 @@ function Screen({ slug, name, joinUrl, shortUrl, renderers, showdowns = [] }: Pr
     const res = await standingsApi.display(slug);
     return res.ok ? { ...res.data, board: onBoard, final: onFinal } : null;
   }, [slug, known, onBoard, onFinal]);
-  const data = usePoll(load, DISPLAY_POLL_MS, announce);
+  const data = usePoll(load, DISPLAY_POLL_MS, announce, boardSignal);
   const [busy, setBusy] = useState(false);
   const admin = signedIn && live.view && "games" in live.view ? live.view : null;
   const host: TvHost | null = admin
